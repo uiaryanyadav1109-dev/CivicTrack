@@ -47,16 +47,22 @@ erDiagram
 
 ---
 
-## 3. Environment Setup
+## 3. Environment & Firebase Setup
 
-1. Copy `.env.example` to `.env` if running locally outside AI Studio:
+1. Copy `.env.example` to `.env` or `.env.local` if running locally:
    - `GEMINI_API_KEY`: Server-side Gemini API key (configured via Secrets in production).
    - `APP_URL`: Public application origin used for CORS allowlisting and OpenAPI server metadata.
-   - `VITE_MAPTILER_KEY` (optional): MapTiler API key appended programmatically in `src/utils/mapConfig.ts` for Light (`streets-v2`), Dark (`dataviz-dark`), Terrain (`topo-v2`), Satellite (`satellite-v2`), and Hybrid (`hybrid`) basemaps. When omitted or left as the placeholder, the map automatically falls back to OpenStreetMap (`VITE_MAP_TILE_URL`).
+   - `VITE_MAPTILER_KEY` (optional): MapTiler API key appended programmatically in `src/utils/mapConfig.ts` for Light (`streets-v2`), Dark (`dataviz-dark`), Terrain (`topo-v2`), and Satellite (`satellite-v2`) / Hybrid (`hybrid`) basemaps. When omitted or left as the placeholder, the map automatically falls back to OpenStreetMap, CartoDB, OpenTopoMap, and Esri World Imagery.
    - `VITE_MAP_*_TILE_URL` & `VITE_MAP_TILE_ATTRIBUTION` (optional): Override default tile endpoints and attribution.
-   - **Security Note:** All `VITE_*` variables are embedded into the public frontend bundle—never place backend secrets in `VITE_*` variables, and always restrict your `VITE_MAPTILER_KEY` to authorized origins in MapTiler Cloud. Never commit `.env` or `.env.local`.
-2. Firebase client configuration is stored in `firebase-applet-config.json` (with explicit `firestoreDatabaseId`).
-3. Ensure **Email/Password** and **Google** Sign-In providers are enabled in Firebase Console (`Authentication > Sign-in method`).
+   - **Security Note:** All `VITE_*` variables are embedded into the public frontend bundle—never place backend secrets in `VITE_*` variables, and always restrict your `VITE_MAPTILER_KEY` to authorized origins in MapTiler Cloud. Never commit `.env` or `.env.local` (both are ignored by `.gitignore`).
+2. Copy `firebase-applet-config.example.json` to `firebase-applet-config.json` and fill in your Firebase Web App config (with explicit `"firestoreDatabaseId": "(default)"`). `firebase-applet-config.json` is ignored by `.gitignore` so project credentials stay local.
+3. Ensure **Email/Password** and **Google** Sign-In providers are enabled in Firebase Console (`Authentication > Sign-in method`) and add your local/production domain under **Authorised domains**.
+4. Deploy Firestore security rules & indexes (`firebase.json` / `.firebaserc`):
+   ```bash
+   firebase login
+   firebase deploy --only firestore
+   ```
+5. **Production Hosting Note:** Because CivicTrack includes a Node.js + Express backend (`server.ts` `/api/*`), static-only Firebase Hosting alone cannot serve API routes. Deploy the full-stack app using **Firebase App Hosting / Cloud Run** (Blaze plan) or a Node host like **Render / Railway** paired with Firebase Spark (Auth + Firestore).
 
 ---
 
