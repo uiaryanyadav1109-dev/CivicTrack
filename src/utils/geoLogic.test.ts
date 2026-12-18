@@ -136,7 +136,7 @@ test('resolveBasemapPreset adapts auto basemap to active theme and supports all 
   assert.equal(resolveBasemapPreset('hybrid', 'light', presets).url, 'https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=test_real_key_123');
 });
 
-test('createBasemapPresets falls back to OpenStreetMap when MapTiler key is missing or placeholder', () => {
+test('createBasemapPresets uses distinct licensed fallback providers when MapTiler key is missing or placeholder', () => {
   assert.equal(isValidMapTilerKey('your_maptiler_api_key'), false);
   assert.equal(isValidMapTilerKey('real_key_abc'), true);
   assert.equal(
@@ -150,12 +150,17 @@ test('createBasemapPresets falls back to OpenStreetMap when MapTiler key is miss
     VITE_MAP_SATELLITE_TILE_URL: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg',
   });
 
-  assert.equal(fallbackPresets.light.url, DEFAULT_OSM_TILE_URL);
+  assert.equal(fallbackPresets.street.url, DEFAULT_OSM_TILE_URL);
+  assert.ok(fallbackPresets.light.url.includes('basemaps.cartocdn.com/light_all'));
+  assert.ok(fallbackPresets.dark.url.includes('basemaps.cartocdn.com/dark_all'));
+  assert.equal(fallbackPresets.dark.isNativeDark, true);
+  assert.ok(fallbackPresets.terrain.url.includes('opentopomap.org'));
+  assert.ok(fallbackPresets.satellite.url.includes('arcgisonline.com'));
+  assert.ok(fallbackPresets.hybrid.url.includes('arcgisonline.com'));
+  assert.ok(Boolean(fallbackPresets.hybrid.overlayUrl));
   assert.equal(fallbackPresets.light.isFallback, true);
   assert.equal(fallbackPresets.light.tileSize, 256);
   assert.equal(fallbackPresets.light.zoomOffset, 0);
-  assert.equal(fallbackPresets.satellite.url, DEFAULT_OSM_TILE_URL);
-  assert.equal(fallbackPresets.dark.isNativeDark, false);
 });
 
 test('buildNearestNeighborRoute orders pending geo-tagged issues and skips resolved/verified complaints', () => {

@@ -583,7 +583,9 @@ export default function InteractiveMapPage() {
                     const preset = BASEMAP_PRESETS[styleId];
                     const isActive = basemap === styleId;
                     const StyleIcon =
-                      styleId === 'light'
+                      styleId === 'street'
+                        ? MapIcon
+                        : styleId === 'light'
                         ? Sun
                         : styleId === 'dark'
                         ? Moon
@@ -598,9 +600,7 @@ export default function InteractiveMapPage() {
                         type="button"
                         onClick={() => handleSelectBasemap(styleId)}
                         aria-pressed={isActive}
-                        title={`${preset.label} — ${preset.description}${
-                          preset.isFallback ? ' (using OpenStreetMap fallback)' : ''
-                        }`}
+                        title={`${preset.label} — ${preset.description}`}
                         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                           isActive
                             ? 'bg-[#14532D] text-white shadow-sm dark:bg-emerald-700'

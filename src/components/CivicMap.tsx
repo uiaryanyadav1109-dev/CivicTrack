@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Component, type ErrorInfo, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import {
@@ -396,7 +396,63 @@ export interface CivicMapProps {
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
 }
 
-export function CivicMap({
+export function CivicMap(props: CivicMapProps) {
+  return (
+    <MapErrorBoundary heightClass={props.heightClass}>
+      <CivicMapInner {...props} />
+    </MapErrorBoundary>
+  );
+}
+
+class MapErrorBoundary extends Component<
+  { children: ReactNode; heightClass?: string },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: ReactNode; heightClass?: string }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || 'Map rendering failed.' };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error('CivicMap render error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="alert"
+          className={`flex w-full flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50/60 p-6 text-center dark:border-red-900/50 dark:bg-red-950/20 ${
+            this.props.heightClass ?? 'h-[420px]'
+          }`}
+        >
+          <AlertTriangle className="h-6 w-6 text-[#DC2626] dark:text-red-400" />
+          <p className="mt-2 font-display text-sm font-semibold text-[#111827] dark:text-slate-100">
+            Interactive map could not be initialized
+          </p>
+          <p className="mt-1 max-w-sm text-xs text-[#64748B] dark:text-slate-400">
+            {this.state.message}
+          </p>
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false, message: '' })}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#064E3B]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Reload Map</span>
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function CivicMapInner({
   issues = [],
   selectedIssueId,
   onSelectIssue,

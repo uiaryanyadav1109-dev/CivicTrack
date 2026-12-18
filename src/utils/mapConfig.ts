@@ -1,6 +1,6 @@
 export type BasemapId = 'street' | 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
 
-export type SelectableMapStyle = 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
+export type SelectableMapStyle = 'street' | 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
 
 export interface BasemapPreset {
   id: BasemapId;
@@ -20,6 +20,21 @@ export interface BasemapPreset {
 
 export const DEFAULT_OSM_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const DEFAULT_OSM_ATTRIBUTION = '&copy; OpenStreetMap contributors';
+export const DEFAULT_CARTO_LIGHT_URL =
+  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png';
+export const DEFAULT_CARTO_DARK_URL =
+  'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png';
+export const DEFAULT_CARTO_ATTRIBUTION =
+  '&copy; OpenStreetMap contributors &copy; CARTO';
+export const DEFAULT_OPENTOPO_URL = 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png';
+export const DEFAULT_OPENTOPO_ATTRIBUTION =
+  'Map data: &copy; OpenStreetMap contributors, SRTM | Style: &copy; OpenTopoMap';
+export const DEFAULT_ESRI_SATELLITE_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+export const DEFAULT_ESRI_SATELLITE_ATTRIBUTION =
+  'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics';
+export const DEFAULT_ESRI_HYBRID_LABELS_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 export const MAPTILER_OSM_ATTRIBUTION =
   '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener noreferrer">MapTiler</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>';
 export const MAPTILER_SATELLITE_ATTRIBUTION =
@@ -180,8 +195,8 @@ export function createBasemapPresets(
   const lightEndpoint = resolveStyleEndpoint({
     configuredUrl: readViteMapEnv('VITE_MAP_LIGHT_TILE_URL', envOverride),
     defaultMapTilerUrl: 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png',
-    fallbackUrl: fallbackBaseUrl,
-    fallbackAttribution: fallbackBaseAttribution,
+    fallbackUrl: DEFAULT_CARTO_LIGHT_URL,
+    fallbackAttribution: DEFAULT_CARTO_ATTRIBUTION,
     mapTilerKey,
     mapTilerAttribution: MAPTILER_OSM_ATTRIBUTION,
   });
@@ -189,8 +204,8 @@ export function createBasemapPresets(
   const darkEndpoint = resolveStyleEndpoint({
     configuredUrl: readViteMapEnv('VITE_MAP_DARK_TILE_URL', envOverride),
     defaultMapTilerUrl: 'https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png',
-    fallbackUrl: fallbackBaseUrl,
-    fallbackAttribution: fallbackBaseAttribution,
+    fallbackUrl: DEFAULT_CARTO_DARK_URL,
+    fallbackAttribution: DEFAULT_CARTO_ATTRIBUTION,
     mapTilerKey,
     mapTilerAttribution: MAPTILER_OSM_ATTRIBUTION,
   });
@@ -198,8 +213,8 @@ export function createBasemapPresets(
   const terrainEndpoint = resolveStyleEndpoint({
     configuredUrl: readViteMapEnv('VITE_MAP_TERRAIN_TILE_URL', envOverride),
     defaultMapTilerUrl: 'https://api.maptiler.com/maps/topo-v2/{z}/{x}/{y}.png',
-    fallbackUrl: fallbackBaseUrl,
-    fallbackAttribution: fallbackBaseAttribution,
+    fallbackUrl: DEFAULT_OPENTOPO_URL,
+    fallbackAttribution: DEFAULT_OPENTOPO_ATTRIBUTION,
     mapTilerKey,
     mapTilerAttribution: MAPTILER_OSM_ATTRIBUTION,
   });
@@ -207,8 +222,8 @@ export function createBasemapPresets(
   const satelliteEndpoint = resolveStyleEndpoint({
     configuredUrl: readViteMapEnv('VITE_MAP_SATELLITE_TILE_URL', envOverride),
     defaultMapTilerUrl: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg',
-    fallbackUrl: fallbackBaseUrl,
-    fallbackAttribution: fallbackBaseAttribution,
+    fallbackUrl: DEFAULT_ESRI_SATELLITE_URL,
+    fallbackAttribution: DEFAULT_ESRI_SATELLITE_ATTRIBUTION,
     mapTilerKey,
     mapTilerAttribution: MAPTILER_SATELLITE_ATTRIBUTION,
   });
@@ -216,8 +231,8 @@ export function createBasemapPresets(
   const hybridEndpoint = resolveStyleEndpoint({
     configuredUrl: readViteMapEnv('VITE_MAP_HYBRID_TILE_URL', envOverride),
     defaultMapTilerUrl: 'https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg',
-    fallbackUrl: fallbackBaseUrl,
-    fallbackAttribution: fallbackBaseAttribution,
+    fallbackUrl: DEFAULT_ESRI_SATELLITE_URL,
+    fallbackAttribution: DEFAULT_ESRI_SATELLITE_ATTRIBUTION,
     mapTilerKey,
     mapTilerAttribution: MAPTILER_OSM_ATTRIBUTION,
   });
@@ -228,6 +243,8 @@ export function createBasemapPresets(
       ? isMapTilerUrl(configuredHybridLabels) && mapTilerKey
         ? appendMapTilerKey(configuredHybridLabels, mapTilerKey)
         : configuredHybridLabels
+      : hybridEndpoint.isFallback
+      ? DEFAULT_ESRI_HYBRID_LABELS_URL
       : undefined;
 
   return {
@@ -267,7 +284,10 @@ export function createBasemapPresets(
       maxZoom: 19,
       tileSize: darkEndpoint.tileSize,
       zoomOffset: darkEndpoint.zoomOffset,
-      isNativeDark: darkEndpoint.isMapTiler || !darkEndpoint.isFallback,
+      isNativeDark:
+        darkEndpoint.isMapTiler ||
+        !darkEndpoint.isFallback ||
+        darkEndpoint.url === DEFAULT_CARTO_DARK_URL,
       isFallback: darkEndpoint.isFallback,
     },
     terrain: {
@@ -307,7 +327,7 @@ export function createBasemapPresets(
       tileSize: hybridEndpoint.tileSize,
       zoomOffset: hybridEndpoint.zoomOffset,
       overlayUrl: hybridOverlayUrl,
-      overlayAttribution: hybridOverlayUrl ? fallbackBaseAttribution : undefined,
+      overlayAttribution: hybridOverlayUrl ? 'Labels &copy; Esri' : undefined,
       isNativeDark: false,
       isFallback: hybridEndpoint.isFallback,
     },
@@ -317,6 +337,7 @@ export function createBasemapPresets(
 export const BASEMAP_PRESETS: Record<BasemapId, BasemapPreset> = createBasemapPresets();
 
 export const MAP_STYLE_SELECTOR_IDS: SelectableMapStyle[] = [
+  'street',
   'light',
   'dark',
   'terrain',
