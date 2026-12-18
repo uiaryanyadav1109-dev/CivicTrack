@@ -30,6 +30,8 @@ export class AuthorityOpError extends Error {
 export interface AuthorityActorContext {
   uid: string;
   role: UserRole;
+  organizationId?: string;
+  organizationVerified?: boolean;
   departmentId?: string;
   authorityLevel?: AuthorityLevel;
   isActive?: boolean;
@@ -38,11 +40,19 @@ export interface AuthorityActorContext {
 const VALID_PRIORITIES: IssuePriority[] = ['Low', 'Medium', 'High', 'Critical'];
 const VALID_STATUSES: IssueStatus[] = [
   'Submitted',
+  'Awaiting Authority Routing',
   'Under Review',
+  'Accepted',
   'Assigned',
   'In Progress',
+  'Awaiting Citizen Information',
+  'Unable to Resolve',
+  'Duplicate',
+  'Rejected',
   'Resolved',
+  'Awaiting Citizen Confirmation',
   'Verified',
+  'Closed',
   'Reopened',
 ];
 
@@ -70,6 +80,20 @@ export function authorizeAuthorityIssueAction(params: {
   }
 
   if (actor.role === 'authority') {
+    if (actor.organizationId && actor.organizationVerified === false) {
+      throw new AuthorityOpError(
+        'Your organization is not currently verified and active. Operational complaint actions are blocked.',
+        403
+      );
+    }
+
+    if (actor.organizationId && issue.assignedOrganizationId && actor.organizationId !== issue.assignedOrganizationId) {
+      throw new AuthorityOpError(
+        'Cross-organization isolation enforced: this complaint belongs to another authority organization.',
+        403
+      );
+    }
+
     if (!actor.departmentId) {
       throw new AuthorityOpError(
         'Authority profile is missing an assigned department. Contact an administrator.',
@@ -189,11 +213,19 @@ export function validateStatusAndPriorityUpdate(params: {
     throw new AuthorityOpError('Invalid complaint status value.', 400);
   }
 
+  const remarks = sanitizePlainText(params.officialRemarks, 2000);
+  if (remarks.length < 3) {
+    throw new AuthorityOpError('Official remarks must be at least 3 characters.', 400);
+  }
+
   const transition = canTransitionStatus({
     role: params.actor.role,
+    authorityLevel: params.actor.authorityLevel,
     currentStatus: params.issue.status,
     nextStatus: status,
     isIssueOwner: false,
+    isAssignedOfficer: params.issue.assignedAuthorityId === params.actor.uid,
+    remarks,
   });
   if (!transition.allowed) {
     throw new AuthorityOpError(transition.reason || 'Status transition not permitted.', 403);
@@ -211,11 +243,6 @@ export function validateStatusAndPriorityUpdate(params: {
       'Changing official priority requires a clear justification (at least 5 characters).',
       400
     );
-  }
-
-  const remarks = sanitizePlainText(params.officialRemarks, 2000);
-  if (remarks.length < 3) {
-    throw new AuthorityOpError('Official remarks must be at least 3 characters.', 400);
   }
 
   const resolutionDesc = sanitizePlainText(params.resolutionDescription, 2000);

@@ -303,7 +303,7 @@ export default function LandingPage() {
                 issues={issues}
                 selectedIssueId={selectedMapIssue?.id}
                 onSelectIssue={setSelectedMapIssue}
-                heightClass="h-[340px] lg:h-full lg:min-h-[390px]"
+                heightClass="h-[380px] lg:h-full lg:min-h-[480px]"
               />
               {selectedMapIssue && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 dark:border-[#1F2E2A] dark:bg-[#16211E]">

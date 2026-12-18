@@ -20,6 +20,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { CivicMap } from '../components/CivicMap';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import {
@@ -85,6 +86,7 @@ export default function AuthorityDashboardPage() {
   const [ackId, setAckId] = useState<string | null>(null);
   const [deptAnalytics, setDeptAnalytics] = useState<AdminAnalyticsPayload | null>(null);
   const [fieldTasks, setFieldTasks] = useState<FieldOfficerTasksResponse | null>(null);
+  const [selectedFieldStopId, setSelectedFieldStopId] = useState<string | null>(null);
   const [trendGranularity, setTrendGranularity] = useState<TrendGranularity>('monthly');
 
   const actorDeptId =
@@ -405,12 +407,30 @@ export default function AuthorityDashboardPage() {
                         No open field stops are currently assigned to your dispatch queue.
                       </p>
                     ) : (
-                      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {fieldTasks.stops.slice(0, 6).map((stop) => (
-                          <div
-                            key={stop.issue.id}
-                            className="flex flex-col justify-between rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3.5 text-xs"
-                          >
+                      <>
+                        <div className="mt-4">
+                          <CivicMap
+                            issues={fieldTasks.stops.map((s) => s.issue)}
+                            routeStops={fieldTasks.stops.map((s) => s.issue)}
+                            selectedIssueId={selectedFieldStopId}
+                            onSelectIssue={(issue) => setSelectedFieldStopId(issue.id)}
+                            authorityMode
+                            enableClustering={false}
+                            allowEmptyClickReport={false}
+                            heightClass="h-[380px] lg:h-[480px]"
+                          />
+                        </div>
+                        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {fieldTasks.stops.slice(0, 6).map((stop) => (
+                            <div
+                              key={stop.issue.id}
+                              onClick={() => setSelectedFieldStopId(stop.issue.id)}
+                              className={`flex flex-col justify-between rounded-lg border bg-[#F8FAFC] dark:bg-[#16211E] p-3.5 text-xs transition-colors ${
+                                selectedFieldStopId === stop.issue.id
+                                  ? 'border-[#14532D] ring-2 ring-[#14532D]/20 dark:border-emerald-500 dark:ring-emerald-500/20'
+                                  : 'border-slate-200 dark:border-[#1F2E2A]'
+                              }`}
+                            >
                             <div>
                               <div className="flex items-center justify-between gap-2">
                                 <span className="inline-flex items-center gap-1 font-mono font-semibold text-[#14532D] dark:text-emerald-400">
@@ -443,7 +463,8 @@ export default function AuthorityDashboardPage() {
                             </div>
                           </div>
                         ))}
-                      </div>
+                        </div>
+                      </>
                     )}
                   </section>
                 ) : null;

@@ -6,13 +6,14 @@ import {
   CircleMarker,
   MapContainer,
   Marker,
+  Polygon,
   Polyline,
   Popup,
   TileLayer,
   useMap,
   useMapEvents,
 } from 'react-leaflet';
-import { MapPin, Plus, X } from 'lucide-react';
+import { AlertTriangle, Loader2, MapPin, Plus, RefreshCw, X } from 'lucide-react';
 import { useThemePreferences } from '../context/ThemePreferencesContext';
 import type { CivicIssue } from '../types/civic';
 import { isIssueOverdue } from '../utils/civicLogic';
@@ -24,6 +25,7 @@ import {
   getCategoryMarkerMeta,
   getPriorityMarkerStyle,
   getStatusMarkerStyle,
+  isValidCoordinatePair,
   resolveBasemapPreset,
   type BasemapId,
   type GeoBounds,
@@ -58,13 +60,13 @@ function buildIssuePinIcon(
   authorityMode = false
 ): L.DivIcon {
   const catMeta = getCategoryMarkerMeta(issue.categoryId, issue.categoryName);
-  const statusStyle = getStatusMarkerStyle(issue.status);
+  const statusStyle = getStatusMarkerStyle(issue.status, Boolean(issue.escalated));
   const priorityStyle = getPriorityMarkerStyle(issue.priority);
   const overdue = isIssueOverdue(issue);
 
   const bg = markerColorMode === 'status' ? statusStyle.fillHex : catMeta.accentHex;
   const ring =
-    authorityMode && (issue.priority === 'Critical' || overdue)
+    issue.escalated || (authorityMode && (issue.priority === 'Critical' || overdue))
       ? '#DC2626'
       : isSelected
       ? '#111827'
@@ -198,7 +200,7 @@ function MapEventController({
   const lastPickKeyRef = useRef<string>('');
   const lastFitTriggerRef = useRef<number>(fitTrigger);
 
-  // Metric distance scale bar
+  // Metric distance scale bar + ResizeObserver invalidation for tabs/modals/fullscreen
   useEffect(() => {
     const scaleControl = L.control.scale({
       imperial: false,
@@ -206,7 +208,23 @@ function MapEventController({
       position: 'bottomleft',
     });
     scaleControl.addTo(map);
+
+    const container = map.getContainer();
+    const rafId = window.requestAnimationFrame(() => {
+      map.invalidateSize({ animate: false });
+    });
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      observer = new ResizeObserver(() => {
+        map.invalidateSize({ animate: false });
+      });
+      observer.observe(container);
+    }
+
     return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
       scaleControl.remove();
     };
   }, [map]);
@@ -365,6 +383,16 @@ export interface CivicMapProps {
   fitTrigger?: number;
   authorityMode?: boolean;
   allowEmptyClickReport?: boolean;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+  emptyMessage?: string;
+  jurisdictionPolygons?: Array<{
+    id: string;
+    name: string;
+    points: Array<[number, number]>;
+    verified?: boolean;
+  }>;
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
 }
 
@@ -391,6 +419,11 @@ export function CivicMap({
   fitTrigger = 0,
   authorityMode = false,
   allowEmptyClickReport = true,
+  loading = false,
+  error = null,
+  onRetry,
+  emptyMessage,
+  jurisdictionPolygons = [],
   onViewportChange,
 }: CivicMapProps) {
   const { resolvedTheme } = useThemePreferences();
@@ -398,7 +431,23 @@ export function CivicMap({
   const [inspectPin, setInspectPin] = useState<{ lat: number; lng: number } | null>(null);
   const [fallbackStreetActive, setFallbackStreetActive] = useState(false);
   const [tileErrorNotice, setTileErrorNotice] = useState(false);
+  const [tileRetryNonce, setTileRetryNonce] = useState(0);
   const tileErrorCountRef = useRef(0);
+
+  const validIssues = useMemo(
+    () => issues.filter((i) => isValidCoordinatePair(i.latitude, i.longitude)),
+    [issues]
+  );
+
+  const validRouteStops = useMemo(
+    () => routeStops.filter((i) => isValidCoordinatePair(i.latitude, i.longitude)),
+    [routeStops]
+  );
+
+  const validPhotoPoints = useMemo(
+    () => photoEvidencePoints.filter((p) => isValidCoordinatePair(p.latitude, p.longitude)),
+    [photoEvidencePoints]
+  );
 
   const requestedBasemap = useMemo(
     () => resolveBasemapPreset(basemap, resolvedTheme),
@@ -429,7 +478,7 @@ export function CivicMap({
   const clusteredItems = useMemo(() => {
     if (pickerMode) return [];
     if (!enableClustering) {
-      return issues.map((issue) => ({
+      return validIssues.map((issue) => ({
         id: issue.id,
         latitude: issue.latitude,
         longitude: issue.longitude,
@@ -439,18 +488,18 @@ export function CivicMap({
         hasCriticalOrOverdue: issue.priority === 'Critical',
       }));
     }
-    return clusterIssuesByGrid(issues, currentZoom);
-  }, [issues, currentZoom, enableClustering, pickerMode]);
+    return clusterIssuesByGrid(validIssues, currentZoom);
+  }, [validIssues, currentZoom, enableClustering, pickerMode]);
 
   const effectiveHeatmap = useMemo(() => {
     if (!showHeatmap) return [];
     if (heatmapPoints && heatmapPoints.length > 0) return heatmapPoints;
-    return buildHeatmapCells(issues, currentZoom);
-  }, [showHeatmap, heatmapPoints, issues, currentZoom]);
+    return buildHeatmapCells(validIssues, currentZoom);
+  }, [showHeatmap, heatmapPoints, validIssues, currentZoom]);
 
   const routeLatLngs = useMemo(
-    () => routeStops.map((stop) => [stop.latitude, stop.longitude] as [number, number]),
-    [routeStops]
+    () => validRouteStops.map((stop) => [stop.latitude, stop.longitude] as [number, number]),
+    [validRouteStops]
   );
 
   const pickerIcon = useMemo(() => buildPickerIcon(), []);
@@ -472,13 +521,15 @@ export function CivicMap({
       className={`relative w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-slate-100 dark:border-[#1F2E2A] dark:bg-[#0B1110] ${basemapTileClass} ${heightClass}`}
     >
       <MapContainer
-        center={pickedCoords ? [pickedCoords.lat, pickedCoords.lng] : center}
+        center={pickedCoords && isValidCoordinatePair(pickedCoords.lat, pickedCoords.lng) ? [pickedCoords.lat, pickedCoords.lng] : center}
         zoom={zoom}
+        minZoom={2}
+        attributionControl={true}
         scrollWheelZoom={false}
         className="h-full w-full"
       >
         <TileLayer
-          key={`${activeBasemap.id}-base-${activeBasemap.tileSize}`}
+          key={`${activeBasemap.id}-base-${activeBasemap.tileSize}-${tileRetryNonce}`}
           url={activeBasemap.url}
           attribution={activeBasemap.attribution}
           maxZoom={activeBasemap.maxZoom}
@@ -490,7 +541,7 @@ export function CivicMap({
         />
         {activeBasemap.overlayUrl && (
           <TileLayer
-            key={`${activeBasemap.id}-overlay-${activeBasemap.tileSize}`}
+            key={`${activeBasemap.id}-overlay-${activeBasemap.tileSize}-${tileRetryNonce}`}
             url={activeBasemap.overlayUrl}
             attribution={activeBasemap.overlayAttribution ?? ''}
             maxZoom={activeBasemap.maxZoom}
@@ -507,13 +558,36 @@ export function CivicMap({
           flyToTarget={flyToTarget}
           pickerMode={pickerMode}
           allowEmptyClickReport={allowEmptyClickReport}
-          issues={issues}
+          issues={validIssues}
           fitTrigger={fitTrigger}
           onPickCoords={onPickCoords}
           onInspectCoords={(next) => setInspectPin(next)}
           onZoomChange={setCurrentZoom}
           onViewportChange={onViewportChange}
         />
+
+        {jurisdictionPolygons.map((poly) => (
+          <Polygon
+            key={`jurisdiction-${poly.id}`}
+            positions={poly.points}
+            pathOptions={{
+              color: poly.verified === false ? '#D97706' : '#14532D',
+              weight: 2,
+              dashArray: poly.verified === false ? '6 4' : undefined,
+              fillColor: poly.verified === false ? '#F59E0B' : '#10B981',
+              fillOpacity: 0.12,
+            }}
+          >
+            <Popup>
+              <div className="text-xs font-medium text-[#0F172A]">
+                <p className="font-semibold">{poly.name}</p>
+                <p className="text-[11px] text-[#64748B]">
+                  {poly.verified === false ? 'Unverified Boundary (Advisory)' : 'Verified Jurisdiction'}
+                </p>
+              </div>
+            </Popup>
+          </Polygon>
+        ))}
 
         {/* Heatmap density circles */}
         {showHeatmap &&
@@ -543,7 +617,7 @@ export function CivicMap({
           />
         )}
         {!pickerMode &&
-          routeStops.map((stop, idx) => (
+          validRouteStops.map((stop, idx) => (
             <Marker
               key={`route-stop-${stop.id}`}
               position={[stop.latitude, stop.longitude]}
@@ -572,7 +646,7 @@ export function CivicMap({
 
         {/* Authority Photo Evidence Pin Layer */}
         {!pickerMode &&
-          photoEvidencePoints.map((pt, idx) => (
+          validPhotoPoints.map((pt, idx) => (
             <Marker
               key={`photo-ev-${pt.issueId}-${idx}`}
               position={[pt.latitude, pt.longitude]}
@@ -760,6 +834,42 @@ export function CivicMap({
           </button>
         </div>
       )}
+      {loading && (
+        <div
+          role="status"
+          className="pointer-events-none absolute left-1/2 top-3 z-[460] -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#0F172A] shadow-md backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-100"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#14532D] dark:text-emerald-400" />
+          <span>Loading map records...</span>
+        </div>
+      )}
+
+      {error && (
+        <div
+          role="alert"
+          className="absolute left-1/2 top-3 z-[465] flex -translate-x-1/2 items-center gap-2.5 rounded-lg border border-red-200 bg-red-50/95 px-3.5 py-2 text-xs font-medium text-red-900 shadow-md backdrop-blur-sm dark:border-red-900/60 dark:bg-red-950/95 dark:text-red-200"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+          <span>{error}</span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex items-center gap-1 rounded-md bg-red-700 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-800"
+            >
+              <RefreshCw className="h-3 w-3" />
+              <span>Retry</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {!pickerMode && !loading && !error && validIssues.length === 0 && emptyMessage && (
+        <div className="pointer-events-none absolute bottom-10 left-1/2 z-[440] -translate-x-1/2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#475569] shadow-sm backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-300">
+          {emptyMessage}
+        </div>
+      )}
+
       {tileErrorNotice && (
         <div
           role="status"
@@ -772,10 +882,12 @@ export function CivicMap({
               tileErrorCountRef.current = 0;
               setFallbackStreetActive(false);
               setTileErrorNotice(false);
+              setTileRetryNonce((n) => n + 1);
             }}
-            className="font-semibold underline hover:opacity-80"
+            className="inline-flex items-center gap-1 font-semibold underline hover:opacity-80"
           >
-            Retry
+            <RefreshCw className="h-3 w-3" />
+            <span>Retry</span>
           </button>
         </div>
       )}

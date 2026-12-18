@@ -1,15 +1,22 @@
 import {
   AlertCircle,
+  Archive,
+  Ban,
   CheckCircle2,
   Clock,
+  Copy,
   Database,
   Eye,
   Flag,
+  HelpCircle,
   Info,
   RotateCcw,
+  Route,
   ShieldCheck,
+  ThumbsUp,
   UserCheck,
   Wrench,
+  XCircle,
 } from 'lucide-react';
 import type { IssuePriority, IssueStatus } from '../types/civic';
 
@@ -23,11 +30,23 @@ const STATUS_META: Record<
     border: 'border-slate-200 dark:border-[#2A3B36]',
     icon: Clock,
   },
+  'Awaiting Authority Routing': {
+    color: 'text-orange-800 dark:text-orange-300',
+    bg: 'bg-orange-50 dark:bg-orange-950/50',
+    border: 'border-orange-200 dark:border-orange-800/70',
+    icon: Route,
+  },
   'Under Review': {
     color: 'text-amber-800 dark:text-amber-300',
     bg: 'bg-amber-50 dark:bg-amber-950/50',
     border: 'border-amber-200 dark:border-amber-800/70',
     icon: Eye,
+  },
+  Accepted: {
+    color: 'text-teal-800 dark:text-teal-300',
+    bg: 'bg-teal-50 dark:bg-teal-950/50',
+    border: 'border-teal-200 dark:border-teal-800/70',
+    icon: ThumbsUp,
   },
   Assigned: {
     color: 'text-sky-800 dark:text-sky-300',
@@ -41,10 +60,40 @@ const STATUS_META: Record<
     border: 'border-emerald-200 dark:border-emerald-800/70',
     icon: Wrench,
   },
+  'Awaiting Citizen Information': {
+    color: 'text-yellow-800 dark:text-yellow-300',
+    bg: 'bg-yellow-50 dark:bg-yellow-950/50',
+    border: 'border-yellow-200 dark:border-yellow-800/70',
+    icon: HelpCircle,
+  },
+  'Unable to Resolve': {
+    color: 'text-rose-800 dark:text-rose-300',
+    bg: 'bg-rose-50 dark:bg-rose-950/50',
+    border: 'border-rose-200 dark:border-rose-800/70',
+    icon: Ban,
+  },
+  Duplicate: {
+    color: 'text-zinc-700 dark:text-zinc-300',
+    bg: 'bg-zinc-100 dark:bg-zinc-900/60',
+    border: 'border-zinc-300 dark:border-zinc-700',
+    icon: Copy,
+  },
+  Rejected: {
+    color: 'text-red-800 dark:text-red-300',
+    bg: 'bg-red-50 dark:bg-red-950/50',
+    border: 'border-red-200 dark:border-red-800/70',
+    icon: XCircle,
+  },
   Resolved: {
     color: 'text-[#14532D] dark:text-emerald-300',
     bg: 'bg-emerald-50 dark:bg-emerald-950/50',
     border: 'border-emerald-300 dark:border-emerald-700/80',
+    icon: CheckCircle2,
+  },
+  'Awaiting Citizen Confirmation': {
+    color: 'text-emerald-800 dark:text-emerald-300',
+    bg: 'bg-emerald-50 dark:bg-emerald-950/50',
+    border: 'border-emerald-200 dark:border-emerald-700/70',
     icon: CheckCircle2,
   },
   Verified: {
@@ -52,6 +101,12 @@ const STATUS_META: Record<
     bg: 'bg-[#14532D] dark:bg-emerald-700',
     border: 'border-[#14532D] dark:border-emerald-600',
     icon: ShieldCheck,
+  },
+  Closed: {
+    color: 'text-white',
+    bg: 'bg-emerald-900 dark:bg-emerald-800',
+    border: 'border-emerald-900 dark:border-emerald-700',
+    icon: Archive,
   },
   Reopened: {
     color: 'text-[#DC2626] dark:text-red-300',

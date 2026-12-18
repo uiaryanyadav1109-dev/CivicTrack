@@ -9,6 +9,7 @@ import {
   clusterIssuesByGrid,
   buildHeatmapCells,
   getCategoryMarkerMeta,
+  getStatusMarkerStyle,
   resolveBasemapPreset,
   createBasemapPresets,
   appendMapTilerKey,
@@ -92,6 +93,13 @@ test('getCategoryMarkerMeta maps civic categories to distinct accessible labels 
   assert.equal(getCategoryMarkerMeta('drainage-waterlogging').key, 'drainage');
   assert.equal(getCategoryMarkerMeta('footpaths-pedestrian').key, 'infrastructure');
   assert.equal(getCategoryMarkerMeta('unknown-cat').key, 'other');
+});
+
+test('getStatusMarkerStyle supports all lifecycle states and escalated override', () => {
+  assert.equal(getStatusMarkerStyle('Awaiting Authority Routing').fillHex, '#EA580C');
+  assert.equal(getStatusMarkerStyle('Accepted').fillHex, '#0D9488');
+  assert.equal(getStatusMarkerStyle('Closed').fillHex, '#065F46');
+  assert.equal(getStatusMarkerStyle('In Progress', true).fillHex, '#DC2626');
 });
 
 test('haversineDistanceKm rounds nicely to 2 decimal places', () => {

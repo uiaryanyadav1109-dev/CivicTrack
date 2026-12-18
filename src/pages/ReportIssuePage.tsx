@@ -1965,7 +1965,7 @@ export default function ReportIssuePage() {
                       setLocationSource('map_pin');
                       void handleReverseLookup(next.lat, next.lng);
                     }}
-                    heightClass="h-[320px]"
+                    heightClass="h-[380px] lg:h-[480px]"
                   />
 
                   {stepErrors.coordinates && (

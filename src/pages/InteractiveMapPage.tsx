@@ -1058,7 +1058,9 @@ export default function InteractiveMapPage() {
                     onViewportChange={(bounds) => {
                       if (restrictToViewport) setViewportBounds(bounds);
                     }}
-                    heightClass={isFullscreenMap ? 'h-[74vh] min-h-[540px]' : 'h-[580px]'}
+                    loading={loading}
+                    emptyMessage="No civic complaints match the current map filters."
+                    heightClass={isFullscreenMap ? 'h-[78vh] min-h-[540px]' : 'h-[420px] lg:h-[580px]'}
                   />
                 </div>
 

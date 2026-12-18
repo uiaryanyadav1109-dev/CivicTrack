@@ -11,6 +11,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { PriorityIndicator, StatusBadge, DataSourceNotice } from '../components/StatusAndPriority';
 import { EmptyState } from '../components/UiPrimitives';
@@ -57,6 +58,8 @@ export default function NearbyIssuesPage() {
   const [supportedIds, setSupportedIds] = useState<Set<string>>(new Set());
   const [busyFollowId, setBusyFollowId] = useState<string | null>(null);
   const [busySupportId, setBusySupportId] = useState<string | null>(null);
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null);
+  const [showNearbyMap, setShowNearbyMap] = useState(true);
 
   useEffect(() => {
     fetchCategories().then(setCategories);
@@ -438,6 +441,46 @@ export default function NearbyIssuesPage() {
           </div>
         </section>
 
+        {/* Synchronized Nearby Map */}
+        {showNearbyMap && (
+          <section className="mt-5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#475569] dark:text-slate-400">
+                Interactive Nearby Map ({filteredIssues.length} matching issue{filteredIssues.length === 1 ? '' : 's'})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowNearbyMap(false)}
+                className="text-xs font-medium text-[#14532D] hover:underline dark:text-emerald-400"
+              >
+                Hide Map
+              </button>
+            </div>
+            <CivicMap
+              issues={filteredIssues.map((entry) => entry.issue)}
+              selectedIssueId={selectedIssueId}
+              onSelectIssue={(issue) => setSelectedIssueId(issue.id)}
+              userLocation={userCoords}
+              radiusKm={userCoords ? radiusKm : null}
+              loading={loading}
+              emptyMessage="No nearby issues match your current filters."
+              heightClass="h-[380px] lg:h-[480px]"
+            />
+          </section>
+        )}
+        {!showNearbyMap && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setShowNearbyMap(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+              <span>Show Nearby Map</span>
+            </button>
+          </div>
+        )}
+
         {/* Results */}
         <section className="mt-6">
           {loading ? (
@@ -481,7 +524,12 @@ export default function NearbyIssuesPage() {
                 return (
                   <article
                     key={issue.id}
-                    className="group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-slate-300 dark:border-[#1F2E2A] dark:bg-[#111917] dark:hover:border-emerald-800/70"
+                    onClick={() => setSelectedIssueId(issue.id)}
+                    className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition-colors dark:bg-[#111917] ${
+                      selectedIssueId === issue.id
+                        ? 'border-[#14532D] ring-2 ring-[#14532D]/20 dark:border-emerald-500 dark:ring-emerald-500/20'
+                        : 'border-[#E2E8F0] hover:border-slate-300 dark:border-[#1F2E2A] dark:hover:border-emerald-800/70'
+                    }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">

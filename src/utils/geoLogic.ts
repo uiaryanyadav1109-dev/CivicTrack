@@ -435,26 +435,48 @@ export function getCategoryMarkerMeta(
   };
 }
 
-export function getStatusMarkerStyle(status: IssueStatus): {
+export function getStatusMarkerStyle(
+  status: IssueStatus,
+  escalated = false
+): {
   ringHex: string;
   fillHex: string;
   badgeClass: string;
 } {
+  if (escalated && status !== 'Verified' && status !== 'Closed') {
+    return { ringHex: '#991B1B', fillHex: '#DC2626', badgeClass: 'bg-red-600 text-white' };
+  }
   switch (status) {
+    case 'Closed':
+      return { ringHex: '#064E3B', fillHex: '#065F46', badgeClass: 'bg-emerald-900 text-white' };
     case 'Verified':
       return { ringHex: '#14532D', fillHex: '#14532D', badgeClass: 'bg-[#14532D] text-white' };
     case 'Resolved':
-      return { ringHex: '#10B981', fillHex: '#10B981', badgeClass: 'bg-emerald-600 text-white' };
+    case 'Awaiting Citizen Confirmation':
+      return { ringHex: '#047857', fillHex: '#10B981', badgeClass: 'bg-emerald-600 text-white' };
     case 'In Progress':
-      return { ringHex: '#0284C7', fillHex: '#0284C7', badgeClass: 'bg-sky-600 text-white' };
+      return { ringHex: '#0369A1', fillHex: '#0284C7', badgeClass: 'bg-sky-600 text-white' };
     case 'Assigned':
-      return { ringHex: '#4F46E5', fillHex: '#4F46E5', badgeClass: 'bg-indigo-600 text-white' };
+      return { ringHex: '#3730A3', fillHex: '#4F46E5', badgeClass: 'bg-indigo-600 text-white' };
+    case 'Accepted':
+      return { ringHex: '#0F766E', fillHex: '#0D9488', badgeClass: 'bg-teal-600 text-white' };
     case 'Under Review':
-      return { ringHex: '#D97706', fillHex: '#D97706', badgeClass: 'bg-amber-600 text-white' };
+      return { ringHex: '#B45309', fillHex: '#D97706', badgeClass: 'bg-amber-600 text-white' };
+    case 'Awaiting Authority Routing':
+      return { ringHex: '#C2410C', fillHex: '#EA580C', badgeClass: 'bg-orange-600 text-white' };
+    case 'Awaiting Citizen Information':
+      return { ringHex: '#A16207', fillHex: '#CA8A04', badgeClass: 'bg-yellow-600 text-white' };
+    case 'Unable to Resolve':
+      return { ringHex: '#9F1239', fillHex: '#E11D48', badgeClass: 'bg-rose-600 text-white' };
+    case 'Duplicate':
+      return { ringHex: '#3F3F46', fillHex: '#71717A', badgeClass: 'bg-zinc-600 text-white' };
+    case 'Rejected':
+      return { ringHex: '#991B1B', fillHex: '#B91C1C', badgeClass: 'bg-red-700 text-white' };
     case 'Reopened':
-      return { ringHex: '#DC2626', fillHex: '#DC2626', badgeClass: 'bg-red-600 text-white' };
+      return { ringHex: '#991B1B', fillHex: '#DC2626', badgeClass: 'bg-red-600 text-white' };
+    case 'Submitted':
     default:
-      return { ringHex: '#475569', fillHex: '#475569', badgeClass: 'bg-slate-600 text-white' };
+      return { ringHex: '#334155', fillHex: '#475569', badgeClass: 'bg-slate-600 text-white' };
   }
 }
 

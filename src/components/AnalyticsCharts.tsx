@@ -543,11 +543,19 @@ export function StatusDistributionChart({
   );
   const colorByStatus: Record<IssueStatus, string> = {
     Submitted: 'bg-slate-500',
+    'Awaiting Authority Routing': 'bg-orange-500',
     'Under Review': 'bg-amber-500',
+    Accepted: 'bg-teal-600',
     Assigned: 'bg-sky-600',
     'In Progress': 'bg-blue-600',
+    'Awaiting Citizen Information': 'bg-yellow-500',
+    'Unable to Resolve': 'bg-rose-600',
+    Duplicate: 'bg-zinc-500',
+    Rejected: 'bg-red-700',
     Resolved: 'bg-[#10B981]',
+    'Awaiting Citizen Confirmation': 'bg-emerald-500',
     Verified: 'bg-[#14532D]',
+    Closed: 'bg-emerald-900',
     Reopened: 'bg-[#DC2626]',
   };
 

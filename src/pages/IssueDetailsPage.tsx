@@ -945,7 +945,7 @@ export default function IssueDetailsPage() {
                     pickedCoords={{ lat: issue.latitude, lng: issue.longitude }}
                     center={[issue.latitude, issue.longitude]}
                     zoom={15}
-                    heightClass="h-72"
+                    heightClass="h-[380px] lg:h-[480px]"
                   />
                   <p className="mt-2 font-mono text-xs text-[#475569] tabular-nums dark:text-slate-400">
                     Coordinates: {issue.latitude.toFixed(5)}, {issue.longitude.toFixed(5)}
