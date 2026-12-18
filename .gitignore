@@ -4,6 +4,12 @@
 !.env.example
 !.env.template
 
+# Firebase CLI cache & debug logs
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+
 # Dependencies
 node_modules/
 vendor/
