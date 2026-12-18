@@ -23,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { CivicMap } from '../components/CivicMap';
 import { StatCard } from '../components/StatCard';
 import { PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import {
@@ -139,6 +140,7 @@ export default function AdminDashboardPage({
   const [abuseReports, setAbuseReports] = useState<AbuseReportRecord[]>([]);
   const [appeals, setAppeals] = useState<AppealRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [oversightMapFilter, setOversightMapFilter] = useState<'all' | 'unrouted' | 'escalated'>('all');
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [health, setHealth] = useState<{
     status: string;
@@ -1648,6 +1650,68 @@ export default function AdminDashboardPage({
             {/* 4. Complaint Oversight & Escalation Governance */}
             {tab === 'oversight' && (
               <div className="space-y-6">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        Platform Geographic Oversight &amp; Routing Coverage Map
+                      </h2>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">
+                        Inspect complaint distribution, unrouted complaints awaiting authority assignment, and escalated hotspots across India.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          { id: 'all', label: `All (${issues.length})` },
+                          {
+                            id: 'unrouted',
+                            label: `Unrouted (${
+                              issues.filter(
+                                (i) =>
+                                  i.status === 'Awaiting Authority Routing' ||
+                                  !i.assignedDepartmentId
+                              ).length
+                            })`,
+                          },
+                          {
+                            id: 'escalated',
+                            label: `Escalated (${issues.filter((i) => Boolean(i.escalated)).length})`,
+                          },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setOversightMapFilter(opt.id)}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                            oversightMapFilter === opt.id
+                              ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                              : 'border border-slate-200 dark:border-[#1F2E2A] text-[#475569] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#16211E]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <CivicMap
+                    issues={issues.filter((i) => {
+                      if (oversightMapFilter === 'unrouted') {
+                        return i.status === 'Awaiting Authority Routing' || !i.assignedDepartmentId;
+                      }
+                      if (oversightMapFilter === 'escalated') {
+                        return Boolean(i.escalated);
+                      }
+                      return true;
+                    })}
+                    authorityMode
+                    enableClustering
+                    allowEmptyClickReport={false}
+                    emptyMessage="No complaints match this oversight map filter."
+                    heightClass="h-[380px] lg:h-[480px]"
+                  />
+                </section>
                 {openEscalations.length > 0 && (
                   <section className="rounded-xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-[#111917] p-5">
                     <h2 className="font-display text-base font-semibold text-[#DC2626] dark:text-red-400">
