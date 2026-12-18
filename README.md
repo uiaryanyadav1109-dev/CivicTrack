@@ -52,7 +52,9 @@ erDiagram
 1. Copy `.env.example` to `.env` if running locally outside AI Studio:
    - `GEMINI_API_KEY`: Server-side Gemini API key (configured via Secrets in production).
    - `APP_URL`: Public application origin used for CORS allowlisting and OpenAPI server metadata.
-   - `VITE_MAP_*_TILE_URL` (optional): Custom public tile endpoints for street, light, dark, terrain, or satellite basemaps.
+   - `VITE_MAPTILER_KEY` (optional): MapTiler API key appended programmatically in `src/utils/mapConfig.ts` for Light (`streets-v2`), Dark (`dataviz-dark`), Terrain (`topo-v2`), Satellite (`satellite-v2`), and Hybrid (`hybrid`) basemaps. When omitted or left as the placeholder, the map automatically falls back to OpenStreetMap (`VITE_MAP_TILE_URL`).
+   - `VITE_MAP_*_TILE_URL` & `VITE_MAP_TILE_ATTRIBUTION` (optional): Override default tile endpoints and attribution.
+   - **Security Note:** All `VITE_*` variables are embedded into the public frontend bundle—never place backend secrets in `VITE_*` variables, and always restrict your `VITE_MAPTILER_KEY` to authorized origins in MapTiler Cloud. Never commit `.env` or `.env.local`.
 2. Firebase client configuration is stored in `firebase-applet-config.json` (with explicit `firestoreDatabaseId`).
 3. Ensure **Email/Password** and **Google** Sign-In providers are enabled in Firebase Console (`Authentication > Sign-in method`).
 

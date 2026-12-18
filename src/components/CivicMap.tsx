@@ -478,20 +478,24 @@ export function CivicMap({
         className="h-full w-full"
       >
         <TileLayer
-          key={`${activeBasemap.id}-base`}
+          key={`${activeBasemap.id}-base-${activeBasemap.tileSize}`}
           url={activeBasemap.url}
           attribution={activeBasemap.attribution}
           maxZoom={activeBasemap.maxZoom}
+          tileSize={activeBasemap.tileSize}
+          zoomOffset={activeBasemap.zoomOffset}
           eventHandlers={{
             tileerror: handleTileError,
           }}
         />
         {activeBasemap.overlayUrl && (
           <TileLayer
-            key={`${activeBasemap.id}-overlay`}
+            key={`${activeBasemap.id}-overlay-${activeBasemap.tileSize}`}
             url={activeBasemap.overlayUrl}
             attribution={activeBasemap.overlayAttribution ?? ''}
             maxZoom={activeBasemap.maxZoom}
+            tileSize={activeBasemap.tileSize}
+            zoomOffset={activeBasemap.zoomOffset}
             zIndex={250}
           />
         )}

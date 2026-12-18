@@ -15,13 +15,18 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
+  Moon,
+  Mountain,
   Navigation,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  Satellite,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
+  Sun,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { CivicMap, type PhotoEvidencePin } from '../components/CivicMap';
@@ -43,11 +48,15 @@ import { INDIA_DEFAULT_CENTER, INDIA_STATES_AND_UTS, findStateUtByName } from '.
 import { formatIstDate } from '../utils/indiaFormat';
 import {
   BASEMAP_PRESETS,
+  MAP_STYLE_SELECTOR_IDS,
   buildExternalDirectionsUrl,
   buildNearestNeighborRoute,
+  readSavedBasemap,
+  saveBasemapPreference,
   type BasemapId,
   type GeoBounds,
   type HeatmapPoint,
+  type SelectableMapStyle,
 } from '../utils/geoLogic';
 import type {
   AreaSummaryStat,
@@ -83,7 +92,12 @@ export default function InteractiveMapPage() {
   const [isFullscreenMap, setIsFullscreenMap] = useState(false);
   const [mapMode, setMapMode] = useState<'public' | 'authority'>(initialMode);
   const [markerMode, setMarkerMode] = useState<'status' | 'category'>('status');
-  const [basemap, setBasemap] = useState<BasemapId | 'auto'>('auto');
+  const [basemap, setBasemap] = useState<BasemapId | 'auto'>(() => readSavedBasemap());
+
+  const handleSelectBasemap = useCallback((nextStyle: BasemapId | 'auto') => {
+    setBasemap(nextStyle);
+    saveBasemapPreference(nextStyle);
+  }, []);
   const [enableClustering, setEnableClustering] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [showPhotoEvidence, setShowPhotoEvidence] = useState(false);
@@ -553,29 +567,51 @@ export default function InteractiveMapPage() {
                 >
                   <button
                     type="button"
-                    onClick={() => setBasemap('auto')}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                    onClick={() => handleSelectBasemap('auto')}
+                    aria-pressed={basemap === 'auto'}
+                    title="Automatic map style matching system theme"
+                    className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                       basemap === 'auto'
-                        ? 'bg-[#14532D] text-white dark:bg-emerald-700'
-                        : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
+                        ? 'bg-[#14532D] text-white shadow-sm dark:bg-emerald-700'
+                        : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-slate-100'
                     }`}
                   >
-                    Auto
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Auto</span>
                   </button>
-                  {Object.values(BASEMAP_PRESETS).map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setBasemap(preset.id)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                        basemap === preset.id
-                          ? 'bg-[#14532D] text-white dark:bg-emerald-700'
-                          : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
-                      }`}
-                    >
-                      {preset.shortLabel}
-                    </button>
-                  ))}
+                  {MAP_STYLE_SELECTOR_IDS.map((styleId: SelectableMapStyle) => {
+                    const preset = BASEMAP_PRESETS[styleId];
+                    const isActive = basemap === styleId;
+                    const StyleIcon =
+                      styleId === 'light'
+                        ? Sun
+                        : styleId === 'dark'
+                        ? Moon
+                        : styleId === 'terrain'
+                        ? Mountain
+                        : styleId === 'satellite'
+                        ? Satellite
+                        : Layers;
+                    return (
+                      <button
+                        key={styleId}
+                        type="button"
+                        onClick={() => handleSelectBasemap(styleId)}
+                        aria-pressed={isActive}
+                        title={`${preset.label} — ${preset.description}${
+                          preset.isFallback ? ' (using OpenStreetMap fallback)' : ''
+                        }`}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
+                          isActive
+                            ? 'bg-[#14532D] text-white shadow-sm dark:bg-emerald-700'
+                            : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-slate-100'
+                        }`}
+                      >
+                        <StyleIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{preset.shortLabel}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <button

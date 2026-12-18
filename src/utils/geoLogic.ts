@@ -475,140 +475,24 @@ export function getPriorityMarkerStyle(priority: IssuePriority): {
   }
 }
 
-export type BasemapId = 'street' | 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
-
-export interface BasemapPreset {
-  id: BasemapId;
-  label: string;
-  shortLabel: string;
-  url: string;
-  attribution: string;
-  maxZoom: number;
-  overlayUrl?: string;
-  overlayAttribution?: string;
-  isNativeDark: boolean;
-}
-
-function readViteEnv(key: string): string | undefined {
-  try {
-    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    const val = metaEnv?.[key];
-    return typeof val === 'string' && val.trim() ? val.trim() : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-const mapTilerKey = readViteEnv('VITE_MAPTILER_KEY');
-
-export const BASEMAP_PRESETS: Record<BasemapId, BasemapPreset> = {
-  street: {
-    id: 'street',
-    label: 'Street Map (Esri)',
-    shortLabel: 'Street',
-    url:
-      readViteEnv('VITE_MAP_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${mapTilerKey}`
-        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'),
-    attribution:
-      readViteEnv('VITE_MAP_TILE_ATTRIBUTION') ||
-      (mapTilerKey
-        ? '&copy; MapTiler &copy; OpenStreetMap contributors'
-        : 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, TomTom'),
-    maxZoom: 19,
-    isNativeDark: false,
-  },
-  light: {
-    id: 'light',
-    label: 'Minimal Light Canvas',
-    shortLabel: 'Light',
-    url:
-      readViteEnv('VITE_MAP_LIGHT_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/dataviz-light/{z}/{x}/{y}.png?key=${mapTilerKey}`
-        : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'),
-    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-    maxZoom: 16,
-    overlayUrl: mapTilerKey
-      ? undefined
-      : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    overlayAttribution: '&copy; Esri',
-    isNativeDark: false,
-  },
-  dark: {
-    id: 'dark',
-    label: 'Dark Operational',
-    shortLabel: 'Dark',
-    url:
-      readViteEnv('VITE_MAP_DARK_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png?key=${mapTilerKey}`
-        : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'),
-    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-    maxZoom: 16,
-    overlayUrl: mapTilerKey
-      ? undefined
-      : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-    overlayAttribution: '&copy; Esri',
-    isNativeDark: true,
-  },
-  terrain: {
-    id: 'terrain',
-    label: 'Terrain & Contours',
-    shortLabel: 'Terrain',
-    url:
-      readViteEnv('VITE_MAP_TERRAIN_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/outdoor-v2/{z}/{x}/{y}.png?key=${mapTilerKey}`
-        : 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),
-    attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Style: &copy; OpenTopoMap',
-    maxZoom: 17,
-    isNativeDark: false,
-  },
-  satellite: {
-    id: 'satellite',
-    label: 'Satellite Imagery',
-    shortLabel: 'Satellite',
-    url:
-      readViteEnv('VITE_MAP_SATELLITE_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=${mapTilerKey}`
-        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
-    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
-    maxZoom: 18,
-    isNativeDark: false,
-  },
-  hybrid: {
-    id: 'hybrid',
-    label: 'Hybrid (Satellite + Labels)',
-    shortLabel: 'Hybrid',
-    url:
-      readViteEnv('VITE_MAP_HYBRID_TILE_URL') ||
-      readViteEnv('VITE_MAP_SATELLITE_TILE_URL') ||
-      (mapTilerKey
-        ? `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${mapTilerKey}`
-        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
-    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
-    maxZoom: 18,
-    overlayUrl: mapTilerKey
-      ? undefined
-      : readViteEnv('VITE_MAP_HYBRID_LABELS_URL') ||
-        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    overlayAttribution: 'Labels &copy; Esri',
-    isNativeDark: false,
-  },
-};
-
-export function resolveBasemapPreset(
-  requested: BasemapId | 'auto',
-  resolvedTheme: 'light' | 'dark'
-): BasemapPreset {
-  if (requested === 'auto') {
-    return resolvedTheme === 'dark' ? BASEMAP_PRESETS.dark : BASEMAP_PRESETS.street;
-  }
-  return BASEMAP_PRESETS[requested] ?? BASEMAP_PRESETS.street;
-}
+export {
+  BASEMAP_PRESETS,
+  BASEMAP_STORAGE_KEY,
+  DEFAULT_OSM_ATTRIBUTION,
+  DEFAULT_OSM_TILE_URL,
+  MAP_STYLE_SELECTOR_IDS,
+  appendMapTilerKey,
+  createBasemapPresets,
+  getTileGeometryForUrl,
+  isMapTilerUrl,
+  isValidMapTilerKey,
+  readSavedBasemap,
+  resolveBasemapPreset,
+  saveBasemapPreference,
+  type BasemapId,
+  type BasemapPreset,
+  type SelectableMapStyle,
+} from './mapConfig';
 
 export interface FieldRoutePlan {
   stops: CivicIssue[];

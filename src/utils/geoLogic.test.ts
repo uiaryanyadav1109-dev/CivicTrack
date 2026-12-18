@@ -10,6 +10,10 @@ import {
   buildHeatmapCells,
   getCategoryMarkerMeta,
   resolveBasemapPreset,
+  createBasemapPresets,
+  appendMapTilerKey,
+  isValidMapTilerKey,
+  DEFAULT_OSM_TILE_URL,
   buildNearestNeighborRoute,
   buildExternalDirectionsUrl,
 } from './geoLogic';
@@ -96,21 +100,54 @@ test('haversineDistanceKm rounds nicely to 2 decimal places', () => {
   assert.ok(km > 2.0 && km < 2.8);
 });
 
-test('resolveBasemapPreset adapts auto basemap to active theme and supports terrain/satellite/hybrid', () => {
-  const autoLight = resolveBasemapPreset('auto', 'light');
-  assert.equal(autoLight.id, 'street');
-  assert.equal(autoLight.isNativeDark, false);
+test('resolveBasemapPreset adapts auto basemap to active theme and supports all 5 styles', () => {
+  const presets = createBasemapPresets({
+    VITE_MAPTILER_KEY: 'test_real_key_123',
+    VITE_MAP_TILE_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    VITE_MAP_LIGHT_TILE_URL: 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png',
+    VITE_MAP_DARK_TILE_URL: 'https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png',
+    VITE_MAP_TERRAIN_TILE_URL: 'https://api.maptiler.com/maps/topo-v2/{z}/{x}/{y}.png',
+    VITE_MAP_SATELLITE_TILE_URL: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg',
+    VITE_MAP_HYBRID_TILE_URL: 'https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg',
+  });
 
-  const autoDark = resolveBasemapPreset('auto', 'dark');
+  const autoLight = resolveBasemapPreset('auto', 'light', presets);
+  assert.equal(autoLight.id, 'light');
+  assert.equal(autoLight.isNativeDark, false);
+  assert.ok(autoLight.url.includes('?key=test_real_key_123'));
+  assert.equal(autoLight.tileSize, 512);
+  assert.equal(autoLight.zoomOffset, -1);
+
+  const autoDark = resolveBasemapPreset('auto', 'dark', presets);
   assert.equal(autoDark.id, 'dark');
   assert.equal(autoDark.isNativeDark, true);
+  assert.ok(autoDark.url.includes('?key=test_real_key_123'));
 
-  assert.equal(resolveBasemapPreset('satellite', 'light').id, 'satellite');
-  assert.equal(resolveBasemapPreset('terrain', 'dark').id, 'terrain');
+  assert.equal(resolveBasemapPreset('satellite', 'light', presets).url, 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=test_real_key_123');
+  assert.equal(resolveBasemapPreset('terrain', 'dark', presets).url, 'https://api.maptiler.com/maps/topo-v2/{z}/{x}/{y}.png?key=test_real_key_123');
+  assert.equal(resolveBasemapPreset('hybrid', 'light', presets).url, 'https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=test_real_key_123');
+});
 
-  const hybrid = resolveBasemapPreset('hybrid', 'light');
-  assert.equal(hybrid.id, 'hybrid');
-  assert.ok(Boolean(hybrid.overlayUrl));
+test('createBasemapPresets falls back to OpenStreetMap when MapTiler key is missing or placeholder', () => {
+  assert.equal(isValidMapTilerKey('your_maptiler_api_key'), false);
+  assert.equal(isValidMapTilerKey('real_key_abc'), true);
+  assert.equal(
+    appendMapTilerKey('https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png', 'abc'),
+    'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=abc'
+  );
+
+  const fallbackPresets = createBasemapPresets({
+    VITE_MAPTILER_KEY: 'your_maptiler_api_key',
+    VITE_MAP_LIGHT_TILE_URL: 'https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png',
+    VITE_MAP_SATELLITE_TILE_URL: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg',
+  });
+
+  assert.equal(fallbackPresets.light.url, DEFAULT_OSM_TILE_URL);
+  assert.equal(fallbackPresets.light.isFallback, true);
+  assert.equal(fallbackPresets.light.tileSize, 256);
+  assert.equal(fallbackPresets.light.zoomOffset, 0);
+  assert.equal(fallbackPresets.satellite.url, DEFAULT_OSM_TILE_URL);
+  assert.equal(fallbackPresets.dark.isNativeDark, false);
 });
 
 test('buildNearestNeighborRoute orders pending geo-tagged issues and skips resolved/verified complaints', () => {
