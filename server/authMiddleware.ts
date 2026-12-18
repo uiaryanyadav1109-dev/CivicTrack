@@ -39,6 +39,39 @@ export interface AuthenticatedRequest extends Request {
   authUser?: AuthenticatedUser;
 }
 
+export class AuthTokenError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode = 401) {
+    super(message);
+    this.name = 'AuthTokenError';
+    this.statusCode = statusCode;
+  }
+}
+
+export async function verifyFirebaseIdToken(token: string): Promise<AuthenticatedUser> {
+  if (!adminApp) {
+    throw new AuthTokenError(
+      'Firebase project configuration is missing. Complete Firebase setup before calling protected endpoints.',
+      503
+    );
+  }
+  const trimmed = token.trim();
+  if (!trimmed) {
+    throw new AuthTokenError('Empty Authorization Bearer token.', 401);
+  }
+  try {
+    const decoded = await getAuth(adminApp).verifyIdToken(trimmed);
+    return {
+      uid: decoded.uid,
+      email: decoded.email ?? null,
+      emailVerified: Boolean(decoded.email_verified),
+      name: typeof decoded.name === 'string' ? decoded.name : null,
+    };
+  } catch {
+    throw new AuthTokenError('Invalid or expired authentication token.', 401);
+  }
+}
+
 export async function requireAuth(
   req: AuthenticatedRequest,
   res: Response,
@@ -64,16 +97,13 @@ export async function requireAuth(
   }
 
   try {
-    const decoded = await getAuth(adminApp).verifyIdToken(token);
-    req.authUser = {
-      uid: decoded.uid,
-      email: decoded.email ?? null,
-      emailVerified: Boolean(decoded.email_verified),
-      name: typeof decoded.name === 'string' ? decoded.name : null,
-    };
+    req.authUser = await verifyFirebaseIdToken(token);
     next();
-  } catch {
-    res.status(401).json({ error: 'Invalid or expired authentication token.' });
+  } catch (error) {
+    const status = error instanceof AuthTokenError ? error.statusCode : 401;
+    res.status(status).json({
+      error: error instanceof Error ? error.message : 'Invalid or expired authentication token.',
+    });
   }
 }
 

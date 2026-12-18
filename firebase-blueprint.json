@@ -42,12 +42,15 @@
     },
     "AuthorityAssignment": {
       "title": "Authority Registry Entry",
-      "description": "Municipal authority officer registry linking a user to a department.",
+      "description": "Municipal authority officer and department-head membership registry.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "officerName": { "type": "string", "maxLength": 120 },
+        "authorityLevel": { "type": "string", "enum": ["officer", "department_head"] },
+        "permissions": { "type": "array" },
         "isActive": { "type": "boolean" },
         "assignedAt": { "type": "string", "format": "date-time" }
       },
@@ -62,6 +65,10 @@
         "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "description": { "type": "string", "maxLength": 500 },
         "contactEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "isActive": { "type": "boolean" },
+        "headOfficerId": { "type": "string", "maxLength": 128 },
+        "headOfficerName": { "type": "string", "maxLength": 120 },
+        "authorizedCategoryIds": { "type": "array" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "departmentName", "description", "contactEmail", "createdAt"]
@@ -105,6 +112,11 @@
         "assignedDepartmentId": { "type": "string", "maxLength": 128 },
         "assignedDepartmentName": { "type": "string", "maxLength": 120 },
         "assignedAuthorityId": { "type": "string", "maxLength": 128 },
+        "assignedOfficerName": { "type": "string", "maxLength": 120 },
+        "inspectionDeadline": { "type": "string", "format": "date-time" },
+        "reopenCount": { "type": "integer" },
+        "escalated": { "type": "boolean" },
+        "escalationLevel": { "type": "integer" },
         "officialRemarks": { "type": "string", "maxLength": 2000 },
         "supportCount": { "type": "integer" },
         "imageUrls": { "type": "array" },
@@ -116,6 +128,11 @@
         "citizenVerified": { "type": "boolean" },
         "verificationDate": { "type": "string", "format": "date-time" },
         "aiExplainabilitySummary": { "type": "string", "maxLength": 1500 },
+        "aiAnalysisStatus": { "type": "string", "enum": ["pending", "processing", "completed", "failed", "skipped"] },
+        "aiRecommendedCategory": { "type": "string", "maxLength": 80 },
+        "aiRecommendedPriority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "aiConfidence": { "type": "number" },
+        "aiSummary": { "type": "string", "maxLength": 1500 },
         "isDemoSeed": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -187,6 +204,123 @@
       },
       "required": ["issueId", "userId", "createdAt"]
     },
+    "IssueAssignmentRecord": {
+      "title": "Issue Officer Assignment",
+      "description": "Department-isolated record of officer assignment, inspection deadline, and private handoff note.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "assignedOfficerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assignedOfficerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "assignedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assignedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "inspectionDeadline": { "type": "string", "maxLength": 64 },
+        "assignmentNote": { "type": "string", "maxLength": 800 },
+        "status": { "type": "string", "enum": ["active", "reassigned", "completed"] },
+        "assignedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "departmentId", "departmentName", "assignedOfficerId", "assignedOfficerName", "assignedByUid", "assignedByName", "status", "assignedAt"]
+    },
+    "InspectionRecord": {
+      "title": "Field Inspection Record",
+      "description": "Department-scoped field inspection schedule, findings, and photo evidence linked to an issue.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "officerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "officerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "scheduledAt": { "type": "string", "maxLength": 64 },
+        "completedAt": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["scheduled", "completed", "cancelled"] },
+        "findings": { "type": "string", "maxLength": 2000 },
+        "locationObservations": { "type": "string", "maxLength": 600 },
+        "recommendedNextAction": { "type": "string", "maxLength": 500 },
+        "evidenceUrls": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "departmentId", "officerId", "officerName", "scheduledAt", "status", "evidenceUrls", "createdAt", "updatedAt"]
+    },
+    "InternalNoteRecord": {
+      "title": "Internal Authority Note",
+      "description": "Private inter-officer operational note hidden from citizens.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "enum": ["authority", "admin"] },
+        "note": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "noteType": { "type": "string", "enum": ["assignment", "inspection", "escalation", "general"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "departmentId", "authorUid", "authorName", "authorRole", "note", "noteType", "createdAt"]
+    },
+    "EscalationRecord": {
+      "title": "Complaint Escalation Record",
+      "description": "Department-scoped SLA or risk escalation tracking with resolution acknowledgement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "complaintNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "level": { "type": "integer" },
+        "reason": { "type": "string", "minLength": 3, "maxLength": 600 },
+        "triggerType": { "type": "string", "enum": ["sla_overdue", "critical_unreviewed", "repeated_reopen", "prolonged_inactivity", "manual"] },
+        "triggeredByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "triggeredByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["open", "acknowledged", "resolved"] },
+        "acknowledgedBy": { "type": "string", "maxLength": 128 },
+        "resolvedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "complaintNumber", "departmentId", "level", "reason", "triggerType", "triggeredByUid", "triggeredByName", "status", "createdAt"]
+    },
+    "PlatformSettings": {
+      "title": "Platform Operational Settings",
+      "description": "Configurable SLA deadlines, escalation thresholds, and notification switches.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "criticalSlaHours": { "type": "integer" },
+        "highSlaHours": { "type": "integer" },
+        "mediumSlaHours": { "type": "integer" },
+        "lowSlaHours": { "type": "integer" },
+        "inactivityEscalationHours": { "type": "integer" },
+        "repeatedReopenThreshold": { "type": "integer" },
+        "autoEscalateCriticalAfterHours": { "type": "integer" },
+        "notifyOnAssignment": { "type": "boolean" },
+        "notifyOnEscalation": { "type": "boolean" },
+        "notifyOnResolution": { "type": "boolean" },
+        "notifyOnReopen": { "type": "boolean" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "criticalSlaHours",
+        "highSlaHours",
+        "mediumSlaHours",
+        "lowSlaHours",
+        "inactivityEscalationHours",
+        "repeatedReopenThreshold",
+        "autoEscalateCriticalAfterHours",
+        "notifyOnAssignment",
+        "notifyOnEscalation",
+        "notifyOnResolution",
+        "notifyOnReopen",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
     "Notification": {
       "title": "User Notification",
       "description": "Targeted notification delivered to a citizen or authority user.",
@@ -195,7 +329,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "title": { "type": "string", "minLength": 2, "maxLength": 140 },
         "message": { "type": "string", "minLength": 2, "maxLength": 600 },
-        "notificationType": { "type": "string", "enum": ["status_update", "assignment", "resolution", "verification", "system"] },
+        "notificationType": { "type": "string", "enum": ["status_update", "assignment", "inspection", "escalation", "resolution", "verification", "system"] },
         "issueId": { "type": "string", "maxLength": 128 },
         "isRead": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -216,6 +350,84 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "actorName", "action", "entityType", "entityId", "createdAt"]
+    },
+    "AiAnalysisRecord": {
+      "title": "AI Analysis Record",
+      "description": "Structured Gemini analysis artifact linked to a civic issue.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "citizenId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "analysisType": { "type": "string", "enum": ["classification", "triage", "summary"] },
+        "modelName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "inputReference": { "type": "string", "maxLength": 240 },
+        "resultSummary": { "type": "string", "maxLength": 2000 },
+        "recommendedCategory": { "type": "string", "maxLength": 80 },
+        "confidence": { "type": "number" },
+        "reviewStatus": { "type": "string", "enum": ["pending_review", "accepted", "overridden"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "overrideReason": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "citizenId", "analysisType", "modelName", "inputReference", "resultSummary", "confidence", "reviewStatus", "createdAt"]
+    },
+    "DuplicateCandidateRecord": {
+      "title": "Duplicate Candidate Record",
+      "description": "Hybrid geospatial and semantic duplicate candidate detected by Gemini.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceIssueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "citizenId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "candidateIssueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "candidateComplaintNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "similarityScore": { "type": "number" },
+        "geographicDistanceMeters": { "type": "number" },
+        "explanation": { "type": "string", "maxLength": 600 },
+        "reviewStatus": { "type": "string", "enum": ["pending_review", "confirmed_duplicate", "dismissed"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sourceIssueId", "citizenId", "candidateIssueId", "candidateComplaintNumber", "similarityScore", "geographicDistanceMeters", "explanation", "reviewStatus", "createdAt"]
+    },
+    "AiPriorityRecommendationRecord": {
+      "title": "AI Priority Recommendation",
+      "description": "Explainable severity recommendation and human override log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "citizenId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recommendedPriority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "explanation": { "type": "string", "maxLength": 1000 },
+        "recommendedAction": { "type": "string", "maxLength": 500 },
+        "confidence": { "type": "number" },
+        "requiresHumanReview": { "type": "boolean" },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "finalPriority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "overrideReason": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "citizenId", "recommendedPriority", "explanation", "confidence", "requiresHumanReview", "createdAt"]
+    },
+    "RecurringIssueInsightRecord": {
+      "title": "Recurring Issue Insight",
+      "description": "Area-level recurring problem insight generated by Gemini and reviewed by municipal authorities.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "areaReference": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "observation": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "supportingIssueIds": { "type": "array" },
+        "confidence": { "type": "number" },
+        "dataPeriod": { "type": "string", "maxLength": 80 },
+        "reviewStatus": { "type": "string", "enum": ["pending_review", "acknowledged", "action_scheduled", "dismissed"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "generatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "areaReference", "category", "observation", "supportingIssueIds", "confidence", "dataPeriod", "reviewStatus", "generatedAt"]
     }
   },
   "firestore": {
@@ -233,19 +445,19 @@
     },
     "/authorities/{userId}": {
       "schema": { "$ref": "#/entities/AuthorityAssignment" },
-      "description": "Authority role and department assignment registry."
+      "description": "Authority role, level (officer/department_head), and department assignment registry."
     },
     "/departments/{departmentId}": {
       "schema": { "$ref": "#/entities/Department" },
-      "description": "Public directory of municipal departments."
+      "description": "Directory of municipal departments with head officers and active status."
     },
     "/categories/{categoryId}": {
       "schema": { "$ref": "#/entities/IssueCategory" },
-      "description": "Public issue classification categories."
+      "description": "Issue classification categories and default department mappings."
     },
     "/issues/{issueId}": {
       "schema": { "$ref": "#/entities/CivicIssue" },
-      "description": "Civic issue reports with public transparency visibility and role-gated mutations."
+      "description": "Civic issue reports with public transparency visibility and department-isolated authority updates."
     },
     "/issues/{issueId}/history/{historyId}": {
       "schema": { "$ref": "#/entities/IssueStatusHistoryEntry" },
@@ -259,6 +471,26 @@
       "schema": { "$ref": "#/entities/IssueSupporter" },
       "description": "Citizen support endorsements keyed by supporter UID."
     },
+    "/issue_assignments/{assignmentId}": {
+      "schema": { "$ref": "#/entities/IssueAssignmentRecord" },
+      "description": "Department-isolated officer assignments and internal assignment notes."
+    },
+    "/inspections/{inspectionId}": {
+      "schema": { "$ref": "#/entities/InspectionRecord" },
+      "description": "Department-isolated field inspection schedules and findings."
+    },
+    "/internal_notes/{noteId}": {
+      "schema": { "$ref": "#/entities/InternalNoteRecord" },
+      "description": "Strictly internal authority/admin operational notes hidden from citizens."
+    },
+    "/escalations/{escalationId}": {
+      "schema": { "$ref": "#/entities/EscalationRecord" },
+      "description": "Department-isolated escalation history and SLA breach tracking."
+    },
+    "/platform_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Admin-managed SLA deadlines, escalation thresholds, and notification preferences."
+    },
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
       "description": "User-scoped notification inbox."
@@ -266,6 +498,22 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Immutable administrative audit logs."
+    },
+    "/ai_analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/AiAnalysisRecord" },
+      "description": "AI classification and triage logs linked to civic issues."
+    },
+    "/duplicate_candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/DuplicateCandidateRecord" },
+      "description": "Hybrid spatial-semantic duplicate candidate evaluations."
+    },
+    "/ai_priority_recommendations/{recId}": {
+      "schema": { "$ref": "#/entities/AiPriorityRecommendationRecord" },
+      "description": "Explainable priority recommendations with human review and override tracking."
+    },
+    "/recurring_issue_insights/{insightId}": {
+      "schema": { "$ref": "#/entities/RecurringIssueInsightRecord" },
+      "description": "Authority-scoped recurring civic problem insights."
     }
   }
 }

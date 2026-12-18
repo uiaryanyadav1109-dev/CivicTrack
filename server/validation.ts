@@ -150,19 +150,76 @@ export function buildOpenApiSpec(serverUrl: string) {
           },
         },
       },
+      '/api/map/issues': {
+        get: {
+          summary: 'Query public or authority-scoped civic issues with spatial and status filters',
+          responses: {
+            '200': { description: 'Paginated spatial issue list and heatmap density points' },
+            '400': { description: 'Invalid geographic parameters' },
+          },
+        },
+      },
+      '/api/map/issues/bounds': {
+        get: {
+          summary: 'Query civic issues within map viewport north/south/east/west bounds',
+          responses: {
+            '200': { description: 'Viewport-bounded issues and pagination metadata' },
+          },
+        },
+      },
+      '/api/map/issues/nearby': {
+        get: {
+          summary: 'Query civic issues within a radius (km) around lat/lng coordinates',
+          responses: {
+            '200': { description: 'Radius-filtered civic issues' },
+          },
+        },
+      },
+      '/api/map/areas/summary': {
+        get: {
+          summary: 'Area-wise civic density, resolution rates, and reporting-bias disclaimer',
+          responses: {
+            '200': { description: 'Area analytics summary' },
+          },
+        },
+      },
+      '/api/map/heatmap': {
+        get: {
+          summary: 'Weighted spatial density grid points for map heatmap visualization',
+          responses: {
+            '200': { description: 'Heatmap cells' },
+          },
+        },
+      },
+      '/api/map/geocode': {
+        get: {
+          summary: 'Cached, rate-limited OpenStreetMap Nominatim forward address geocoding proxy',
+          responses: {
+            '200': { description: 'Matching address coordinates' },
+          },
+        },
+      },
+      '/api/map/reverse': {
+        get: {
+          summary: 'Cached, rate-limited OpenStreetMap Nominatim reverse geocoding proxy',
+          responses: {
+            '200': { description: 'Resolved street address and ward/district suggestion' },
+          },
+        },
+      },
       '/api/ai/categorize': {
         post: {
           summary: 'AI-assisted issue categorization using Gemini Interactions API',
           security: [{ FirebaseBearerAuth: [] }],
           responses: {
-            '200': { description: 'Explainable category suggestion' },
+            '200': { description: 'Explainable category suggestion with confidence and review flag' },
             '503': { description: 'Gemini API key not configured' },
           },
         },
       },
       '/api/ai/analyze': {
         post: {
-          summary: 'Comprehensive AI issue triage: category, severity recommendation, summary, and duplicate scan',
+          summary: 'Comprehensive AI issue triage: category, severity recommendation, summary, and hybrid spatial duplicate scan',
           security: [{ FirebaseBearerAuth: [] }],
           responses: {
             '200': { description: 'Explainable AI triage report' },
@@ -171,10 +228,28 @@ export function buildOpenApiSpec(serverUrl: string) {
       },
       '/api/ai/similar': {
         post: {
-          summary: 'Detect similar active civic reports near the submitted issue',
+          summary: 'Hybrid geospatial + Gemini semantic detection of similar active civic reports',
           security: [{ FirebaseBearerAuth: [] }],
           responses: {
-            '200': { description: 'Ranked similar issue candidates with similarity rationale' },
+            '200': { description: 'Ranked similar issue candidates with distance and rationale' },
+          },
+        },
+      },
+      '/api/ai/priority': {
+        post: {
+          summary: 'Explainable AI severity/priority recommendation with human review flag',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Advisory priority recommendation' },
+          },
+        },
+      },
+      '/api/ai/summarize': {
+        post: {
+          summary: 'On-demand neutral AI summary of a civic complaint and official remarks',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Concise complaint summary and key facts' },
           },
         },
       },
@@ -184,6 +259,103 @@ export function buildOpenApiSpec(serverUrl: string) {
           security: [{ FirebaseBearerAuth: [] }],
           responses: {
             '200': { description: 'Executive municipal briefing and hotspot recommendations' },
+          },
+        },
+      },
+      '/api/ai/assistant': {
+        post: {
+          summary: 'Department-scoped Authority AI Assistant grounded strictly in verified complaint records',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Grounded operational answer with complaint references' },
+            '403': { description: 'Authority or Admin role required' },
+          },
+        },
+      },
+      '/api/authority/workspace': {
+        get: {
+          summary: 'Return department-isolated operational metrics, escalation triggers, and queue summary for authorities or admins',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Scoped authority operational workspace summary' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Authority or Administrator role required' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/assign': {
+        post: {
+          summary: 'Validate officer assignment within authorized department (Department Head or Admin)',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Assignment validated with department and officer checks' },
+            '403': { description: 'Department isolation or authority level violation' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/status': {
+        post: {
+          summary: 'Validate complaint status transition and official priority override justification',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Status and priority update validated' },
+            '400': { description: 'Missing priority justification or invalid transition' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/inspect': {
+        post: {
+          summary: 'Validate field inspection scheduling or findings (never marks complaint Resolved)',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Inspection validated' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/notes': {
+        post: {
+          summary: 'Validate private internal authority note restricted to department staff',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Internal note validated' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/escalate': {
+        post: {
+          summary: 'Validate complaint SLA or operational escalation',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Escalation validated' },
+          },
+        },
+      },
+      '/api/authority/issues/{id}/resolve': {
+        post: {
+          summary: 'Validate complaint resolution summary and after-repair photographic evidence',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Resolution payload validated' },
+          },
+        },
+      },
+      '/api/admin/departments/validate': {
+        post: {
+          summary: 'Validate administrator department creation, update, deactivation, or safe deletion',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Department governance action validated' },
+            '403': { description: 'Administrator role required' },
+          },
+        },
+      },
+      '/api/admin/settings/validate': {
+        put: {
+          summary: 'Validate configurable SLA deadlines and escalation thresholds',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Platform settings validated' },
+            '403': { description: 'Administrator role required' },
           },
         },
       },

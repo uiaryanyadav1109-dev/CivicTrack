@@ -2,10 +2,18 @@ import { auth } from '../lib/firebase';
 import type {
   AiCategorySuggestion,
   AiInsightsReport,
+  AiIssueSummary,
+  AiPriorityRecommendation,
   AiTriageAnalysis,
-  IssueCategory,
+  AreaSummaryStat,
+  AuthorityAssistantResponse,
   CivicIssue,
+  GeocodeSuggestion,
+  IssueCategory,
+  IssuePriority,
+  ReverseGeocodeResult,
 } from '../types/civic';
+import type { HeatmapPoint } from '../utils/geoLogic';
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
   const user = auth.currentUser;
@@ -16,6 +24,17 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   return {
     Authorization: `Bearer ${token}`,
   };
+}
+
+async function getOptionalAuthHeaders(): Promise<Record<string, string>> {
+  const user = auth.currentUser;
+  if (!user) return {};
+  try {
+    const token = await user.getIdToken();
+    return { Authorization: `Bearer ${token}` };
+  } catch {
+    return {};
+  }
 }
 
 async function parseJsonResponse<T>(res: Response): Promise<T> {
@@ -57,6 +76,95 @@ export async function uploadIssueImage(file: File): Promise<{
   return parseJsonResponse(res);
 }
 
+// --- Geospatial Map & Geocoding API ---
+
+export async function fetchMapIssues(params: {
+  mode?: 'public' | 'authority';
+  category?: string;
+  status?: string;
+  priority?: string;
+  area?: string;
+  search?: string;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  bounds?: { north: number; south: number; east: number; west: number };
+  zoom?: number;
+  myDepartment?: boolean;
+  page?: number;
+  limit?: number;
+}): Promise<{
+  issues: Array<
+    Omit<CivicIssue, 'citizenId' | 'citizenName'> & {
+      citizenId?: string;
+      citizenName?: string;
+      thumbnailUrl?: string;
+      overdue?: boolean;
+    }
+  >;
+  pagination: { total: number; page: number; limit: number; totalPages: number };
+  heatmap: HeatmapPoint[];
+  source: 'firestore' | 'demonstration';
+  mode: 'public' | 'authority';
+}> {
+  const qs = new URLSearchParams();
+  if (params.mode) qs.set('mode', params.mode);
+  if (params.category && params.category !== 'all') qs.set('category', params.category);
+  if (params.status && params.status !== 'all') qs.set('status', params.status);
+  if (params.priority && params.priority !== 'all') qs.set('priority', params.priority);
+  if (params.area && params.area !== 'all') qs.set('area', params.area);
+  if (params.search?.trim()) qs.set('search', params.search.trim());
+  if (typeof params.lat === 'number' && typeof params.lng === 'number') {
+    qs.set('lat', String(params.lat));
+    qs.set('lng', String(params.lng));
+    if (params.radiusKm) qs.set('radiusKm', String(params.radiusKm));
+  }
+  if (params.bounds) {
+    qs.set('north', String(params.bounds.north));
+    qs.set('south', String(params.bounds.south));
+    qs.set('east', String(params.bounds.east));
+    qs.set('west', String(params.bounds.west));
+  }
+  if (params.zoom) qs.set('zoom', String(params.zoom));
+  if (params.myDepartment) qs.set('myDepartment', 'true');
+  if (params.page) qs.set('page', String(params.page));
+  if (params.limit) qs.set('limit', String(params.limit));
+
+  const headers = params.mode === 'authority' ? await getOptionalAuthHeaders() : {};
+  const res = await fetch(`/api/map/issues?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchMapAreaSummaries(): Promise<{
+  areas: AreaSummaryStat[];
+  reportingBiasNotice: string;
+  source: 'firestore' | 'demonstration';
+  totalIssues: number;
+}> {
+  const res = await fetch('/api/map/areas/summary');
+  return parseJsonResponse(res);
+}
+
+export async function geocodeAddress(query: string, limit = 5): Promise<GeocodeSuggestion[]> {
+  const res = await fetch(
+    `/api/map/geocode?q=${encodeURIComponent(query)}&limit=${encodeURIComponent(String(limit))}`
+  );
+  const data = await parseJsonResponse<{ suggestions: GeocodeSuggestion[] }>(res);
+  return data.suggestions;
+}
+
+export async function reverseGeocodeCoords(
+  lat: number,
+  lng: number
+): Promise<ReverseGeocodeResult> {
+  const res = await fetch(
+    `/api/map/reverse?lat=${encodeURIComponent(String(lat))}&lng=${encodeURIComponent(String(lng))}`
+  );
+  return parseJsonResponse(res);
+}
+
+// --- Gemini AI Intelligence API ---
+
 export async function aiCategorizeIssue(params: {
   title: string;
   description: string;
@@ -83,6 +191,9 @@ export async function aiAnalyzeIssue(params: {
   title: string;
   description: string;
   locationAddress: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  selectedCategoryId?: string;
   categories: IssueCategory[];
   existingIssues: CivicIssue[];
 }): Promise<AiTriageAnalysis> {
@@ -94,21 +205,60 @@ export async function aiAnalyzeIssue(params: {
       title: params.title,
       description: params.description,
       locationAddress: params.locationAddress,
+      latitude: params.latitude ?? null,
+      longitude: params.longitude ?? null,
+      selectedCategoryId: params.selectedCategoryId,
       categories: params.categories.map((c) => ({
         id: c.id,
         name: c.name,
         description: c.description,
       })),
-      existingIssues: params.existingIssues.slice(0, 25).map((i) => ({
+      existingIssues: params.existingIssues.slice(0, 35).map((i) => ({
         id: i.id,
         complaintNumber: i.complaintNumber,
         title: i.title,
         description: i.description,
+        categoryId: i.categoryId,
         categoryName: i.categoryName,
         areaWard: i.areaWard,
         status: i.status,
+        latitude: i.latitude,
+        longitude: i.longitude,
       })),
     }),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function aiRecommendPriority(params: {
+  title: string;
+  description: string;
+  categoryName: string;
+  locationAddress?: string;
+}): Promise<AiPriorityRecommendation> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/priority', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function aiSummarizeIssue(params: {
+  complaintNumber: string;
+  title: string;
+  description: string;
+  status: string;
+  priority: IssuePriority;
+  officialRemarks?: string;
+  resolutionDescription?: string;
+}): Promise<AiIssueSummary> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/summarize', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
   });
   return parseJsonResponse(res);
 }
@@ -123,11 +273,12 @@ export async function aiGenerateAuthorityInsights(params: {
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       roleContext: params.roleContext,
-      issues: params.issues.slice(0, 40).map((i) => ({
+      issues: params.issues.slice(0, 45).map((i) => ({
         id: i.id,
         complaintNumber: i.complaintNumber,
         title: i.title,
         description: i.description,
+        categoryId: i.categoryId,
         categoryName: i.categoryName,
         areaWard: i.areaWard,
         status: i.status,
@@ -135,4 +286,145 @@ export async function aiGenerateAuthorityInsights(params: {
     }),
   });
   return parseJsonResponse(res);
+}
+
+export async function aiAskAuthorityAssistant(
+  question: string
+): Promise<AuthorityAssistantResponse> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/assistant', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  });
+  return parseJsonResponse(res);
+}
+
+// --- Phase 7 Authority & Admin Validation APIs ---
+
+export async function fetchAuthorityWorkspaceSummary(): Promise<{
+  actor: {
+    uid: string;
+    role: string;
+    departmentId?: string;
+    authorityLevel?: 'officer' | 'department_head';
+  };
+  source: 'firestore' | 'demonstration';
+  settings: import('../types/civic').PlatformSettings;
+  metrics: import('../utils/authorityLogic').AuthorityMetricsSummary;
+  escalationAlerts: import('../utils/authorityLogic').EscalationCandidate[];
+  scopedIssueCount: number;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/authority/workspace', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function validateIssueAssignmentApi(params: {
+  issueId: string;
+  departmentId: string;
+  officerUid: string;
+  inspectionDeadline?: string;
+  assignmentNote?: string;
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/authority/issues/${encodeURIComponent(params.issueId)}/assign`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validateIssueStatusApi(params: {
+  issueId: string;
+  nextStatus: string;
+  nextPriority: string;
+  officialRemarks: string;
+  priorityOverrideReason?: string;
+  resolutionDescription?: string;
+  afterImageUrl?: string;
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/authority/issues/${encodeURIComponent(params.issueId)}/status`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validateInspectionApi(params: {
+  issueId: string;
+  mode: 'schedule' | 'complete';
+  scheduledAt?: string;
+  findings?: string;
+  locationObservations?: string;
+  recommendedNextAction?: string;
+  evidenceUrls?: string[];
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/authority/issues/${encodeURIComponent(params.issueId)}/inspect`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validateInternalNoteApi(params: {
+  issueId: string;
+  note: string;
+  noteType: 'assignment' | 'inspection' | 'escalation' | 'general';
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/authority/issues/${encodeURIComponent(params.issueId)}/notes`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validateEscalationApi(params: {
+  issueId: string;
+  level: 1 | 2 | 3;
+  reason: string;
+  triggerType: string;
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/authority/issues/${encodeURIComponent(params.issueId)}/escalate`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validateAdminDepartmentApi(params: {
+  action: 'create' | 'update' | 'deactivate' | 'delete';
+  departmentId?: string;
+  departmentName?: string;
+  description?: string;
+  contactEmail?: string;
+}) {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/admin/departments/validate', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+export async function validatePlatformSettingsApi(
+  settings: Omit<import('../types/civic').PlatformSettings, 'updatedBy' | 'updatedAt'>
+) {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/admin/settings/validate', {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  return parseJsonResponse<{ valid: boolean }>(res);
 }

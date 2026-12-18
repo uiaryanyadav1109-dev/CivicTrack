@@ -3,8 +3,11 @@ import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckCircle2,
+  Cpu,
+  Loader2,
   MapPin,
   MessageSquare,
+  RefreshCw,
   RotateCcw,
   ThumbsUp,
 } from 'lucide-react';
@@ -14,16 +17,21 @@ import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/
 import { EmptyState } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { aiSummarizeIssue } from '../services/apiClient';
 import {
   addIssueComment,
   checkUserSupportedIssue,
   citizenVerifyOrReopenIssue,
+  fetchCategories,
   fetchIssueById,
   fetchIssueComments,
   fetchIssueHistory,
+  fetchIssuesWithSource,
+  runAndPersistIssueAiEnrichment,
   toggleIssueSupport,
 } from '../services/civicService';
 import type {
+  AiIssueSummary,
   CivicIssue,
   IssueComment,
   IssueStatusHistoryEntry,
@@ -45,6 +53,9 @@ export default function IssueDetailsPage() {
   const [submittingComment, setSubmittingComment] = useState(false);
   const [verifyRemarks, setVerifyRemarks] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [summarizing, setSummarizing] = useState(false);
+  const [aiDigest, setAiDigest] = useState<AiIssueSummary | null>(null);
+  const [retryingAi, setRetryingAi] = useState(false);
 
   const loadIssueData = async () => {
     if (!id) return;
@@ -170,7 +181,70 @@ export default function IssueDetailsPage() {
     }
   };
 
+  const handleGenerateAiSummary = async () => {
+    if (!issue || !firebaseUser) {
+      pushToast({ title: 'Sign in required for AI complaint summary', variant: 'info' });
+      return;
+    }
+    setSummarizing(true);
+    try {
+      const digest = await aiSummarizeIssue({
+        complaintNumber: issue.complaintNumber,
+        title: issue.title,
+        description: issue.description,
+        status: issue.status,
+        priority: issue.priority,
+        officialRemarks: issue.officialRemarks,
+        resolutionDescription: issue.resolutionDescription,
+      });
+      setAiDigest(digest);
+    } catch (err) {
+      pushToast({
+        title: 'AI summary unavailable',
+        message: err instanceof Error ? err.message : 'Unable to summarize complaint.',
+        variant: 'error',
+      });
+    } finally {
+      setSummarizing(false);
+    }
+  };
+
+  const handleRetryAiEnrichment = async () => {
+    if (!issue || !firebaseUser) return;
+    setRetryingAi(true);
+    try {
+      const [cats, allIssues] = await Promise.all([fetchCategories(), fetchIssuesWithSource()]);
+      const res = await runAndPersistIssueAiEnrichment({
+        issue,
+        categories: cats,
+        existingIssues: allIssues.issues,
+      });
+      if (res.status === 'completed') {
+        pushToast({ title: 'AI triage enrichment completed', variant: 'success' });
+        await loadIssueData();
+      } else {
+        pushToast({
+          title: 'AI analysis failed',
+          message: res.error || 'Gemini service temporarily unavailable.',
+          variant: 'error',
+        });
+        await loadIssueData();
+      }
+    } finally {
+      setRetryingAi(false);
+    }
+  };
+
   const isOwner = Boolean(firebaseUser && issue && issue.citizenId === firebaseUser.uid);
+  const canRetryAi = Boolean(
+    firebaseUser &&
+      issue &&
+      !issue.isDemoSeed &&
+      (isOwner || profile?.role === 'authority' || profile?.role === 'admin') &&
+      (issue.aiAnalysisStatus === 'failed' ||
+        issue.aiAnalysisStatus === 'pending' ||
+        !issue.aiAnalysisStatus)
+  );
 
   return (
     <div className="min-h-screen bg-[#F8FAFC]">
@@ -268,21 +342,95 @@ export default function IssueDetailsPage() {
 
                   {issue.officialRemarks && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
-                      <p className="text-xs font-semibold text-[#14532D]">Official Authority Remarks</p>
+                      <p className="text-xs font-semibold text-[#14532D]">
+                        Official Authority Decision & Remarks
+                      </p>
                       <p className="mt-1 text-sm text-[#111827]">{issue.officialRemarks}</p>
                     </div>
                   )}
 
-                  {issue.aiExplainabilitySummary && (
-                    <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
-                      <p className="text-xs font-semibold text-[#111827]">
-                        AI Intake Summary (Advisory)
-                      </p>
-                      <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
-                        {issue.aiExplainabilitySummary}
-                      </p>
+                  {/* AI Recommendation (Advisory) vs Official State */}
+                  <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
+                        <Cpu className="h-3.5 w-3.5 text-[#14532D]" />
+                        <span>AI Advisory Analysis</span>
+                        {issue.aiAnalysisStatus && (
+                          <span className="font-mono text-[11px] font-normal text-[#64748B]">
+                            ({issue.aiAnalysisStatus})
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {canRetryAi && (
+                          <button
+                            type="button"
+                            disabled={retryingAi}
+                            onClick={handleRetryAiEnrichment}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-slate-50"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${retryingAi ? 'animate-spin' : ''}`} />
+                            <span>{retryingAi ? 'Retrying...' : 'Retry AI Analysis'}</span>
+                          </button>
+                        )}
+                        {firebaseUser && (
+                          <button
+                            type="button"
+                            disabled={summarizing}
+                            onClick={handleGenerateAiSummary}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14532D] hover:bg-emerald-50"
+                          >
+                            {summarizing && <Loader2 className="h-3 w-3 animate-spin" />}
+                            <span>{summarizing ? 'Summarizing...' : 'AI Status Digest'}</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  )}
+
+                    {(issue.aiSummary || issue.aiExplainabilitySummary) && (
+                      <p className="text-xs leading-relaxed text-[#64748B]">
+                        {issue.aiSummary || issue.aiExplainabilitySummary}
+                      </p>
+                    )}
+
+                    {(issue.aiRecommendedCategory || issue.aiRecommendedPriority) && (
+                      <p className="text-[11px] text-[#64748B]">
+                        AI Proposed: {issue.aiRecommendedCategory || issue.categoryName} ·{' '}
+                        {issue.aiRecommendedPriority || issue.priority} priority
+                        {typeof issue.aiConfidence === 'number'
+                          ? ` (${Math.round(issue.aiConfidence * 100)}% confidence)`
+                          : ''}
+                        {' — '}
+                        Official decision remains {issue.categoryName} / {issue.priority}.
+                      </p>
+                    )}
+
+                    {!issue.aiSummary &&
+                      !issue.aiExplainabilitySummary &&
+                      !issue.aiRecommendedCategory &&
+                      !issue.aiRecommendedPriority &&
+                      !aiDigest && (
+                        <p className="text-xs leading-relaxed text-[#64748B]">
+                          {firebaseUser
+                            ? 'No automated triage summary is attached to this record yet. Use AI Status Digest above to generate an explainable overview.'
+                            : 'No automated triage summary is attached to this record yet. Sign in to generate an on-demand AI status digest; official status and priority are always set by municipal officers.'}
+                        </p>
+                      )}
+
+                    {aiDigest && (
+                      <div className="space-y-1.5 border-t border-slate-200 pt-2.5 text-xs">
+                        <p className="font-medium text-[#111827]">{aiDigest.conciseSummary}</p>
+                        <ul className="list-disc pl-4 text-[#64748B]">
+                          {aiDigest.keyFacts.map((fact) => (
+                            <li key={fact}>{fact}</li>
+                          ))}
+                        </ul>
+                        <p className="text-[11px] text-[#64748B]">
+                          {aiDigest.verificationStatusNote}
+                        </p>
+                      </div>
+                    )}
+                  </div>
 
                   {issue.imageUrls.length > 0 && (
                     <div>

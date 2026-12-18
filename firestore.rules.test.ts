@@ -33,3 +33,19 @@ test('firestore.rules enforces immutable audit logs and owner-scoped notificatio
   assert.match(rulesText, /match\s+\/audit_logs\/\{logId\}[\s\S]*allow\s+update,\s*delete:\s*if\s+false;/);
   assert.match(rulesText, /match\s+\/notifications\/\{notificationId\}[\s\S]*allow\s+list:[\s\S]*resource\.data\.userId\s*==\s*request\.auth\.uid/);
 });
+
+test('firestore.rules protects AI analysis collections and enforces authority-only overrides', () => {
+  assert.match(rulesText, /match\s+\/ai_analyses\/\{analysisId\}[\s\S]*allow\s+update:[\s\S]*isAuthority\(\)\s*\|\|\s*isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/duplicate_candidates\/\{candidateId\}[\s\S]*allow\s+update:[\s\S]*isAuthority\(\)\s*\|\|\s*isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/ai_priority_recommendations\/\{recId\}[\s\S]*allow\s+update:[\s\S]*isAuthority\(\)\s*\|\|\s*isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/recurring_issue_insights\/\{insightId\}[\s\S]*allow\s+read:[\s\S]*isAuthority\(\)\s*\|\|\s*isAdmin\(\)/);
+});
+
+test('firestore.rules enforces department-level isolation on assignments, inspections, internal notes, and escalations', () => {
+  assert.match(rulesText, /function\s+isAuthorityInDept\(deptId\)/);
+  assert.match(rulesText, /match\s+\/issue_assignments\/\{assignmentId\}[\s\S]*isAuthorityInDept\(resource\.data\.departmentId\)/);
+  assert.match(rulesText, /match\s+\/inspections\/\{inspectionId\}[\s\S]*isAuthorityInDept\(resource\.data\.departmentId\)/);
+  assert.match(rulesText, /match\s+\/internal_notes\/\{noteId\}[\s\S]*allow\s+update,\s*delete:\s*if\s+false;/);
+  assert.match(rulesText, /match\s+\/escalations\/\{escalationId\}[\s\S]*isAuthorityInDept\(resource\.data\.departmentId\)/);
+  assert.match(rulesText, /match\s+\/platform_settings\/\{settingId\}[\s\S]*allow\s+create,\s*update:[\s\S]*isAdmin\(\)/);
+});

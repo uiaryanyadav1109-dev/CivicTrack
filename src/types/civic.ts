@@ -1,5 +1,7 @@
 export type UserRole = 'citizen' | 'authority' | 'admin';
 
+export type AuthorityLevel = 'officer' | 'department_head';
+
 export type IssuePriority = 'Low' | 'Medium' | 'High' | 'Critical';
 
 export type IssueStatus =
@@ -11,6 +13,8 @@ export type IssueStatus =
   | 'Verified'
   | 'Reopened';
 
+export type AiAnalysisStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'skipped';
+
 export interface UserProfile {
   uid: string;
   fullName: string;
@@ -20,6 +24,17 @@ export interface UserProfile {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AuthorityMember {
+  uid: string;
+  departmentId: string;
+  title: string;
+  officerName?: string;
+  authorityLevel: AuthorityLevel;
+  permissions: string[];
+  isActive: boolean;
+  assignedAt: string;
 }
 
 export interface UserPrivateInfo {
@@ -35,6 +50,10 @@ export interface Department {
   departmentName: string;
   description: string;
   contactEmail: string;
+  isActive?: boolean;
+  headOfficerId?: string;
+  headOfficerName?: string;
+  authorizedCategoryIds?: string[];
   createdAt: string;
 }
 
@@ -65,6 +84,11 @@ export interface CivicIssue {
   assignedDepartmentId?: string;
   assignedDepartmentName?: string;
   assignedAuthorityId?: string;
+  assignedOfficerName?: string;
+  inspectionDeadline?: string;
+  reopenCount?: number;
+  escalated?: boolean;
+  escalationLevel?: 1 | 2 | 3;
   officialRemarks?: string;
   supportCount: number;
   imageUrls: string[];
@@ -76,6 +100,11 @@ export interface CivicIssue {
   citizenVerified: boolean;
   verificationDate?: string;
   aiExplainabilitySummary?: string;
+  aiAnalysisStatus?: AiAnalysisStatus;
+  aiRecommendedCategory?: string;
+  aiRecommendedPriority?: IssuePriority;
+  aiConfidence?: number;
+  aiSummary?: string;
   isDemoSeed: boolean;
   createdAt: string;
   updatedAt: string;
@@ -108,7 +137,14 @@ export interface NotificationItem {
   userId: string;
   title: string;
   message: string;
-  notificationType: 'status_update' | 'assignment' | 'resolution' | 'verification' | 'system';
+  notificationType:
+    | 'status_update'
+    | 'assignment'
+    | 'inspection'
+    | 'escalation'
+    | 'resolution'
+    | 'verification'
+    | 'system';
   issueId?: string;
   isRead: boolean;
   createdAt: string;
@@ -125,29 +161,142 @@ export interface AuditLogEntry {
   createdAt: string;
 }
 
+export interface IssueAssignmentRecord {
+  id: string;
+  issueId: string;
+  departmentId: string;
+  departmentName: string;
+  assignedOfficerId: string;
+  assignedOfficerName: string;
+  assignedByUid: string;
+  assignedByName: string;
+  inspectionDeadline?: string;
+  assignmentNote?: string;
+  status: 'active' | 'reassigned' | 'completed';
+  assignedAt: string;
+}
+
+export interface InspectionRecord {
+  id: string;
+  issueId: string;
+  departmentId: string;
+  officerId: string;
+  officerName: string;
+  scheduledAt: string;
+  completedAt?: string;
+  status: 'scheduled' | 'completed' | 'cancelled';
+  findings?: string;
+  locationObservations?: string;
+  recommendedNextAction?: string;
+  evidenceUrls: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface InternalNoteRecord {
+  id: string;
+  issueId: string;
+  departmentId: string;
+  authorUid: string;
+  authorName: string;
+  authorRole: 'authority' | 'admin';
+  note: string;
+  noteType: 'assignment' | 'inspection' | 'escalation' | 'general';
+  createdAt: string;
+}
+
+export type EscalationTriggerType =
+  | 'sla_overdue'
+  | 'critical_unreviewed'
+  | 'repeated_reopen'
+  | 'prolonged_inactivity'
+  | 'manual';
+
+export interface EscalationRecord {
+  id: string;
+  issueId: string;
+  complaintNumber: string;
+  departmentId: string;
+  level: 1 | 2 | 3;
+  reason: string;
+  triggerType: EscalationTriggerType;
+  triggeredByUid: string;
+  triggeredByName: string;
+  status: 'open' | 'acknowledged' | 'resolved';
+  acknowledgedBy?: string;
+  resolvedAt?: string;
+  createdAt: string;
+}
+
+export interface PlatformSettings {
+  id: 'global';
+  criticalSlaHours: number;
+  highSlaHours: number;
+  mediumSlaHours: number;
+  lowSlaHours: number;
+  inactivityEscalationHours: number;
+  repeatedReopenThreshold: number;
+  autoEscalateCriticalAfterHours: number;
+  notifyOnAssignment: boolean;
+  notifyOnEscalation: boolean;
+  notifyOnResolution: boolean;
+  notifyOnReopen: boolean;
+  updatedBy: string;
+  updatedAt: string;
+}
+
 export interface AiCategorySuggestion {
   suggestedCategoryId: string;
   suggestedCategoryName: string;
   confidencePercent: number;
+  confidence: number;
+  requiresManualReview: boolean;
   rationale: string;
+  modelName?: string;
   advisoryNotice: string;
+}
+
+export interface AiDuplicateCandidateResult {
+  id: string;
+  complaintNumber: string;
+  title: string;
+  similarityScore: number;
+  geographicDistanceMeters?: number;
+  similarityReason: string;
 }
 
 export interface AiTriageAnalysis {
   suggestedCategoryId: string;
   suggestedCategoryName: string;
+  categoryConfidence: number;
+  requiresManualReview: boolean;
   recommendedPriority: IssuePriority;
+  priorityConfidence: number;
   severityRationale: string;
   summaryAnalysis: string;
   recommendedDepartment: string;
   suggestedActions: string[];
-  potentialDuplicates: Array<{
-    id: string;
-    complaintNumber: string;
-    title: string;
-    similarityReason: string;
-  }>;
+  potentialDuplicates: AiDuplicateCandidateResult[];
+  modelName?: string;
   explainabilityNotice: string;
+}
+
+export interface AiPriorityRecommendation {
+  recommendedPriority: IssuePriority;
+  confidence: number;
+  explanation: string;
+  recommendedAction: string;
+  requiresHumanReview: boolean;
+  modelName?: string;
+  advisoryNotice: string;
+}
+
+export interface AiIssueSummary {
+  conciseSummary: string;
+  keyFacts: string[];
+  verificationStatusNote: string;
+  modelName?: string;
+  advisoryNotice: string;
 }
 
 export interface AiInsightsReport {
@@ -155,6 +304,9 @@ export interface AiInsightsReport {
   recurringPatterns: Array<{
     patternTitle: string;
     affectedArea: string;
+    category: string;
+    supportingComplaintNumbers: string[];
+    confidence: number;
     evidenceNote: string;
   }>;
   actionableRecommendations: Array<{
@@ -162,5 +314,111 @@ export interface AiInsightsReport {
     targetDepartment: string;
     rationale: string;
   }>;
+  modelName?: string;
   explainabilityNotice: string;
+}
+
+export interface AuthorityAssistantResponse {
+  answer: string;
+  referencedComplaints: Array<{
+    complaintNumber: string;
+    title: string;
+    status: string;
+    areaWard: string;
+  }>;
+  insufficientData: boolean;
+  modelName?: string;
+  dataSource?: 'firestore' | 'demonstration';
+  scope?: string;
+  advisoryNotice: string;
+}
+
+// --- Firestore Persisted AI Records ---
+
+export interface AiAnalysisRecord {
+  id: string;
+  issueId: string;
+  citizenId: string;
+  analysisType: 'classification' | 'triage' | 'summary';
+  modelName: string;
+  inputReference: string;
+  resultSummary: string;
+  recommendedCategory?: string;
+  confidence: number;
+  reviewStatus: 'pending_review' | 'accepted' | 'overridden';
+  reviewedBy?: string;
+  overrideReason?: string;
+  createdAt: string;
+}
+
+export interface DuplicateCandidateRecord {
+  id: string;
+  sourceIssueId: string;
+  citizenId: string;
+  candidateIssueId: string;
+  candidateComplaintNumber: string;
+  similarityScore: number;
+  geographicDistanceMeters: number;
+  explanation: string;
+  reviewStatus: 'pending_review' | 'confirmed_duplicate' | 'dismissed';
+  reviewedBy?: string;
+  createdAt: string;
+}
+
+export interface AiPriorityRecommendationRecord {
+  id: string;
+  issueId: string;
+  citizenId: string;
+  recommendedPriority: IssuePriority;
+  explanation: string;
+  recommendedAction?: string;
+  confidence: number;
+  requiresHumanReview: boolean;
+  reviewedBy?: string;
+  finalPriority?: IssuePriority;
+  overrideReason?: string;
+  createdAt: string;
+}
+
+export interface RecurringIssueInsightRecord {
+  id: string;
+  areaReference: string;
+  category: string;
+  observation: string;
+  supportingIssueIds: string[];
+  confidence: number;
+  dataPeriod: string;
+  reviewStatus: 'pending_review' | 'acknowledged' | 'action_scheduled' | 'dismissed';
+  reviewedBy?: string;
+  generatedAt: string;
+}
+
+// --- Geospatial Map API Types ---
+
+export interface GeocodeSuggestion {
+  displayName: string;
+  shortLabel: string;
+  areaWard: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface ReverseGeocodeResult {
+  locationAddress: string;
+  areaWard: string;
+  latitude: number;
+  longitude: number;
+}
+
+export interface AreaSummaryStat {
+  areaWard: string;
+  total: number;
+  resolved: number;
+  pending: number;
+  criticalOrHigh: number;
+  overdue: number;
+  resolutionRatePercent: number;
+  topCategory: string;
+  centerLatitude: number;
+  centerLongitude: number;
 }

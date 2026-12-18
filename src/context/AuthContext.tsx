@@ -13,14 +13,16 @@ import {
 import { auth, googleProvider } from '../lib/firebase';
 import {
   ensureUserDocuments,
+  fetchAuthorityMembership,
   updateUserProfileAndPrivateInfo,
 } from '../services/civicService';
-import type { UserPrivateInfo, UserProfile } from '../types/civic';
+import type { AuthorityMember, UserPrivateInfo, UserProfile } from '../types/civic';
 
 interface AuthContextValue {
   authReady: boolean;
   firebaseUser: User | null;
   profile: UserProfile | null;
+  authorityMember: AuthorityMember | null;
   privateInfo: UserPrivateInfo | null;
   loading: boolean;
   error: string | null;
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [authorityMember, setAuthorityMember] = useState<AuthorityMember | null>(null);
   const [privateInfo, setPrivateInfo] = useState<UserPrivateInfo | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +92,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setProfile(p);
     setPrivateInfo(priv);
+    if (p.role === 'authority') {
+      const member = await fetchAuthorityMembership(user.uid);
+      setAuthorityMember(member);
+    } else {
+      setAuthorityMember(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -102,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         setProfile(null);
+        setAuthorityMember(null);
         setPrivateInfo(null);
       }
       setAuthReady(true);
@@ -208,6 +218,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOutUser = useCallback(async () => {
     await signOut(auth);
     setProfile(null);
+    setAuthorityMember(null);
     setPrivateInfo(null);
   }, []);
 
@@ -235,6 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         authReady,
         firebaseUser,
         profile,
+        authorityMember,
         privateInfo,
         loading,
         error,

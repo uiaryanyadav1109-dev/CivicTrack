@@ -1,44 +1,89 @@
-import React, { useEffect, useState } from 'react';
-import { Database, Shield, Users, Building2, Tag, FileText, Settings } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AlertOctagon,
+  Building2,
+  ClipboardList,
+  Database,
+  Edit3,
+  FileText,
+  LayoutDashboard,
+  Power,
+  Save,
+  Settings,
+  Shield,
+  Tag,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { StatCard } from '../components/StatCard';
-import { FormField, TableSkeleton } from '../components/UiPrimitives';
+import { PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
+import { FormField, SearchFilterBar, TableSkeleton } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { checkBackendHealth } from '../services/apiClient';
 import {
   adminCreateCategory,
   adminCreateDepartment,
+  adminDeleteDepartmentSafe,
+  adminToggleUserActive,
+  adminUpdateCategory,
+  adminUpdateDepartment,
   adminUpdateUserRole,
+  fetchAllAuthorities,
   fetchAllUsersForAdmin,
   fetchAuditLogs,
   fetchCategories,
   fetchDepartments,
+  fetchEscalations,
   fetchIssuesWithSource,
+  fetchPlatformSettings,
+  savePlatformSettings,
   seedDemonstrationDataToFirestore,
+  updateEscalationStatus,
 } from '../services/civicService';
 import { computeCivicAnalytics } from '../utils/civicLogic';
+import {
+  canDepartmentBeDeleted,
+  DEFAULT_PLATFORM_SETTINGS,
+  isIssueOverdueWithSettings,
+} from '../utils/authorityLogic';
 import type {
   AuditLogEntry,
+  AuthorityLevel,
+  AuthorityMember,
   CivicIssue,
   Department,
+  EscalationRecord,
   IssueCategory,
+  PlatformSettings,
   UserProfile,
   UserRole,
 } from '../types/civic';
 
-type AdminTab = 'users' | 'departments' | 'categories' | 'audit' | 'settings';
+type AdminTab =
+  | 'overview'
+  | 'users'
+  | 'departments'
+  | 'oversight'
+  | 'categories'
+  | 'audit'
+  | 'settings';
 
 export default function AdminDashboardPage() {
   const { firebaseUser, profile } = useAuth();
   const { pushToast } = useToast();
 
-  const [tab, setTab] = useState<AdminTab>('users');
+  const [tab, setTab] = useState<AdminTab>('overview');
   const [users, setUsers] = useState<UserProfile[]>([]);
+  const [authorities, setAuthorities] = useState<AuthorityMember[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [categories, setCategories] = useState<IssueCategory[]>([]);
   const [issues, setIssues] = useState<CivicIssue[]>([]);
+  const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [health, setHealth] = useState<{
     status: string;
     firebaseProjectId: string | null;
@@ -47,31 +92,61 @@ export default function AdminDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
 
-  // New department form
+  // User management controls
+  const [userSearch, setUserSearch] = useState('');
+  const [editingUser, setEditingUser] = useState<UserProfile | null>(null);
+  const [editUserRole, setEditUserRole] = useState<UserRole>('citizen');
+  const [editUserDept, setEditUserDept] = useState('');
+  const [editUserLevel, setEditUserLevel] = useState<AuthorityLevel>('officer');
+  const [editUserTitle, setEditUserTitle] = useState('Field Officer');
+
+  // Department management state
   const [deptName, setDeptName] = useState('');
   const [deptDesc, setDeptDesc] = useState('');
   const [deptEmail, setDeptEmail] = useState('');
+  const [deptCatIds, setDeptCatIds] = useState<string[]>([]);
+  const [editingDept, setEditingDept] = useState<Department | null>(null);
+  const [editDeptHeadId, setEditDeptHeadId] = useState('');
 
-  // New category form
+  // Oversight filter state
+  const [oversightSearch, setOversightSearch] = useState('');
+  const [oversightFilter, setOversightFilter] = useState<'all' | 'overdue' | 'escalated'>('all');
+
+  // Category form / edit state
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
   const [catDeptId, setCatDeptId] = useState('');
+  const [editingCat, setEditingCat] = useState<IssueCategory | null>(null);
+
+  // Audit filters
+  const [auditActorFilter, setAuditActorFilter] = useState('');
+  const [auditActionFilter, setAuditActionFilter] = useState('all');
+  const [auditFromDate, setAuditFromDate] = useState('');
+
+  // Settings saving
+  const [savingSettings, setSavingSettings] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
-    const [u, d, c, iss, logs, h] = await Promise.all([
+    const [u, auths, d, c, iss, escs, logs, cfg, h] = await Promise.all([
       fetchAllUsersForAdmin().catch(() => []),
+      fetchAllAuthorities().catch(() => []),
       fetchDepartments(),
       fetchCategories(),
       fetchIssuesWithSource(),
+      fetchEscalations({ actorRole: 'admin' }).catch(() => []),
       fetchAuditLogs().catch(() => []),
+      fetchPlatformSettings(),
       checkBackendHealth().catch(() => null),
     ]);
     setUsers(u);
+    setAuthorities(auths);
     setDepartments(d);
     setCategories(c);
     setIssues(iss.issues);
+    setEscalations(escs);
     setAuditLogs(logs);
+    setSettings(cfg);
     setHealth(h);
     setLoading(false);
   };
@@ -80,26 +155,43 @@ export default function AdminDashboardPage() {
     void loadAll();
   }, []);
 
-  const summary = computeCivicAnalytics(issues);
+  const summary = useMemo(() => computeCivicAnalytics(issues), [issues]);
+  const overdueIssues = useMemo(
+    () => issues.filter((i) => isIssueOverdueWithSettings(i, settings)),
+    [issues, settings]
+  );
+  const openEscalations = useMemo(
+    () => escalations.filter((e) => e.status !== 'resolved'),
+    [escalations]
+  );
 
-  const handleRoleChange = async (
-    target: UserProfile,
-    newRole: UserRole,
-    departmentId?: string
-  ) => {
-    if (!firebaseUser || !profile) return;
+  const openUserRoleModal = (u: UserProfile) => {
+    const authRec = authorities.find((a) => a.uid === u.uid);
+    setEditingUser(u);
+    setEditUserRole(u.role);
+    setEditUserDept(u.departmentId || authRec?.departmentId || departments[0]?.id || '');
+    setEditUserLevel(authRec?.authorityLevel || 'officer');
+    setEditUserTitle(authRec?.title || 'Field Officer');
+  };
+
+  const handleSaveUserRole = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser || !profile || !editingUser) return;
     try {
       await adminUpdateUserRole({
-        targetUser: target,
-        newRole,
-        departmentId: newRole === 'authority' ? departmentId || departments[0]?.id : undefined,
+        targetUser: editingUser,
+        newRole: editUserRole,
+        departmentId: editUserRole === 'authority' ? editUserDept : undefined,
+        authorityLevel: editUserRole === 'authority' ? editUserLevel : undefined,
+        title: editUserRole === 'authority' ? editUserTitle : undefined,
         actorUid: firebaseUser.uid,
         actorName: profile.fullName,
       });
       pushToast({
-        title: `Updated ${target.fullName} to ${newRole}`,
+        title: `Updated ${editingUser.fullName} to ${editUserRole}`,
         variant: 'success',
       });
+      setEditingUser(null);
       await loadAll();
     } catch (err) {
       pushToast({
@@ -110,51 +202,262 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const handleCreateDept = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!firebaseUser || !profile || !deptName.trim() || !deptEmail.trim()) return;
+  const handleToggleUserStatus = async (u: UserProfile) => {
+    if (!firebaseUser || !profile) return;
     try {
-      await adminCreateDepartment({
-        departmentName: deptName,
-        description: deptDesc,
-        contactEmail: deptEmail,
+      await adminToggleUserActive({
+        targetUser: u,
+        isActive: !u.isActive,
         actorUid: firebaseUser.uid,
         actorName: profile.fullName,
       });
-      setDeptName('');
-      setDeptDesc('');
-      setDeptEmail('');
-      pushToast({ title: 'Department created', variant: 'success' });
+      pushToast({
+        title: `${u.fullName} ${!u.isActive ? 'activated' : 'deactivated'}`,
+        variant: 'success',
+      });
       await loadAll();
     } catch (err) {
       pushToast({
-        title: 'Failed to create department',
+        title: 'Status update failed',
+        message: err instanceof Error ? err.message : 'Unable to toggle status.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const startEditDept = (d: Department) => {
+    setEditingDept(d);
+    setDeptName(d.departmentName);
+    setDeptDesc(d.description);
+    setDeptEmail(d.contactEmail);
+    setDeptCatIds(d.authorizedCategoryIds ?? []);
+    setEditDeptHeadId(d.headOfficerId ?? '');
+  };
+
+  const resetDeptForm = () => {
+    setEditingDept(null);
+    setDeptName('');
+    setDeptDesc('');
+    setDeptEmail('');
+    setDeptCatIds([]);
+    setEditDeptHeadId('');
+  };
+
+  const handleSaveDept = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser || !profile || !deptName.trim() || !deptEmail.trim()) return;
+    const headOfficer = authorities.find((a) => a.uid === editDeptHeadId);
+    try {
+      if (editingDept) {
+        await adminUpdateDepartment({
+          department: editingDept,
+          departmentName: deptName,
+          description: deptDesc,
+          contactEmail: deptEmail,
+          isActive: editingDept.isActive !== false,
+          headOfficerId: headOfficer?.uid,
+          headOfficerName: headOfficer?.officerName || headOfficer?.title,
+          authorizedCategoryIds: deptCatIds,
+          actorUid: firebaseUser.uid,
+          actorName: profile.fullName,
+        });
+        pushToast({ title: 'Department updated', variant: 'success' });
+      } else {
+        await adminCreateDepartment({
+          departmentName: deptName,
+          description: deptDesc,
+          contactEmail: deptEmail,
+          authorizedCategoryIds: deptCatIds,
+          headOfficerId: headOfficer?.uid,
+          headOfficerName: headOfficer?.officerName || headOfficer?.title,
+          actorUid: firebaseUser.uid,
+          actorName: profile.fullName,
+        });
+        pushToast({ title: 'Department created', variant: 'success' });
+      }
+      resetDeptForm();
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Department action rejected',
         message: err instanceof Error ? err.message : 'Error saving department.',
         variant: 'error',
       });
     }
   };
 
-  const handleCreateCategory = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!catName.trim()) return;
+  const handleToggleDeptActive = async (d: Department) => {
+    if (!firebaseUser || !profile) return;
     try {
-      await adminCreateCategory({
-        name: catName,
-        description: catDesc,
-        icon: 'Construction',
-        defaultDepartmentId: catDeptId || undefined,
+      await adminUpdateDepartment({
+        department: d,
+        departmentName: d.departmentName,
+        description: d.description,
+        contactEmail: d.contactEmail,
+        isActive: d.isActive === false,
+        headOfficerId: d.headOfficerId,
+        headOfficerName: d.headOfficerName,
+        authorizedCategoryIds: d.authorizedCategoryIds,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
       });
-      setCatName('');
-      setCatDesc('');
-      pushToast({ title: 'Category created', variant: 'success' });
+      pushToast({
+        title: `${d.departmentName} ${d.isActive === false ? 'activated' : 'deactivated'}`,
+        variant: 'success',
+      });
       await loadAll();
     } catch (err) {
       pushToast({
-        title: 'Failed to create category',
+        title: 'Failed to update department',
+        message: err instanceof Error ? err.message : 'Error updating status.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleDeleteDeptSafe = async (d: Department) => {
+    if (!firebaseUser || !profile) return;
+    const check = canDepartmentBeDeleted(d.id, issues);
+    if (!check.allowed) {
+      pushToast({
+        title: 'Deletion blocked to protect historical complaints',
+        message: check.reason,
+        variant: 'error',
+      });
+      return;
+    }
+    try {
+      await adminDeleteDepartmentSafe({
+        department: d,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      pushToast({ title: `Deleted ${d.departmentName}`, variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Deletion failed',
+        message: err instanceof Error ? err.message : 'Unable to delete department.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!catName.trim()) return;
+    try {
+      if (editingCat) {
+        await adminUpdateCategory({
+          category: editingCat,
+          name: catName,
+          description: catDesc,
+          icon: editingCat.icon || 'Construction',
+          defaultDepartmentId: catDeptId || undefined,
+          isActive: editingCat.isActive,
+        });
+        pushToast({ title: 'Category updated', variant: 'success' });
+      } else {
+        await adminCreateCategory({
+          name: catName,
+          description: catDesc,
+          icon: 'Construction',
+          defaultDepartmentId: catDeptId || undefined,
+        });
+        pushToast({ title: 'Category created', variant: 'success' });
+      }
+      setEditingCat(null);
+      setCatName('');
+      setCatDesc('');
+      setCatDeptId('');
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Failed to save category',
         message: err instanceof Error ? err.message : 'Error saving category.',
         variant: 'error',
       });
+    }
+  };
+
+  const handleToggleCategoryActive = async (c: IssueCategory) => {
+    try {
+      await adminUpdateCategory({
+        category: c,
+        name: c.name,
+        description: c.description,
+        icon: c.icon,
+        defaultDepartmentId: c.defaultDepartmentId,
+        isActive: !c.isActive,
+      });
+      pushToast({ title: `${c.name} ${!c.isActive ? 'activated' : 'deactivated'}`, variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Category toggle failed',
+        message: err instanceof Error ? err.message : 'Unable to update category.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleEscalationAction = async (
+    esc: EscalationRecord,
+    status: 'acknowledged' | 'resolved'
+  ) => {
+    if (!firebaseUser || !profile) return;
+    try {
+      await updateEscalationStatus({
+        escalation: esc,
+        status,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      pushToast({ title: `Escalation ${esc.complaintNumber} ${status}`, variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Escalation update failed',
+        message: err instanceof Error ? err.message : 'Unable to update escalation.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser || !profile) return;
+    setSavingSettings(true);
+    try {
+      const updated = await savePlatformSettings({
+        settings: {
+          id: 'global',
+          criticalSlaHours: settings.criticalSlaHours,
+          highSlaHours: settings.highSlaHours,
+          mediumSlaHours: settings.mediumSlaHours,
+          lowSlaHours: settings.lowSlaHours,
+          inactivityEscalationHours: settings.inactivityEscalationHours,
+          repeatedReopenThreshold: settings.repeatedReopenThreshold,
+          autoEscalateCriticalAfterHours: settings.autoEscalateCriticalAfterHours,
+          notifyOnAssignment: settings.notifyOnAssignment,
+          notifyOnEscalation: settings.notifyOnEscalation,
+          notifyOnResolution: settings.notifyOnResolution,
+          notifyOnReopen: settings.notifyOnReopen,
+        },
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      setSettings(updated);
+      pushToast({ title: 'Platform SLA & notification settings saved', variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Failed to save settings',
+        message: err instanceof Error ? err.message : 'Invalid SLA settings.',
+        variant: 'error',
+      });
+    } finally {
+      setSavingSettings(false);
     }
   };
 
@@ -182,32 +485,110 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const filteredUsers = useMemo(() => {
+    if (!userSearch.trim()) return users;
+    const q = userSearch.toLowerCase();
+    return users.filter(
+      (u) =>
+        u.fullName.toLowerCase().includes(q) ||
+        u.uid.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q)
+    );
+  }, [users, userSearch]);
+
+  const filteredOversightIssues = useMemo(() => {
+    return issues.filter((i) => {
+      if (oversightFilter === 'overdue' && !isIssueOverdueWithSettings(i, settings)) return false;
+      if (oversightFilter === 'escalated' && !i.escalated) return false;
+      if (oversightSearch.trim()) {
+        const q = oversightSearch.toLowerCase();
+        return (
+          i.complaintNumber.toLowerCase().includes(q) ||
+          i.title.toLowerCase().includes(q) ||
+          (i.assignedDepartmentName || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [issues, oversightFilter, oversightSearch, settings]);
+
+  const uniqueAuditActions = useMemo(
+    () => Array.from(new Set(auditLogs.map((l) => l.action))).sort(),
+    [auditLogs]
+  );
+
+  const filteredAuditLogs = useMemo(() => {
+    return auditLogs.filter((log) => {
+      if (auditActionFilter !== 'all' && log.action !== auditActionFilter) return false;
+      if (
+        auditActorFilter.trim() &&
+        !log.actorName.toLowerCase().includes(auditActorFilter.toLowerCase()) &&
+        !log.userId.toLowerCase().includes(auditActorFilter.toLowerCase())
+      ) {
+        return false;
+      }
+      if (auditFromDate) {
+        const fromMs = Date.parse(auditFromDate);
+        const logMs = Date.parse(log.createdAt);
+        if (!Number.isNaN(fromMs) && !Number.isNaN(logMs) && logMs < fromMs) return false;
+      }
+      return true;
+    });
+  }, [auditLogs, auditActionFilter, auditActorFilter, auditFromDate]);
+
   return (
     <DashboardLayout
       title="Platform Governance & Administration"
       breadcrumb="CivicTrack / Admin / Control Plane"
+      actions={
+        <Link
+          to="/authority/issues"
+          className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+        >
+          Open Complaint Workspace
+        </Link>
+      }
     >
       <div className="space-y-6">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard label="Registered Accounts" value={users.length} icon={Users} />
-          <StatCard label="Municipal Departments" value={departments.length} icon={Building2} />
-          <StatCard label="Active Categories" value={categories.length} icon={Tag} />
           <StatCard
-            label="Platform Resolution Rate"
+            label="Registered Accounts"
+            value={users.length}
+            icon={Users}
+            sublabel={`${authorities.filter((a) => a.isActive).length} active authorities`}
+          />
+          <StatCard
+            label="Municipal Departments"
+            value={departments.filter((d) => d.isActive !== false).length}
+            icon={Building2}
+            sublabel={`${departments.length} total configured`}
+          />
+          <StatCard
+            label="Open Escalations"
+            value={openEscalations.length}
+            icon={AlertOctagon}
+            tone={openEscalations.length > 0 ? 'critical' : 'neutral'}
+            sublabel={`${overdueIssues.length} overdue SLA tickets`}
+          />
+          <StatCard
+            label="Resolution Rate"
             value={`${summary.resolutionRatePercent}%`}
             icon={Shield}
             tone="emerald"
+            sublabel={`${summary.resolved} resolved of ${summary.total}`}
           />
         </div>
 
-        {/* Navigation Tabs */}
+        {/* 7-Section Governance Navigation */}
         <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
           {[
+            { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
             { id: 'users' as const, label: 'Users & Authorities', icon: Users },
             { id: 'departments' as const, label: 'Departments', icon: Building2 },
+            { id: 'oversight' as const, label: 'Complaint Oversight', icon: ClipboardList },
             { id: 'categories' as const, label: 'Issue Categories', icon: Tag },
             { id: 'audit' as const, label: 'Audit Logs', icon: FileText },
-            { id: 'settings' as const, label: 'System & Seeding', icon: Settings },
+            { id: 'settings' as const, label: 'SLA Settings & Seed', icon: Settings },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -215,7 +596,7 @@ export default function AdminDashboardPage() {
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                   tab === item.id
                     ? 'bg-[#14532D] text-white'
                     : 'text-[#64748B] hover:bg-slate-50 hover:text-[#111827]'
@@ -232,70 +613,241 @@ export default function AdminDashboardPage() {
           <TableSkeleton rows={5} />
         ) : (
           <>
-            {tab === 'users' && (
-              <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
-                    User & Authority Role Management
-                  </h2>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
-                        <th className="px-4 py-3">User</th>
-                        <th className="px-4 py-3">Current Role</th>
-                        <th className="px-4 py-3">Department</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Assign Role</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {users.map((u) => (
-                        <tr key={u.uid}>
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-[#111827]">{u.fullName}</p>
-                            <p className="font-mono text-xs text-[#64748B]">{u.uid.slice(0, 14)}...</p>
-                          </td>
-                          <td className="px-4 py-3 capitalize font-medium text-[#14532D]">
-                            {u.role}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-[#64748B]">
-                            {departments.find((d) => d.id === u.departmentId)?.departmentName ||
-                              '—'}
-                          </td>
-                          <td className="px-4 py-3 text-xs">
-                            {u.isActive ? 'Active' : 'Deactivated'}
-                          </td>
-                          <td className="px-4 py-3">
-                            <select
-                              aria-label={`Change role for ${u.fullName}`}
-                              value={u.role}
-                              onChange={(e) =>
-                                handleRoleChange(u, e.target.value as UserRole, u.departmentId)
-                              }
-                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium"
-                            >
-                              <option value="citizen">Citizen</option>
-                              <option value="authority">Authority</option>
-                              <option value="admin">Admin</option>
-                            </select>
-                          </td>
+            {/* 1. Overview Section */}
+            {tab === 'overview' && (
+              <div className="space-y-6">
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                  <div className="border-b border-slate-200 px-5 py-4">
+                    <h2 className="font-display text-base font-semibold text-[#111827]">
+                      Departmental Resolution & SLA Performance
+                    </h2>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                          <th className="px-4 py-3">Department</th>
+                          <th className="px-4 py-3">Head Officer</th>
+                          <th className="px-4 py-3">Officers</th>
+                          <th className="px-4 py-3">Assigned</th>
+                          <th className="px-4 py-3">Overdue</th>
+                          <th className="px-4 py-3">Resolved</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {departments.map((d) => {
+                          const dIssues = issues.filter((i) => i.assignedDepartmentId === d.id);
+                          const dResolved = dIssues.filter(
+                            (i) => i.status === 'Resolved' || i.status === 'Verified'
+                          ).length;
+                          const dOverdue = dIssues.filter((i) =>
+                            isIssueOverdueWithSettings(i, settings)
+                          ).length;
+                          const dOfficers = authorities.filter(
+                            (a) => a.departmentId === d.id && a.isActive
+                          ).length;
+                          return (
+                            <tr key={d.id}>
+                              <td className="px-4 py-3">
+                                <p className="font-medium text-[#111827]">{d.departmentName}</p>
+                                <p className="text-xs text-[#64748B]">
+                                  {d.isActive === false ? 'Deactivated' : 'Active'}
+                                </p>
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#64748B]">
+                                {d.headOfficerName || 'Unassigned'}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs">{dOfficers}</td>
+                              <td className="px-4 py-3 font-mono text-xs">{dIssues.length}</td>
+                              <td className="px-4 py-3 font-mono text-xs text-[#DC2626]">
+                                {dOverdue}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs text-[#14532D]">
+                                {dResolved}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
             )}
 
+            {/* 2. Users & Authorities Management */}
+            {tab === 'users' && (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs text-[#64748B]">
+                  <strong className="text-[#14532D]">RBAC Enforcement:</strong> Citizens cannot
+                  self-register as municipal authorities or admins. Only verified administrators may
+                  promote accounts, assign department membership, or designate Department Heads.
+                </div>
+
+                <SearchFilterBar
+                  search={userSearch}
+                  onSearchChange={setUserSearch}
+                  placeholder="Search by user name, role, or UID..."
+                />
+
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                          <th className="px-4 py-3">User</th>
+                          <th className="px-4 py-3">Role & Level</th>
+                          <th className="px-4 py-3">Department</th>
+                          <th className="px-4 py-3">Account</th>
+                          <th className="px-4 py-3 text-right">Governance</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredUsers.map((u) => {
+                          const authInfo = authorities.find((a) => a.uid === u.uid);
+                          return (
+                            <tr key={u.uid}>
+                              <td className="px-4 py-3">
+                                <p className="font-medium text-[#111827]">{u.fullName}</p>
+                                <p className="font-mono text-xs text-[#64748B]">{u.uid.slice(0, 16)}...</p>
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <span className="font-semibold capitalize text-[#14532D]">{u.role}</span>
+                                {u.role === 'authority' && authInfo && (
+                                  <p className="text-[#64748B]">
+                                    {authInfo.authorityLevel.replace('_', ' ')} · {authInfo.title}
+                                  </p>
+                                )}
+                              </td>
+                              <td className="px-4 py-3 text-xs text-[#64748B]">
+                                {departments.find((d) => d.id === u.departmentId)?.departmentName || '—'}
+                              </td>
+                              <td className="px-4 py-3 text-xs">
+                                <span
+                                  className={
+                                    u.isActive ? 'font-semibold text-[#10B981]' : 'font-semibold text-[#DC2626]'
+                                  }
+                                >
+                                  {u.isActive ? 'Active' : 'Deactivated'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right space-x-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openUserRoleModal(u)}
+                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                                >
+                                  Role / Dept
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleUserStatus(u)}
+                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#64748B] hover:bg-slate-50"
+                                >
+                                  {u.isActive ? 'Deactivate' : 'Activate'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                {editingUser && (
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+                    <form
+                      onSubmit={handleSaveUserRole}
+                      className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+                    >
+                      <h3 className="font-display text-lg font-semibold text-[#111827]">
+                        Assign Role & Authority Scope: {editingUser.fullName}
+                      </h3>
+                      <FormField label="System Role" htmlFor="edit-user-role">
+                        <select
+                          id="edit-user-role"
+                          value={editUserRole}
+                          onChange={(e) => setEditUserRole(e.target.value as UserRole)}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        >
+                          <option value="citizen">Citizen</option>
+                          <option value="authority">Municipal Authority</option>
+                          <option value="admin">Platform Administrator</option>
+                        </select>
+                      </FormField>
+
+                      {editUserRole === 'authority' && (
+                        <>
+                          <FormField label="Municipal Department" htmlFor="edit-user-dept">
+                            <select
+                              id="edit-user-dept"
+                              value={editUserDept}
+                              onChange={(e) => setEditUserDept(e.target.value)}
+                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                            >
+                              {departments.map((d) => (
+                                <option key={d.id} value={d.id}>
+                                  {d.departmentName}
+                                </option>
+                              ))}
+                            </select>
+                          </FormField>
+
+                          <FormField label="Authority Level" htmlFor="edit-user-level">
+                            <select
+                              id="edit-user-level"
+                              value={editUserLevel}
+                              onChange={(e) => setEditUserLevel(e.target.value as AuthorityLevel)}
+                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                            >
+                              <option value="officer">Field Officer (Inspect & Resolve)</option>
+                              <option value="department_head">
+                                Department Head (Assign Officers & Override Priority)
+                              </option>
+                            </select>
+                          </FormField>
+
+                          <FormField label="Official Title" htmlFor="edit-user-title">
+                            <input
+                              id="edit-user-title"
+                              value={editUserTitle}
+                              onChange={(e) => setEditUserTitle(e.target.value)}
+                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                            />
+                          </FormField>
+                        </>
+                      )}
+
+                      <div className="flex justify-end gap-2 pt-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingUser(null)}
+                          className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white"
+                        >
+                          Save Authority Assignment
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* 3. Departments Governance */}
             {tab === 'departments' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
                   <h2 className="font-display text-base font-semibold text-[#111827]">
-                    Add Municipal Department
+                    {editingDept ? `Edit ${editingDept.departmentName}` : 'Create Municipal Department'}
                   </h2>
-                  <form onSubmit={handleCreateDept} className="mt-4 space-y-3.5">
+                  <form onSubmit={handleSaveDept} className="mt-4 space-y-3.5">
                     <FormField label="Department Name" htmlFor="dept-name" required>
                       <input
                         id="dept-name"
@@ -315,6 +867,41 @@ export default function AdminDashboardPage() {
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       />
                     </FormField>
+                    <FormField label="Assign Department Head" htmlFor="dept-head">
+                      <select
+                        id="dept-head"
+                        value={editDeptHeadId}
+                        onChange={(e) => setEditDeptHeadId(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="">Unassigned</option>
+                        {authorities.map((a) => (
+                          <option key={a.uid} value={a.uid}>
+                            {a.officerName || a.title} ({a.departmentId})
+                          </option>
+                        ))}
+                      </select>
+                    </FormField>
+                    <FormField label="Authorized Categories" htmlFor="dept-cats">
+                      <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2.5 text-xs">
+                        {categories.map((cat) => (
+                          <label key={cat.id} className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={deptCatIds.includes(cat.id)}
+                              onChange={(e) =>
+                                setDeptCatIds((prev) =>
+                                  e.target.checked
+                                    ? [...prev, cat.id]
+                                    : prev.filter((id) => id !== cat.id)
+                                )
+                              }
+                            />
+                            <span>{cat.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </FormField>
                     <FormField label="Scope Description" htmlFor="dept-desc">
                       <textarea
                         id="dept-desc"
@@ -324,41 +911,215 @@ export default function AdminDashboardPage() {
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       />
                     </FormField>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
-                    >
-                      Create Department
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+                      >
+                        {editingDept ? 'Save Department Changes' : 'Create Department'}
+                      </button>
+                      {editingDept && (
+                        <button
+                          type="button"
+                          onClick={resetDeptForm}
+                          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </form>
                 </section>
 
                 <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
                   <h2 className="font-display text-base font-semibold text-[#111827]">
-                    Active Departments ({departments.length})
+                    Municipal Departments ({departments.length})
                   </h2>
                   <div className="mt-4 divide-y divide-slate-100">
-                    {departments.map((d) => (
-                      <div key={d.id} className="py-3">
-                        <div className="flex items-center justify-between">
-                          <p className="font-semibold text-[#111827]">{d.departmentName}</p>
-                          <span className="font-mono text-xs text-[#64748B]">{d.contactEmail}</span>
+                    {departments.map((d) => {
+                      const delCheck = canDepartmentBeDeleted(d.id, issues);
+                      return (
+                        <div key={d.id} className="py-3.5">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="font-semibold text-[#111827]">{d.departmentName}</p>
+                                <span
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                    d.isActive === false
+                                      ? 'bg-slate-100 text-[#64748B]'
+                                      : 'bg-emerald-50 text-[#14532D]'
+                                  }`}
+                                >
+                                  {d.isActive === false ? 'Inactive' : 'Active'}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#64748B]">
+                                {d.contactEmail} · Head: {d.headOfficerName || 'Unassigned'} ·{' '}
+                                {delCheck.referencedCount} linked issues
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => startEditDept(d)}
+                                title="Edit department"
+                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#14532D]"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleToggleDeptActive(d)}
+                                title={d.isActive === false ? 'Activate' : 'Deactivate'}
+                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-amber-600"
+                              >
+                                <Power className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDeptSafe(d)}
+                                title={
+                                  delCheck.allowed
+                                    ? 'Delete empty department'
+                                    : delCheck.reason
+                                }
+                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#DC2626]"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <p className="mt-1 text-xs text-[#64748B]">{d.description}</p>
                         </div>
-                        <p className="mt-1 text-xs text-[#64748B]">{d.description}</p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </section>
               </div>
             )}
 
+            {/* 4. Complaint Oversight & Escalation Governance */}
+            {tab === 'oversight' && (
+              <div className="space-y-6">
+                {openEscalations.length > 0 && (
+                  <section className="rounded-xl border border-red-200 bg-white p-5">
+                    <h2 className="font-display text-base font-semibold text-[#DC2626]">
+                      Active Escalations Requiring Oversight ({openEscalations.length})
+                    </h2>
+                    <div className="mt-3 divide-y divide-slate-100">
+                      {openEscalations.map((esc) => (
+                        <div key={esc.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                          <div>
+                            <p className="font-semibold text-[#111827]">
+                              <span className="font-mono text-[#DC2626]">{esc.complaintNumber}</span> · Level{' '}
+                              {esc.level} · {esc.departmentId}
+                            </p>
+                            <p className="text-[#64748B]">{esc.reason}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {esc.status === 'open' && (
+                              <button
+                                type="button"
+                                onClick={() => handleEscalationAction(esc, 'acknowledged')}
+                                className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-[#111827]"
+                              >
+                                Acknowledge
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleEscalationAction(esc, 'resolved')}
+                              className="rounded-lg bg-[#14532D] px-3 py-1.5 font-semibold text-white"
+                            >
+                              Mark Escalation Resolved
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+
+                <SearchFilterBar
+                  search={oversightSearch}
+                  onSearchChange={setOversightSearch}
+                  placeholder="Search any complaint number, title, or department..."
+                >
+                  <select
+                    aria-label="Filter oversight queue"
+                    value={oversightFilter}
+                    onChange={(e) =>
+                      setOversightFilter(e.target.value as 'all' | 'overdue' | 'escalated')
+                    }
+                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium"
+                  >
+                    <option value="all">All Complaints ({issues.length})</option>
+                    <option value="overdue">Overdue SLA ({overdueIssues.length})</option>
+                    <option value="escalated">
+                      Escalated ({issues.filter((i) => i.escalated).length})
+                    </option>
+                  </select>
+                </SearchFilterBar>
+
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                          <th className="px-4 py-3">Complaint ID</th>
+                          <th className="px-4 py-3">Issue & Department</th>
+                          <th className="px-4 py-3">Priority</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredOversightIssues.slice(0, 25).map((item) => (
+                          <tr key={item.id}>
+                            <td className="px-4 py-3 font-mono text-xs font-semibold text-[#111827]">
+                              <Link to={`/issues/${item.id}`} className="hover:underline">
+                                {item.complaintNumber}
+                              </Link>
+                            </td>
+                            <td className="px-4 py-3">
+                              <p className="font-medium text-[#111827]">{item.title}</p>
+                              <p className="text-xs text-[#64748B]">
+                                {item.assignedDepartmentName || 'Unassigned'}
+                                {item.assignedOfficerName ? ` · Officer: ${item.assignedOfficerName}` : ''}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3">
+                              <PriorityIndicator priority={item.priority} />
+                            </td>
+                            <td className="px-4 py-3">
+                              <StatusBadge status={item.status} />
+                            </td>
+                            <td className="px-4 py-3 text-right">
+                              <Link
+                                to="/authority/issues"
+                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                              >
+                                Reassign / Manage
+                              </Link>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {/* 5. Category Management */}
             {tab === 'categories' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
                   <h2 className="font-display text-base font-semibold text-[#111827]">
-                    Add Issue Category
+                    {editingCat ? `Edit ${editingCat.name}` : 'Add Issue Category'}
                   </h2>
-                  <form onSubmit={handleCreateCategory} className="mt-4 space-y-3.5">
+                  <form onSubmit={handleSaveCategory} className="mt-4 space-y-3.5">
                     <FormField label="Category Name" htmlFor="cat-name" required>
                       <input
                         id="cat-name"
@@ -392,12 +1153,28 @@ export default function AdminDashboardPage() {
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       />
                     </FormField>
-                    <button
-                      type="submit"
-                      className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
-                    >
-                      Add Category
-                    </button>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+                      >
+                        {editingCat ? 'Update Category' : 'Add Category'}
+                      </button>
+                      {editingCat && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCat(null);
+                            setCatName('');
+                            setCatDesc('');
+                            setCatDeptId('');
+                          }}
+                          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
                   </form>
                 </section>
 
@@ -407,9 +1184,43 @@ export default function AdminDashboardPage() {
                   </h2>
                   <div className="mt-4 divide-y divide-slate-100">
                     {categories.map((c) => (
-                      <div key={c.id} className="py-3">
-                        <p className="font-semibold text-[#111827]">{c.name}</p>
-                        <p className="mt-0.5 text-xs text-[#64748B]">{c.description}</p>
+                      <div key={c.id} className="flex items-start justify-between gap-3 py-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-[#111827]">{c.name}</p>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                                c.isActive
+                                  ? 'bg-emerald-50 text-[#14532D]'
+                                  : 'bg-slate-100 text-[#64748B]'
+                              }`}
+                            >
+                              {c.isActive ? 'Active' : 'Disabled'}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#64748B]">{c.description}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCat(c);
+                              setCatName(c.name);
+                              setCatDesc(c.description);
+                              setCatDeptId(c.defaultDepartmentId || '');
+                            }}
+                            className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#14532D]"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCategoryActive(c)}
+                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#64748B] hover:text-[#111827]"
+                          >
+                            {c.isActive ? 'Disable' : 'Enable'}
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -417,105 +1228,289 @@ export default function AdminDashboardPage() {
               </div>
             )}
 
+            {/* 6. Audit Logs */}
             {tab === 'audit' && (
-              <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                <div className="border-b border-slate-200 px-5 py-4">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
-                    Immutable Security & Governance Audit Trail
-                  </h2>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
-                        <th className="px-4 py-3">Timestamp</th>
-                        <th className="px-4 py-3">Actor</th>
-                        <th className="px-4 py-3">Action</th>
-                        <th className="px-4 py-3">Details</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {auditLogs.map((log) => (
-                        <tr key={log.id}>
-                          <td className="px-4 py-3 font-mono text-xs text-[#64748B] tabular-nums">
-                            {new Date(log.createdAt).toLocaleString()}
-                          </td>
-                          <td className="px-4 py-3 font-medium text-[#111827]">{log.actorName}</td>
-                          <td className="px-4 py-3 font-mono text-xs text-[#14532D]">
-                            {log.action}
-                          </td>
-                          <td className="px-4 py-3 text-xs text-[#64748B]">
-                            {log.details || `${log.entityType} (${log.entityId})`}
-                          </td>
+              <div className="space-y-4">
+                <SearchFilterBar
+                  search={auditActorFilter}
+                  onSearchChange={setAuditActorFilter}
+                  placeholder="Filter by actor name or UID..."
+                >
+                  <select
+                    aria-label="Filter by audit action"
+                    value={auditActionFilter}
+                    onChange={(e) => setAuditActionFilter(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium"
+                  >
+                    <option value="all">All Actions</option>
+                    {uniqueAuditActions.map((act) => (
+                      <option key={act} value={act}>
+                        {act}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="date"
+                    aria-label="From date"
+                    value={auditFromDate}
+                    onChange={(e) => setAuditFromDate(e.target.value)}
+                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"
+                  />
+                </SearchFilterBar>
+
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                  <div className="border-b border-slate-200 px-5 py-4">
+                    <h2 className="font-display text-base font-semibold text-[#111827]">
+                      Immutable Security & Governance Audit Trail ({filteredAuditLogs.length})
+                    </h2>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                          <th className="px-4 py-3">Timestamp</th>
+                          <th className="px-4 py-3">Actor</th>
+                          <th className="px-4 py-3">Action</th>
+                          <th className="px-4 py-3">Details</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </section>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {filteredAuditLogs.map((log) => (
+                          <tr key={log.id}>
+                            <td className="px-4 py-3 font-mono text-xs text-[#64748B] tabular-nums">
+                              {new Date(log.createdAt).toLocaleString()}
+                            </td>
+                            <td className="px-4 py-3 font-medium text-[#111827]">{log.actorName}</td>
+                            <td className="px-4 py-3 font-mono text-xs text-[#14532D]">{log.action}</td>
+                            <td className="px-4 py-3 text-xs text-[#64748B]">
+                              {log.details || `${log.entityType} (${log.entityId})`}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
             )}
 
+            {/* 7. Platform Settings & Seeding */}
             {tab === 'settings' && (
-              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-6">
-                <div>
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
-                    Backend Integrations & Demonstration Seed
-                  </h2>
-                  <p className="mt-1 text-sm text-[#64748B]">
-                    Inspect live Firebase/Gemini environment readiness and populate Firestore with
-                    initial municipal departments, categories, and sample civic issues.
-                  </p>
-                </div>
+              <div className="space-y-6">
+                <form
+                  onSubmit={handleSaveSettings}
+                  className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5"
+                >
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      Configurable SLA Deadlines & Escalation Rules
+                    </h2>
+                    <p className="mt-1 text-xs text-[#64748B]">
+                      Saved to Firestore and applied live across Authority escalation triggers and SLA
+                      monitors.
+                    </p>
+                  </div>
 
-                <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-3 text-sm">
-                  <div>
-                    <dt className="text-xs text-[#64748B]">Firebase Project ID</dt>
-                    <dd className="mt-1 font-mono font-semibold text-[#111827]">
-                      {health?.firebaseProjectId || 'Not configured'}
-                    </dd>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <FormField label="Critical SLA (hours)" htmlFor="sla-crit">
+                      <input
+                        id="sla-crit"
+                        type="number"
+                        min={1}
+                        max={720}
+                        value={settings.criticalSlaHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, criticalSlaHours: Number(e.target.value) }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+                    <FormField label="High SLA (hours)" htmlFor="sla-high">
+                      <input
+                        id="sla-high"
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={settings.highSlaHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, highSlaHours: Number(e.target.value) }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+                    <FormField label="Medium SLA (hours)" htmlFor="sla-med">
+                      <input
+                        id="sla-med"
+                        type="number"
+                        min={1}
+                        max={2160}
+                        value={settings.mediumSlaHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, mediumSlaHours: Number(e.target.value) }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+                    <FormField label="Low SLA (hours)" htmlFor="sla-low">
+                      <input
+                        id="sla-low"
+                        type="number"
+                        min={1}
+                        max={4320}
+                        value={settings.lowSlaHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({ ...s, lowSlaHours: Number(e.target.value) }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
                   </div>
-                  <div>
-                    <dt className="text-xs text-[#64748B]">Gemini Server Integration</dt>
-                    <dd className="mt-1 font-semibold text-[#14532D]">
-                      {health?.geminiConfigured ? 'Configured (Server-side)' : 'Missing GEMINI_API_KEY'}
-                    </dd>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <FormField label="Inactivity Escalation (hours)" htmlFor="sla-idle">
+                      <input
+                        id="sla-idle"
+                        type="number"
+                        min={1}
+                        max={1440}
+                        value={settings.inactivityEscalationHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            inactivityEscalationHours: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+                    <FormField label="Critical Unreviewed Cap (hours)" htmlFor="sla-crit-unrev">
+                      <input
+                        id="sla-crit-unrev"
+                        type="number"
+                        min={1}
+                        max={168}
+                        value={settings.autoEscalateCriticalAfterHours}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            autoEscalateCriticalAfterHours: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+                    <FormField label="Repeated Reopen Threshold" htmlFor="sla-reopen">
+                      <input
+                        id="sla-reopen"
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={settings.repeatedReopenThreshold}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            repeatedReopenThreshold: Number(e.target.value),
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
                   </div>
-                  <div>
-                    <dt className="text-xs text-[#64748B]">API Documentation</dt>
-                    <dd className="mt-1">
-                      <a
-                        href="/api/docs"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-semibold text-[#14532D] hover:underline"
+
+                  <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                    {[
+                      { key: 'notifyOnAssignment' as const, label: 'Notify on Officer Assignment' },
+                      { key: 'notifyOnEscalation' as const, label: 'Notify on Escalations' },
+                      { key: 'notifyOnResolution' as const, label: 'Notify Citizen on Resolution' },
+                      { key: 'notifyOnReopen' as const, label: 'Notify Department on Reopen' },
+                    ].map((pref) => (
+                      <label
+                        key={pref.key}
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5"
                       >
-                        Open Swagger / OpenAPI Explorer →
-                      </a>
-                    </dd>
+                        <input
+                          type="checkbox"
+                          checked={settings[pref.key]}
+                          onChange={(e) =>
+                            setSettings((s) => ({ ...s, [pref.key]: e.target.checked }))
+                          }
+                        />
+                        <span className="font-medium text-[#111827]">{pref.label}</span>
+                      </label>
+                    ))}
                   </div>
-                </dl>
 
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
+                  <button
+                    type="submit"
+                    disabled={savingSettings}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    <span>{savingSettings ? 'Saving Settings...' : 'Save SLA & Notification Policy'}</span>
+                  </button>
+                </form>
+
+                <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5">
                   <div>
-                    <p className="text-sm font-semibold text-[#111827]">
-                      Seed Demonstration Civic Dataset
-                    </p>
-                    <p className="text-xs text-[#64748B]">
-                      Writes default municipal departments, categories, and 6 sample issues into
-                      Firestore.
+                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      Backend Integrations & Demonstration Seed
+                    </h2>
+                    <p className="mt-1 text-sm text-[#64748B]">
+                      Inspect live Firebase/Gemini environment readiness and populate Firestore with
+                      municipal departments, categories, and sample civic issues.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled={seeding}
-                    onClick={handleSeedDemo}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
-                  >
-                    <Database className="h-4 w-4" />
-                    <span>{seeding ? 'Seeding Firestore...' : 'Seed Demonstration Data'}</span>
-                  </button>
-                </div>
-              </section>
+
+                  <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-3 text-sm">
+                    <div>
+                      <dt className="text-xs text-[#64748B]">Firebase Project ID</dt>
+                      <dd className="mt-1 font-mono font-semibold text-[#111827]">
+                        {health?.firebaseProjectId || 'Not configured'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#64748B]">Gemini Server Integration</dt>
+                      <dd className="mt-1 font-semibold text-[#14532D]">
+                        {health?.geminiConfigured ? 'Configured (Server-side)' : 'Missing GEMINI_API_KEY'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#64748B]">API Documentation</dt>
+                      <dd className="mt-1">
+                        <a
+                          href="/api/docs"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-semibold text-[#14532D] hover:underline"
+                        >
+                          Open Swagger / OpenAPI Explorer →
+                        </a>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
+                    <div>
+                      <p className="text-sm font-semibold text-[#111827]">
+                        Seed Demonstration Civic Dataset
+                      </p>
+                      <p className="text-xs text-[#64748B]">
+                        Writes default municipal departments, categories, and 6 sample issues into
+                        Firestore.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={seeding}
+                      onClick={handleSeedDemo}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    >
+                      <Database className="h-4 w-4" />
+                      <span>{seeding ? 'Seeding Firestore...' : 'Seed Demonstration Data'}</span>
+                    </button>
+                  </div>
+                </section>
+              </div>
             )}
           </>
         )}

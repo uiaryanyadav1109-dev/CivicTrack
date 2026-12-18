@@ -21,8 +21,13 @@ export function ProtectedRoute({
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC]">
+      <div
+        role="status"
+        aria-label="Checking workspace access"
+        className="flex min-h-screen items-center justify-center bg-[#F8FAFC]"
+      >
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent" />
+        <span className="sr-only">Checking workspace access...</span>
       </div>
     );
   }

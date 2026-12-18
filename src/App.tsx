@@ -14,6 +14,7 @@ import IssueDetailsPage from './pages/IssueDetailsPage';
 import InteractiveMapPage from './pages/InteractiveMapPage';
 import AuthorityDashboardPage from './pages/AuthorityDashboardPage';
 import IssueManagementPage from './pages/IssueManagementPage';
+import AiInsightsDashboardPage from './pages/AiInsightsDashboardPage';
 import AdminDashboardPage from './pages/AdminDashboardPage';
 import PublicAnalyticsPage from './pages/PublicAnalyticsPage';
 import UserProfilePage from './pages/UserProfilePage';
@@ -83,6 +84,14 @@ export default function App() {
                 element={
                   <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
                     <IssueManagementPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/authority/ai-insights"
+                element={
+                  <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
+                    <AiInsightsDashboardPage />
                   </ProtectedRoute>
                 }
               />

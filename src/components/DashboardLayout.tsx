@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   ClipboardList,
+  Cpu,
   FilePlus2,
   LayoutDashboard,
   LogOut,
@@ -51,6 +52,7 @@ export function DashboardLayout({
       ? [
           { label: 'Authority Console', to: '/authority', icon: Wrench },
           { label: 'Issue Management', to: '/authority/issues', icon: ClipboardList },
+          { label: 'AI Insights & Assistant', to: '/authority/ai-insights', icon: Cpu },
         ]
       : []),
     ...(role === 'admin' ? [{ label: 'Admin Governance', to: '/admin', icon: Shield }] : []),

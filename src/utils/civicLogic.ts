@@ -25,8 +25,10 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
   {
     id: 'dept-roads',
     departmentName: 'Roads & Civil Engineering',
-    description: 'Pavement restoration, potholes, crosswalks, and structural roadway repairs.',
+    description: 'Pavement restoration, potholes, crosswalks, sidewalks, and structural roadway repairs.',
     contactEmail: 'roads-engineering@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['roads-potholes', 'sidewalks-accessibility', 'public-safety'],
     createdAt: '2026-01-10T08:00:00.000Z',
   },
   {
@@ -34,6 +36,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     departmentName: 'Street Lighting & Electrical',
     description: 'Municipal LED streetlights, traffic signal power, and public corridor illumination.',
     contactEmail: 'electrical-grid@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['streetlights', 'traffic-signals', 'public-safety'],
     createdAt: '2026-01-10T08:00:00.000Z',
   },
   {
@@ -41,6 +45,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     departmentName: 'Water & Storm Drainage',
     description: 'Storm drains, water main leaks, culvert blockages, and flood mitigation.',
     contactEmail: 'water-drainage@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['water-drainage', 'public-safety'],
     createdAt: '2026-01-10T08:00:00.000Z',
   },
   {
@@ -48,6 +54,8 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     departmentName: 'Sanitation & Waste Management',
     description: 'Public bin overflow, illegal dumping clearance, and street sweeping operations.',
     contactEmail: 'sanitation@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['sanitation-waste'],
     createdAt: '2026-01-10T08:00:00.000Z',
   },
   {
@@ -55,6 +63,17 @@ export const DEFAULT_DEPARTMENTS: Department[] = [
     departmentName: 'Parks, Forestry & Public Realm',
     description: 'Fallen branches, playground hazards, park benches, and pedestrian greenways.',
     contactEmail: 'parks-forestry@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['parks-trees', 'sidewalks-accessibility'],
+    createdAt: '2026-01-10T08:00:00.000Z',
+  },
+  {
+    id: 'dept-infrastructure',
+    departmentName: 'Public Infrastructure & Facilities',
+    description: 'Municipal buildings, transit shelters, railings, bridges, and general civic assets.',
+    contactEmail: 'public-infrastructure@civictrack.city',
+    isActive: true,
+    authorizedCategoryIds: ['public-safety', 'sidewalks-accessibility', 'roads-potholes'],
     createdAt: '2026-01-10T08:00:00.000Z',
   },
 ];

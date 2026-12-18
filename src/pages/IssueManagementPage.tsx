@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, Upload, Loader2 } from 'lucide-react';
+import {
+  AlertOctagon,
+  ClipboardCheck,
+  Lock,
+  Loader2,
+  ShieldAlert,
+  Upload,
+  UserCheck,
+  X,
+} from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import {
   DataSourceNotice,
@@ -18,55 +27,120 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { uploadIssueImage } from '../services/apiClient';
 import {
+  addInternalNote,
+  assignIssueToOfficer,
   authorityUpdateIssue,
+  completeInspection,
+  fetchDepartmentOfficers,
   fetchDepartments,
+  fetchIssueAssignments,
+  fetchIssueInspections,
+  fetchIssueInternalNotes,
   fetchIssuesWithSource,
+  fetchPlatformSettings,
+  scheduleInspection,
+  triggerEscalation,
 } from '../services/civicService';
 import {
   ISSUE_PRIORITIES,
   ISSUE_STATUS_PIPELINE,
-  isIssueOverdue,
 } from '../utils/civicLogic';
+import {
+  canDepartmentHandleCategory,
+  DEFAULT_PLATFORM_SETTINGS,
+  isIssueOverdueWithSettings,
+} from '../utils/authorityLogic';
 import type {
+  AuthorityMember,
   CivicIssue,
   Department,
+  EscalationTriggerType,
+  InspectionRecord,
+  InternalNoteRecord,
+  IssueAssignmentRecord,
   IssuePriority,
   IssueStatus,
+  PlatformSettings,
 } from '../types/civic';
 
 const PAGE_SIZE = 10;
+type DrawerTab = 'status' | 'assignment' | 'inspections' | 'notes';
+type QueueScope = 'department' | 'unassigned' | 'all';
 
 export default function IssueManagementPage() {
-  const { firebaseUser, profile } = useAuth();
+  const { firebaseUser, profile, authorityMember } = useAuth();
   const { pushToast } = useToast();
 
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
   const [loading, setLoading] = useState(true);
 
+  const actorDeptId =
+    profile?.role === 'authority' ? profile.departmentId || authorityMember?.departmentId : undefined;
+  const isDeptHeadOrAdmin =
+    profile?.role === 'admin' ||
+    !authorityMember ||
+    authorityMember.authorityLevel === 'department_head';
+
+  const [queueScope, setQueueScope] = useState<QueueScope>(
+    profile?.role === 'authority' ? 'department' : 'all'
+  );
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [page, setPage] = useState(1);
 
   const [selected, setSelected] = useState<CivicIssue | null>(null);
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>('status');
+  const [saving, setSaving] = useState(false);
+
+  // Status & Priority form
   const [nextStatus, setNextStatus] = useState<IssueStatus>('Under Review');
   const [nextPriority, setNextPriority] = useState<IssuePriority>('Medium');
+  const [priorityOverrideReason, setPriorityOverrideReason] = useState('');
   const [deptId, setDeptId] = useState('');
   const [remarks, setRemarks] = useState('');
   const [resolutionDesc, setResolutionDesc] = useState('');
   const [beforeUrl, setBeforeUrl] = useState('');
   const [afterUrl, setAfterUrl] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [uploadingSlot, setUploadingSlot] = useState<'before' | 'after' | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<'before' | 'after' | 'inspection' | null>(null);
+
+  // Assignment tab state
+  const [officers, setOfficers] = useState<AuthorityMember[]>([]);
+  const [officerUid, setOfficerUid] = useState('');
+  const [inspectionDeadline, setInspectionDeadline] = useState('');
+  const [assignmentNote, setAssignmentNote] = useState('');
+  const [assignments, setAssignments] = useState<IssueAssignmentRecord[]>([]);
+
+  // Inspection tab state
+  const [inspections, setInspections] = useState<InspectionRecord[]>([]);
+  const [schedDate, setSchedDate] = useState('');
+  const [inspFindings, setInspFindings] = useState('');
+  const [inspLocationObs, setInspLocationObs] = useState('');
+  const [inspNextAction, setInspNextAction] = useState('');
+  const [inspEvidenceUrls, setInspEvidenceUrls] = useState<string[]>([]);
+
+  // Internal notes & escalation state
+  const [internalNotes, setInternalNotes] = useState<InternalNoteRecord[]>([]);
+  const [newInternalNote, setNewInternalNote] = useState('');
+  const [noteType, setNoteType] = useState<InternalNoteRecord['noteType']>('general');
+  const [escLevel, setEscLevel] = useState<1 | 2 | 3>(2);
+  const [escReason, setEscReason] = useState('');
+  const [escTrigger, setEscTrigger] = useState<EscalationTriggerType>('manual');
 
   const loadData = async () => {
     setLoading(true);
-    const [res, depts] = await Promise.all([fetchIssuesWithSource(), fetchDepartments()]);
+    const [res, depts, cfg] = await Promise.all([
+      fetchIssuesWithSource(),
+      fetchDepartments(),
+      fetchPlatformSettings(),
+    ]);
     setIssues(res.issues);
     setSource(res.source);
     setDepartments(depts);
+    setSettings(cfg);
     setLoading(false);
   };
 
@@ -74,19 +148,63 @@ export default function IssueManagementPage() {
     void loadData();
   }, []);
 
+  const loadSidePanelRecords = async (issue: CivicIssue, targetDeptId: string) => {
+    const role = profile?.role ?? 'authority';
+    const [deptOfficers, asgs, insps, notes] = await Promise.all([
+      targetDeptId ? fetchDepartmentOfficers(targetDeptId) : Promise.resolve([]),
+      fetchIssueAssignments({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
+      fetchIssueInspections({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
+      fetchIssueInternalNotes({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
+    ]);
+    setOfficers(deptOfficers);
+    setAssignments(asgs);
+    setInspections(insps);
+    setInternalNotes(notes);
+    setOfficerUid(issue.assignedAuthorityId || deptOfficers[0]?.uid || '');
+  };
+
   const openPanel = (issue: CivicIssue) => {
+    const initialDept =
+      issue.assignedDepartmentId ||
+      actorDeptId ||
+      departments.find((d) => canDepartmentHandleCategory(d, issue.categoryId).allowed)?.id ||
+      departments[0]?.id ||
+      '';
     setSelected(issue);
+    setDrawerTab('status');
     setNextStatus(issue.status);
     setNextPriority(issue.priority);
-    setDeptId(issue.assignedDepartmentId || departments[0]?.id || '');
+    setPriorityOverrideReason('');
+    setDeptId(initialDept);
     setRemarks(issue.officialRemarks || '');
     setResolutionDesc(issue.resolutionDescription || '');
     setBeforeUrl(issue.beforeImageUrl || issue.imageUrls?.[0] || '');
     setAfterUrl(issue.afterImageUrl || '');
+    setInspectionDeadline(issue.inspectionDeadline ? issue.inspectionDeadline.slice(0, 16) : '');
+    setAssignmentNote('');
+    setInspFindings('');
+    setInspLocationObs('');
+    setInspNextAction('');
+    setInspEvidenceUrls([]);
+    setNewInternalNote('');
+    setEscReason('');
+    void loadSidePanelRecords(issue, initialDept);
+  };
+
+  const handleDeptChangeInModal = async (newDeptId: string) => {
+    setDeptId(newDeptId);
+    if (newDeptId) {
+      const deptOfficers = await fetchDepartmentOfficers(newDeptId);
+      setOfficers(deptOfficers);
+      setOfficerUid(deptOfficers[0]?.uid || '');
+    } else {
+      setOfficers([]);
+      setOfficerUid('');
+    }
   };
 
   const handleEvidenceUpload = async (
-    slot: 'before' | 'after',
+    slot: 'before' | 'after' | 'inspection',
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const file = e.target.files?.[0];
@@ -95,8 +213,9 @@ export default function IssueManagementPage() {
     try {
       const uploaded = await uploadIssueImage(file);
       if (slot === 'before') setBeforeUrl(uploaded.url);
-      else setAfterUrl(uploaded.url);
-      pushToast({ title: `${slot === 'before' ? 'Before' : 'After'} image uploaded`, variant: 'success' });
+      else if (slot === 'after') setAfterUrl(uploaded.url);
+      else setInspEvidenceUrls((prev) => [...prev, uploaded.url].slice(0, 5));
+      pushToast({ title: 'Evidence image uploaded', variant: 'success' });
     } catch (err) {
       pushToast({
         title: 'Evidence upload failed',
@@ -109,18 +228,21 @@ export default function IssueManagementPage() {
     }
   };
 
-  const handleSaveUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selected || !firebaseUser || !profile) return;
-
-    if (source === 'demonstration' && selected.id.startsWith('demo-')) {
+  const guardDemoWrite = () => {
+    if (source === 'demonstration' && selected?.id.startsWith('demo-')) {
       pushToast({
         title: 'Seed Firestore first',
-        message: 'Demonstration fallback records are read-only until seeded into Firestore via Admin.',
+        message: 'Demonstration records are read-only until seeded into Firestore via Admin.',
         variant: 'info',
       });
-      return;
+      return true;
     }
+    return false;
+  };
+
+  const handleSaveUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
 
     setSaving(true);
     try {
@@ -132,6 +254,8 @@ export default function IssueManagementPage() {
         actorRole: profile.role,
         nextStatus,
         priority: nextPriority,
+        priorityOverrideReason:
+          nextPriority !== selected.priority ? priorityOverrideReason : undefined,
         departmentId: deptId || undefined,
         departmentName: deptObj?.departmentName,
         officialRemarks: remarks,
@@ -149,7 +273,192 @@ export default function IssueManagementPage() {
     } catch (err) {
       pushToast({
         title: 'Update rejected',
-        message: err instanceof Error ? err.message : 'Ensure authority role is active.',
+        message: err instanceof Error ? err.message : 'Ensure authority permissions are valid.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAssignOfficer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const targetDept = departments.find((d) => d.id === deptId);
+    const targetOfficer = officers.find((o) => o.uid === officerUid);
+    if (!targetDept || !targetOfficer) {
+      pushToast({
+        title: 'Select department and active officer',
+        message: 'An officer belonging to the selected department must be chosen.',
+        variant: 'error',
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await assignIssueToOfficer({
+        issue: selected,
+        department: targetDept,
+        officer: targetOfficer,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+        actorRole: profile.role,
+        inspectionDeadline: inspectionDeadline ? new Date(inspectionDeadline).toISOString() : undefined,
+        assignmentNote,
+        settings,
+      });
+      pushToast({
+        title: `Assigned to ${targetOfficer.officerName || targetOfficer.title}`,
+        variant: 'success',
+      });
+      await loadData();
+      await loadSidePanelRecords(selected, targetDept.id);
+    } catch (err) {
+      pushToast({
+        title: 'Assignment blocked',
+        message: err instanceof Error ? err.message : 'Assignment failed validation.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleScheduleInspection = async () => {
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const effectiveDept = selected.assignedDepartmentId || deptId || actorDeptId;
+    if (!effectiveDept || !schedDate) {
+      pushToast({ title: 'Select inspection date & department', variant: 'error' });
+      return;
+    }
+    setSaving(true);
+    try {
+      await scheduleInspection({
+        issue: selected,
+        departmentId: effectiveDept,
+        officerId: officerUid || firebaseUser.uid,
+        officerName:
+          officers.find((o) => o.uid === officerUid)?.officerName || profile.fullName,
+        scheduledAt: new Date(schedDate).toISOString(),
+        locationObservations: inspLocationObs,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      pushToast({ title: 'Field inspection scheduled', variant: 'success' });
+      setSchedDate('');
+      await loadSidePanelRecords(selected, effectiveDept);
+    } catch (err) {
+      pushToast({
+        title: 'Scheduling failed',
+        message: err instanceof Error ? err.message : 'Unable to schedule inspection.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCompleteInspection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const effectiveDept = selected.assignedDepartmentId || deptId || actorDeptId;
+    if (!effectiveDept) return;
+
+    const pendingInsp = inspections.find((i) => i.status === 'scheduled');
+    setSaving(true);
+    try {
+      await completeInspection({
+        issue: selected,
+        inspection: pendingInsp,
+        departmentId: effectiveDept,
+        officerId: firebaseUser.uid,
+        officerName: profile.fullName,
+        findings: inspFindings,
+        locationObservations: inspLocationObs,
+        recommendedNextAction: inspNextAction,
+        evidenceUrls: inspEvidenceUrls,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      pushToast({
+        title: 'Inspection findings recorded',
+        message: 'Complaint remains open until an official resolution with repair evidence is submitted.',
+        variant: 'success',
+      });
+      setInspFindings('');
+      setInspNextAction('');
+      setInspEvidenceUrls([]);
+      await loadSidePanelRecords(selected, effectiveDept);
+    } catch (err) {
+      pushToast({
+        title: 'Inspection submission rejected',
+        message: err instanceof Error ? err.message : 'Verify findings length and department scope.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleAddInternalNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const effectiveDept = selected.assignedDepartmentId || deptId || actorDeptId;
+    if (!effectiveDept) return;
+
+    setSaving(true);
+    try {
+      await addInternalNote({
+        issue: selected,
+        departmentId: effectiveDept,
+        authorUid: firebaseUser.uid,
+        authorName: profile.fullName,
+        authorRole: profile.role === 'admin' ? 'admin' : 'authority',
+        note: newInternalNote,
+        noteType,
+      });
+      pushToast({ title: 'Internal note added (private to department)', variant: 'success' });
+      setNewInternalNote('');
+      await loadSidePanelRecords(selected, effectiveDept);
+    } catch (err) {
+      pushToast({
+        title: 'Note failed',
+        message: err instanceof Error ? err.message : 'Unable to save note.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEscalate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const effectiveDept = selected.assignedDepartmentId || deptId || actorDeptId;
+    if (!effectiveDept) return;
+    const deptObj = departments.find((d) => d.id === effectiveDept);
+
+    setSaving(true);
+    try {
+      await triggerEscalation({
+        issue: selected,
+        departmentId: effectiveDept,
+        level: escLevel,
+        reason: escReason,
+        triggerType: escTrigger,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+        actorRole: profile.role,
+        notifyHeadUid: deptObj?.headOfficerId,
+      });
+      pushToast({ title: `Escalated ${selected.complaintNumber} (Level ${escLevel})`, variant: 'success' });
+      setEscReason('');
+      await loadData();
+    } catch (err) {
+      pushToast({
+        title: 'Escalation failed',
+        message: err instanceof Error ? err.message : 'Unable to escalate complaint.',
         variant: 'error',
       });
     } finally {
@@ -159,71 +468,167 @@ export default function IssueManagementPage() {
 
   const filtered = useMemo(() => {
     return issues.filter((item) => {
+      if (profile?.role === 'authority' && actorDeptId) {
+        if (queueScope === 'department' && item.assignedDepartmentId !== actorDeptId) {
+          return false;
+        }
+        if (queueScope === 'unassigned' && Boolean(item.assignedDepartmentId)) {
+          return false;
+        }
+        if (
+          queueScope === 'all' &&
+          item.assignedDepartmentId &&
+          item.assignedDepartmentId !== actorDeptId
+        ) {
+          return false;
+        }
+      } else {
+        if (queueScope === 'unassigned' && Boolean(item.assignedDepartmentId)) {
+          return false;
+        }
+      }
+
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-      if (overdueOnly && !isIssueOverdue(item)) return false;
+      if (overdueOnly && !isIssueOverdueWithSettings(item, settings)) return false;
       if (search.trim()) {
         const q = search.toLowerCase();
         return (
           item.complaintNumber.toLowerCase().includes(q) ||
           item.title.toLowerCase().includes(q) ||
-          item.areaWard.toLowerCase().includes(q)
+          item.areaWard.toLowerCase().includes(q) ||
+          (item.assignedOfficerName || '').toLowerCase().includes(q)
         );
       }
       return true;
     });
-  }, [issues, search, statusFilter, overdueOnly]);
+  }, [issues, profile?.role, actorDeptId, queueScope, search, statusFilter, overdueOnly, settings]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   return (
     <DashboardLayout
-      title="Issue Dispatch & Resolution Management"
+      title="Issue Dispatch & Resolution Workspace"
       breadcrumb="CivicTrack / Authority / Issue Management"
     >
       <div className="space-y-5">
         <DataSourceNotice source={source} compact />
 
-        <SearchFilterBar search={search} onSearchChange={(v) => { setSearch(v); setPage(1); }}>
-          <select
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value);
-              setPage(1);
-            }}
-            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-          >
-            <option value="all">All Statuses</option>
-            {ISSUE_STATUS_PIPELINE.map((st) => (
-              <option key={st} value={st}>
-                {st}
-              </option>
-            ))}
-          </select>
+        {/* Queue Isolation Switcher */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1">
+            {profile?.role === 'authority' ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueScope('department');
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
+                    queueScope === 'department'
+                      ? 'bg-[#14532D] text-white'
+                      : 'text-[#64748B] hover:text-[#111827]'
+                  }`}
+                >
+                  My Department Queue
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueScope('unassigned');
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
+                    queueScope === 'unassigned'
+                      ? 'bg-[#14532D] text-white'
+                      : 'text-[#64748B] hover:text-[#111827]'
+                  }`}
+                >
+                  Unassigned Intake
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueScope('all');
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
+                    queueScope === 'all'
+                      ? 'bg-[#14532D] text-white'
+                      : 'text-[#64748B] hover:text-[#111827]'
+                  }`}
+                >
+                  All Complaints (Admin Oversight)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQueueScope('unassigned');
+                    setPage(1);
+                  }}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold ${
+                    queueScope === 'unassigned'
+                      ? 'bg-[#14532D] text-white'
+                      : 'text-[#64748B] hover:text-[#111827]'
+                  }`}
+                >
+                  Unassigned Intake
+                </button>
+              </>
+            )}
+          </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setOverdueOnly((p) => !p);
+          <SearchFilterBar
+            search={search}
+            onSearchChange={(v) => {
+              setSearch(v);
               setPage(1);
             }}
-            className={`rounded-lg border px-3 py-2 text-xs font-medium ${
-              overdueOnly
-                ? 'border-[#DC2626] bg-red-50 text-[#DC2626]'
-                : 'border-slate-200 bg-white text-[#64748B]'
-            }`}
           >
-            Overdue Only
-          </button>
-        </SearchFilterBar>
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
+              className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+            >
+              <option value="all">All Statuses</option>
+              {ISSUE_STATUS_PIPELINE.map((st) => (
+                <option key={st} value={st}>
+                  {st}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                setOverdueOnly((p) => !p);
+                setPage(1);
+              }}
+              className={`rounded-lg border px-3 py-2 text-xs font-medium ${
+                overdueOnly
+                  ? 'border-[#DC2626] bg-red-50 text-[#DC2626]'
+                  : 'border-slate-200 bg-white text-[#64748B]'
+              }`}
+            >
+              Overdue SLA Only
+            </button>
+          </SearchFilterBar>
+        </div>
 
         {loading ? (
           <TableSkeleton rows={6} />
         ) : paged.length === 0 ? (
           <EmptyState
-            title="No complaints match these criteria"
-            description="Adjust your search or status filters to inspect other municipal tickets."
+            title="No complaints in this scoped queue"
+            description="Switch between My Department Queue and Unassigned Intake, or adjust status filters."
           />
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
@@ -232,47 +637,65 @@ export default function IssueManagementPage() {
                 <thead>
                   <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
                     <th className="px-4 py-3">ID</th>
-                    <th className="px-4 py-3">Title & Ward</th>
-                    <th className="px-4 py-3">Department</th>
+                    <th className="px-4 py-3">Complaint & Ward</th>
+                    <th className="px-4 py-3">Department / Officer</th>
                     <th className="px-4 py-3">Priority</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
+                    <th className="px-4 py-3 text-right">Workspace</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {paged.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3 font-mono text-xs font-semibold text-[#111827]">
-                        <Link to={`/issues/${item.id}`} className="hover:underline">
-                          {item.complaintNumber}
-                        </Link>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#111827]">{item.title}</p>
-                        <p className="text-xs text-[#64748B]">
-                          {item.categoryName} · {item.areaWard}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-[#64748B]">
-                        {item.assignedDepartmentName || 'Unassigned'}
-                      </td>
-                      <td className="px-4 py-3">
-                        <PriorityIndicator priority={item.priority} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <StatusBadge status={item.status} />
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => openPanel(item)}
-                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
-                        >
-                          Manage
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
+                  {paged.map((item) => {
+                    const overdue = isIssueOverdueWithSettings(item, settings);
+                    return (
+                      <tr key={item.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3 font-mono text-xs font-semibold text-[#111827]">
+                          <Link to={`/issues/${item.id}`} className="hover:underline">
+                            {item.complaintNumber}
+                          </Link>
+                          {item.escalated && (
+                            <span className="mt-1 block text-[10px] font-semibold text-[#DC2626]">
+                              Escalated L{item.escalationLevel ?? 1}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-[#111827]">{item.title}</p>
+                          <p className="text-xs text-[#64748B]">
+                            {item.categoryName} · {item.areaWard}
+                            {overdue && (
+                              <span className="ml-2 font-semibold text-[#DC2626]">· SLA Overdue</span>
+                            )}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-[#64748B]">
+                          <p className="font-medium text-[#111827]">
+                            {item.assignedDepartmentName || 'Unassigned'}
+                          </p>
+                          {item.assignedOfficerName && (
+                            <p className="text-[11px] text-[#14532D]">
+                              Officer: {item.assignedOfficerName}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <PriorityIndicator priority={item.priority} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <StatusBadge status={item.status} />
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openPanel(item)}
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                          >
+                            Manage
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -283,7 +706,7 @@ export default function IssueManagementPage() {
         )}
       </div>
 
-      {/* Issue Detail & Resolution Side Panel */}
+      {/* Multi-Tab Authority Complaint Management Drawer */}
       {selected && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-slate-900/40"
@@ -291,15 +714,26 @@ export default function IssueManagementPage() {
           aria-modal="true"
           aria-label={`Manage ${selected.complaintNumber}`}
         >
-          <div className="h-full w-full max-w-lg overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-xl">
+          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-slate-200 bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3 border-b border-slate-200 pb-4">
               <div>
-                <p className="font-mono text-xs font-semibold text-[#64748B]">
-                  {selected.complaintNumber}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs font-semibold text-[#64748B]">
+                    {selected.complaintNumber}
+                  </span>
+                  <StatusBadge status={selected.status} />
+                  {selected.escalated && (
+                    <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-[#DC2626]">
+                      Escalated L{selected.escalationLevel ?? 1}
+                    </span>
+                  )}
+                </div>
                 <h2 className="mt-1 font-display text-lg font-semibold text-[#111827]">
                   {selected.title}
                 </h2>
+                <p className="mt-0.5 text-xs text-[#64748B]">
+                  {selected.locationAddress} · {selected.areaWard} · Reopened {selected.reopenCount ?? 0}x
+                </p>
               </div>
               <button
                 type="button"
@@ -311,148 +745,561 @@ export default function IssueManagementPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveUpdate} className="mt-5 space-y-4">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Workflow Status" htmlFor="mgmt-status">
-                  <select
-                    id="mgmt-status"
-                    value={nextStatus}
-                    onChange={(e) => setNextStatus(e.target.value as IssueStatus)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                  >
-                    {['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'].map(
-                      (s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      )
-                    )}
-                  </select>
-                </FormField>
-
-                <FormField label="Priority Level" htmlFor="mgmt-priority">
-                  <select
-                    id="mgmt-priority"
-                    value={nextPriority}
-                    onChange={(e) => setNextPriority(e.target.value as IssuePriority)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                  >
-                    {ISSUE_PRIORITIES.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </FormField>
+            {/* Side-by-side AI Recommendation vs Official Priority */}
+            {(selected.aiRecommendedPriority || selected.aiSummary || selected.aiExplainabilitySummary) && (
+              <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs sm:grid-cols-2">
+                <div>
+                  <p className="font-semibold text-[#111827]">AI Advisory Proposal</p>
+                  <p className="mt-1 text-[#64748B]">
+                    Suggested Priority:{' '}
+                    <strong className="text-[#111827]">
+                      {selected.aiRecommendedPriority || 'Unscored'}
+                    </strong>
+                  </p>
+                  <p className="mt-0.5 text-[#64748B]">
+                    Suggested Category: {selected.aiRecommendedCategory || selected.categoryName}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-semibold text-[#14532D]">Official Human Decision</p>
+                  <p className="mt-1 text-[#64748B]">
+                    Official Priority: <strong className="text-[#111827]">{selected.priority}</strong>
+                  </p>
+                  <p className="mt-0.5 text-[#64748B]">
+                    Assigned Officer: {selected.assignedOfficerName || 'Pending assignment'}
+                  </p>
+                </div>
               </div>
+            )}
 
-              <FormField label="Assign Municipal Department" htmlFor="mgmt-dept">
-                <select
-                  id="mgmt-dept"
-                  value={deptId}
-                  onChange={(e) => setDeptId(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            {/* Drawer Workspace Tabs */}
+            <div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 pb-2">
+              {[
+                { id: 'status' as const, label: 'Status & Resolution' },
+                { id: 'assignment' as const, label: 'Officer Assignment' },
+                { id: 'inspections' as const, label: `Field Inspections (${inspections.length})` },
+                { id: 'notes' as const, label: `Internal Notes (${internalNotes.length}) & Escalate` },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setDrawerTab(t.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                    drawerTab === t.id
+                      ? 'bg-[#14532D] text-white'
+                      : 'text-[#64748B] hover:bg-slate-100 hover:text-[#111827]'
+                  }`}
                 >
-                  <option value="">Select Department</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.departmentName}
-                    </option>
-                  ))}
-                </select>
-              </FormField>
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-              <FormField label="Official Remarks" htmlFor="mgmt-remarks">
-                <textarea
-                  id="mgmt-remarks"
-                  rows={3}
-                  value={remarks}
-                  onChange={(e) => setRemarks(e.target.value)}
-                  placeholder="Enter crew dispatch notes or inspection findings..."
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </FormField>
-
-              {nextStatus === 'Resolved' && (
-                <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-                  <h3 className="text-xs font-semibold text-[#14532D]">
-                    Resolution Evidence (Shown to Citizen for Verification)
-                  </h3>
-                  <FormField label="Resolution Summary" htmlFor="mgmt-res-desc">
-                    <textarea
-                      id="mgmt-res-desc"
-                      rows={2}
-                      value={resolutionDesc}
-                      onChange={(e) => setResolutionDesc(e.target.value)}
-                      placeholder="Describe repair work completed..."
+            {/* Tab 1: Status, Priority Override & Resolution */}
+            {drawerTab === 'status' && (
+              <form onSubmit={handleSaveUpdate} className="mt-5 space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label="Workflow Status" htmlFor="mgmt-status">
+                    <select
+                      id="mgmt-status"
+                      value={nextStatus}
+                      onChange={(e) => setNextStatus(e.target.value as IssueStatus)}
                       className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                    />
+                    >
+                      {['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'].map(
+                        (s) => (
+                          <option key={s} value={s}>
+                            {s}
+                          </option>
+                        )
+                      )}
+                    </select>
                   </FormField>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-[#64748B]">Before Photo</p>
-                      <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#111827] hover:border-[#14532D]">
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>{uploadingSlot === 'before' ? 'Uploading...' : 'Upload Before'}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => handleEvidenceUpload('before', e)}
-                          className="sr-only"
-                        />
-                      </label>
-                      {beforeUrl && (
-                        <img
-                          src={beforeUrl}
-                          alt="Before preview"
-                          className="mt-2 h-20 w-full rounded object-cover"
-                        />
-                      )}
-                    </div>
+                  <FormField label="Official Priority" htmlFor="mgmt-priority">
+                    <select
+                      id="mgmt-priority"
+                      value={nextPriority}
+                      onChange={(e) => setNextPriority(e.target.value as IssuePriority)}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                    >
+                      {ISSUE_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                </div>
 
-                    <div>
-                      <p className="mb-1 text-xs font-medium text-[#14532D]">After Photo</p>
-                      <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-[#14532D] hover:border-[#14532D]">
-                        <Upload className="h-3.5 w-3.5" />
-                        <span>{uploadingSlot === 'after' ? 'Uploading...' : 'Upload After'}</span>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={(e) => handleEvidenceUpload('after', e)}
-                          className="sr-only"
-                        />
-                      </label>
-                      {afterUrl && (
-                        <img
-                          src={afterUrl}
-                          alt="After preview"
-                          className="mt-2 h-20 w-full rounded object-cover"
-                        />
-                      )}
+                {nextPriority !== selected.priority && (
+                  <FormField
+                    label="Priority Override Justification (Required for Audit)"
+                    htmlFor="mgmt-priority-reason"
+                    required
+                  >
+                    <input
+                      id="mgmt-priority-reason"
+                      value={priorityOverrideReason}
+                      onChange={(e) => setPriorityOverrideReason(e.target.value)}
+                      required
+                      placeholder="Explain why official priority differs from prior/AI level..."
+                      className="w-full rounded-lg border border-amber-300 bg-amber-50/40 px-3 py-2 text-sm"
+                    />
+                  </FormField>
+                )}
+
+                <FormField label="Assigned Department" htmlFor="mgmt-dept">
+                  <select
+                    id="mgmt-dept"
+                    value={deptId}
+                    onChange={(e) => handleDeptChangeInModal(e.target.value)}
+                    disabled={profile?.role === 'authority' && Boolean(selected.assignedDepartmentId)}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+                  >
+                    <option value="">Select Department</option>
+                    {departments
+                      .filter((d) => d.isActive !== false)
+                      .map((d) => (
+                        <option key={d.id} value={d.id}>
+                          {d.departmentName}
+                        </option>
+                      ))}
+                  </select>
+                </FormField>
+
+                <FormField label="Official Public Remarks (Visible to Citizens)" htmlFor="mgmt-remarks" required>
+                  <textarea
+                    id="mgmt-remarks"
+                    rows={3}
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    required
+                    placeholder="Enter public status update or crew dispatch details..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </FormField>
+
+                {nextStatus === 'Resolved' && (
+                  <div className="space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
+                    <h3 className="text-xs font-semibold text-[#14532D]">
+                      Resolution Evidence (Required for Citizen Verification)
+                    </h3>
+                    <FormField label="Resolution Summary" htmlFor="mgmt-res-desc" required>
+                      <textarea
+                        id="mgmt-res-desc"
+                        rows={2}
+                        value={resolutionDesc}
+                        onChange={(e) => setResolutionDesc(e.target.value)}
+                        required
+                        placeholder="Describe repair work completed and site verification..."
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      />
+                    </FormField>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <p className="mb-1 text-xs font-medium text-[#64748B]">Before Photo</p>
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#111827] hover:border-[#14532D]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{uploadingSlot === 'before' ? 'Uploading...' : 'Upload Before'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => handleEvidenceUpload('before', e)}
+                            className="sr-only"
+                          />
+                        </label>
+                        {beforeUrl && (
+                          <img src={beforeUrl} alt="Before preview" className="mt-2 h-20 w-full rounded object-cover" />
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="mb-1 text-xs font-medium text-[#14532D]">After Photo (Required)</p>
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-300 bg-white px-3 py-2 text-xs font-medium text-[#14532D] hover:border-[#14532D]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{uploadingSlot === 'after' ? 'Uploading...' : 'Upload After'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            onChange={(e) => handleEvidenceUpload('after', e)}
+                            className="sr-only"
+                          />
+                        </label>
+                        {afterUrl && (
+                          <img src={afterUrl} alt="After preview" className="mt-2 h-20 w-full rounded object-cover" />
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setSelected(null)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#111827]"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-5 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
-                >
-                  {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{saving ? 'Saving...' : 'Save Official Update'}</span>
-                </button>
+                <div className="flex justify-end gap-3 border-t border-slate-200 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(null)}
+                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#111827]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-5 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{saving ? 'Saving...' : 'Save Official Update'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Tab 2: Officer Assignment Workflow */}
+            {drawerTab === 'assignment' && (
+              <div className="mt-5 space-y-5">
+                {!isDeptHeadOrAdmin ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+                    <p className="font-semibold">Department Head Authorization Required</p>
+                    <p className="mt-1">
+                      Only Department Heads or Administrators may assign or reassign complaints to field officers.
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleAssignOfficer} className="space-y-4">
+                    <FormField label="Target Department" htmlFor="asg-dept" required>
+                      <select
+                        id="asg-dept"
+                        value={deptId}
+                        onChange={(e) => handleDeptChangeInModal(e.target.value)}
+                        disabled={profile?.role === 'authority' && Boolean(actorDeptId)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100"
+                      >
+                        <option value="">Select Department</option>
+                        {departments
+                          .filter((d) => canDepartmentHandleCategory(d, selected.categoryId).allowed)
+                          .map((d) => (
+                            <option key={d.id} value={d.id}>
+                              {d.departmentName}
+                            </option>
+                          ))}
+                      </select>
+                    </FormField>
+
+                    <FormField label="Assign Field Officer" htmlFor="asg-officer" required>
+                      <select
+                        id="asg-officer"
+                        value={officerUid}
+                        onChange={(e) => setOfficerUid(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="">Select active department officer</option>
+                        {officers.map((off) => (
+                          <option key={off.uid} value={off.uid}>
+                            {off.officerName || off.title} ({off.authorityLevel})
+                          </option>
+                        ))}
+                      </select>
+                      {officers.length === 0 && (
+                        <p className="mt-1 text-xs text-[#64748B]">
+                          No active officers registered in this department yet. Assign officers in Admin Governance.
+                        </p>
+                      )}
+                    </FormField>
+
+                    <FormField label="Inspection Deadline" htmlFor="asg-deadline">
+                      <input
+                        id="asg-deadline"
+                        type="datetime-local"
+                        value={inspectionDeadline}
+                        onChange={(e) => setInspectionDeadline(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+
+                    <FormField label="Internal Handoff Note (Private from Citizens)" htmlFor="asg-note">
+                      <textarea
+                        id="asg-note"
+                        rows={2}
+                        value={assignmentNote}
+                        onChange={(e) => setAssignmentNote(e.target.value)}
+                        placeholder="Equipment notes, safety hazards, or supervisor guidance..."
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                      />
+                    </FormField>
+
+                    <button
+                      type="submit"
+                      disabled={saving || officers.length === 0}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    >
+                      <UserCheck className="h-4 w-4" />
+                      <span>{saving ? 'Assigning...' : 'Assign Officer & Notify'}</span>
+                    </button>
+                  </form>
+                )}
+
+                <div className="border-t border-slate-200 pt-4">
+                  <h3 className="text-xs font-semibold text-[#111827]">Department Assignment History</h3>
+                  <div className="mt-3 space-y-2">
+                    {assignments.length === 0 ? (
+                      <p className="text-xs text-[#64748B]">No assignment history logged yet.</p>
+                    ) : (
+                      assignments.map((a) => (
+                        <div key={a.id} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs">
+                          <div className="flex justify-between">
+                            <span className="font-semibold text-[#111827]">{a.assignedOfficerName}</span>
+                            <span className="text-[#64748B]">{new Date(a.assignedAt).toLocaleString()}</span>
+                          </div>
+                          <p className="mt-1 text-[#64748B]">
+                            Assigned by {a.assignedByName} · {a.departmentName}
+                          </p>
+                          {a.assignmentNote && <p className="mt-1 text-[#111827]">{a.assignmentNote}</p>}
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
               </div>
-            </form>
+            )}
+
+            {/* Tab 3: Field Inspections */}
+            {drawerTab === 'inspections' && (
+              <div className="mt-5 space-y-5">
+                <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs text-[#64748B]">
+                  <strong className="text-[#14532D]">Workflow Rule:</strong> Field inspections record site
+                  verification and technical evidence only. Submitting an inspection does{' '}
+                  <strong>not</strong> automatically mark a complaint Resolved.
+                </div>
+
+                <div className="rounded-xl border border-slate-200 p-4 space-y-3">
+                  <h3 className="text-xs font-semibold text-[#111827]">Schedule Field Inspection</h3>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="datetime-local"
+                      aria-label="Scheduled inspection date"
+                      value={schedDate}
+                      onChange={(e) => setSchedDate(e.target.value)}
+                      className="rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                    />
+                    <button
+                      type="button"
+                      disabled={saving || !schedDate}
+                      onClick={handleScheduleInspection}
+                      className="rounded-lg border border-[#14532D] px-3 py-2 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 disabled:opacity-50"
+                    >
+                      Schedule Site Visit
+                    </button>
+                  </div>
+                </div>
+
+                <form onSubmit={handleCompleteInspection} className="space-y-3.5 rounded-xl border border-slate-200 p-4">
+                  <div className="flex items-center gap-2">
+                    <ClipboardCheck className="h-4 w-4 text-[#14532D]" />
+                    <h3 className="text-xs font-semibold text-[#111827]">Record Inspection Findings</h3>
+                  </div>
+                  <FormField label="Site Findings" htmlFor="insp-findings" required>
+                    <textarea
+                      id="insp-findings"
+                      rows={3}
+                      required
+                      value={inspFindings}
+                      onChange={(e) => setInspFindings(e.target.value)}
+                      placeholder="Measured damage dimensions, structural observations, utility conflicts..."
+                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </FormField>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="Location Observations" htmlFor="insp-loc">
+                      <input
+                        id="insp-loc"
+                        value={inspLocationObs}
+                        onChange={(e) => setInspLocationObs(e.target.value)}
+                        placeholder="Traffic/access notes"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                      />
+                    </FormField>
+                    <FormField label="Recommended Next Action" htmlFor="insp-next">
+                      <input
+                        id="insp-next"
+                        value={inspNextAction}
+                        onChange={(e) => setInspNextAction(e.target.value)}
+                        placeholder="Dispatch asphalt crew / parts order"
+                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                      />
+                    </FormField>
+                  </div>
+                  <div>
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 px-3 py-2 text-xs font-medium text-[#111827] hover:border-[#14532D]">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>
+                        {uploadingSlot === 'inspection' ? 'Uploading...' : 'Attach Inspection Photo'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => handleEvidenceUpload('inspection', e)}
+                        className="sr-only"
+                      />
+                    </label>
+                    {inspEvidenceUrls.length > 0 && (
+                      <div className="mt-2 flex gap-2">
+                        {inspEvidenceUrls.map((u) => (
+                          <img key={u} src={u} alt="Inspection evidence" className="h-14 w-14 rounded object-cover" />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    Save Inspection Findings
+                  </button>
+                </form>
+
+                <div className="space-y-2 border-t border-slate-200 pt-4">
+                  <h3 className="text-xs font-semibold text-[#111827]">Logged Inspections</h3>
+                  {inspections.length === 0 ? (
+                    <p className="text-xs text-[#64748B]">No field inspections logged for this complaint.</p>
+                  ) : (
+                    inspections.map((insp) => (
+                      <div key={insp.id} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs">
+                        <div className="flex justify-between font-semibold text-[#111827]">
+                          <span>
+                            {insp.officerName} · <span className="capitalize text-[#14532D]">{insp.status}</span>
+                          </span>
+                          <span className="text-[#64748B]">{new Date(insp.scheduledAt).toLocaleString()}</span>
+                        </div>
+                        {insp.findings && <p className="mt-1 text-[#111827]">{insp.findings}</p>}
+                        {insp.recommendedNextAction && (
+                          <p className="mt-1 text-[#64748B]">Next: {insp.recommendedNextAction}</p>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Tab 4: Private Internal Notes & Escalation */}
+            {drawerTab === 'notes' && (
+              <div className="mt-5 space-y-6">
+                <div className="flex items-center gap-2 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs text-[#111827]">
+                  <Lock className="h-4 w-4 text-[#14532D]" />
+                  <span>
+                    <strong>Internal Only — Hidden from Citizens:</strong> Operational notes below are
+                    enforced by Firestore rules to be readable only by your department staff and admins.
+                  </span>
+                </div>
+
+                <form onSubmit={handleAddInternalNote} className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <label htmlFor="int-note" className="text-xs font-semibold text-[#111827]">
+                      Add Private Department Note
+                    </label>
+                    <select
+                      aria-label="Note category"
+                      value={noteType}
+                      onChange={(e) => setNoteType(e.target.value as InternalNoteRecord['noteType'])}
+                      className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs"
+                    >
+                      <option value="general">General Coordination</option>
+                      <option value="assignment">Assignment Handoff</option>
+                      <option value="inspection">Inspection Follow-up</option>
+                      <option value="escalation">Escalation Context</option>
+                    </select>
+                  </div>
+                  <textarea
+                    id="int-note"
+                    rows={2}
+                    required
+                    value={newInternalNote}
+                    onChange={(e) => setNewInternalNote(e.target.value)}
+                    placeholder="Internal crew coordination, contractor vendor ID, or risk observations..."
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                  >
+                    Post Internal Note
+                  </button>
+                </form>
+
+                <div className="space-y-2 border-t border-slate-200 pt-4">
+                  <h3 className="text-xs font-semibold text-[#111827]">Department Internal Log</h3>
+                  {internalNotes.length === 0 ? (
+                    <p className="text-xs text-[#64748B]">No private notes recorded yet.</p>
+                  ) : (
+                    internalNotes.map((n) => (
+                      <div key={n.id} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs">
+                        <div className="flex justify-between">
+                          <span className="font-semibold text-[#111827]">
+                            {n.authorName} · <span className="uppercase text-[#14532D]">{n.noteType}</span>
+                          </span>
+                          <span className="text-[#64748B]">{new Date(n.createdAt).toLocaleString()}</span>
+                        </div>
+                        <p className="mt-1 text-[#111827]">{n.note}</p>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Escalation Trigger Form */}
+                <form
+                  onSubmit={handleEscalate}
+                  className="space-y-3 rounded-xl border border-red-200 bg-red-50/40 p-4"
+                >
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#DC2626]">
+                    <AlertOctagon className="h-4 w-4" />
+                    <span>Escalate Complaint to Department Head / Admin</span>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <select
+                      aria-label="Escalation level"
+                      value={escLevel}
+                      onChange={(e) => setEscLevel(Number(e.target.value) as 1 | 2 | 3)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    >
+                      <option value={1}>Level 1 — Operational Delay</option>
+                      <option value={2}>Level 2 — SLA / Safety Risk</option>
+                      <option value={3}>Level 3 — Critical / Repeat Reopen</option>
+                    </select>
+                    <select
+                      aria-label="Escalation trigger"
+                      value={escTrigger}
+                      onChange={(e) => setEscTrigger(e.target.value as EscalationTriggerType)}
+                      className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    >
+                      <option value="manual">Manual Escalation</option>
+                      <option value="sla_overdue">SLA Deadline Breached</option>
+                      <option value="critical_unreviewed">Critical Unreviewed</option>
+                      <option value="repeated_reopen">Repeated Reopening</option>
+                      <option value="prolonged_inactivity">Prolonged Inactivity</option>
+                    </select>
+                  </div>
+                  <textarea
+                    rows={2}
+                    required
+                    value={escReason}
+                    onChange={(e) => setEscReason(e.target.value)}
+                    placeholder="Document reason requiring supervisory escalation..."
+                    className="w-full rounded-lg border border-red-200 bg-white px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving || selected.status === 'Resolved' || selected.status === 'Verified'}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                    <span>Trigger Escalation</span>
+                  </button>
+                </form>
+              </div>
+            )}
           </div>
         </div>
       )}

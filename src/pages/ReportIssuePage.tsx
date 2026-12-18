@@ -7,6 +7,9 @@ import {
   Cpu,
   ImagePlus,
   Loader2,
+  MapPin,
+  Search,
+  ThumbsUp,
   Trash2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
@@ -15,11 +18,19 @@ import { FormField } from '../components/UiPrimitives';
 import { PriorityIndicator } from '../components/StatusAndPriority';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { aiAnalyzeIssue, uploadIssueImage } from '../services/apiClient';
+import {
+  aiAnalyzeIssue,
+  aiCategorizeIssue,
+  geocodeAddress,
+  reverseGeocodeCoords,
+  uploadIssueImage,
+} from '../services/apiClient';
 import {
   createCivicIssue,
   fetchCategories,
   fetchIssuesWithSource,
+  runAndPersistIssueAiEnrichment,
+  toggleIssueSupport,
 } from '../services/civicService';
 import {
   DEFAULT_CATEGORIES,
@@ -27,8 +38,10 @@ import {
   validateReportStep,
 } from '../utils/civicLogic';
 import type {
+  AiCategorySuggestion,
   AiTriageAnalysis,
   CivicIssue,
+  GeocodeSuggestion,
   IssueCategory,
   IssuePriority,
 } from '../types/civic';
@@ -62,15 +75,34 @@ export default function ReportIssuePage() {
     lat: 37.777,
     lng: -122.418,
   });
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
+
+  // Location Picker Geocoding
+  const [addressQuery, setAddressQuery] = useState('');
+  const [addressSuggestions, setAddressSuggestions] = useState<GeocodeSuggestion[]>([]);
+  const [searchingAddress, setSearchingAddress] = useState(false);
+  const [reverseLoading, setReverseLoading] = useState(false);
+  const [locationNotice, setLocationNotice] = useState<string | null>(null);
 
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const [catAiLoading, setCatAiLoading] = useState(false);
+  const [catAiSuggestion, setCatAiSuggestion] = useState<AiCategorySuggestion | null>(null);
+
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResult, setAiResult] = useState<AiTriageAnalysis | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [duplicateDecision, setDuplicateDecision] = useState<'undecided' | 'submit_separate'>('undecided');
+  const [supportingDupId, setSupportingDupId] = useState<string | null>(null);
+  const [supportedExisting, setSupportedExisting] = useState<{
+    id: string;
+    complaintNumber: string;
+  } | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [submittedRecord, setSubmittedRecord] = useState<{
     id: string;
     complaintNumber: string;
+    aiStatus: 'completed' | 'processing' | 'pending' | 'failed';
   } | null>(null);
 
   useEffect(() => {
@@ -102,6 +134,30 @@ export default function ReportIssuePage() {
     setStep((prev) => Math.min(5, prev + 1) as 1 | 2 | 3 | 4 | 5);
   };
 
+  const handleQuickCategorize = async () => {
+    if (!firebaseUser) {
+      pushToast({
+        title: 'Sign in required for AI categorization',
+        variant: 'info',
+      });
+      return;
+    }
+    if (title.trim().length < 3 || description.trim().length < 8) {
+      setAiError('Enter a title and at least 8 characters of description first.');
+      return;
+    }
+    setCatAiLoading(true);
+    setAiError(null);
+    try {
+      const res = await aiCategorizeIssue({ title, description, categories });
+      setCatAiSuggestion(res);
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : 'AI category helper unavailable.');
+    } finally {
+      setCatAiLoading(false);
+    }
+  };
+
   const handleRunAiAnalysis = async () => {
     if (!firebaseUser) {
       pushToast({
@@ -122,14 +178,58 @@ export default function ReportIssuePage() {
         title,
         description,
         locationAddress,
+        latitude: coords?.lat ?? null,
+        longitude: coords?.lng ?? null,
+        selectedCategoryId: categoryId,
         categories,
         existingIssues,
       });
       setAiResult(result);
+      setDuplicateDecision(result.potentialDuplicates.length > 0 ? 'undecided' : 'submit_separate');
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'AI analysis unavailable.');
     } finally {
       setAiLoading(false);
+    }
+  };
+
+  const handleSupportDuplicate = async (dupId: string, complaintNumber: string) => {
+    if (!firebaseUser) {
+      pushToast({ title: 'Sign in required to support an existing report', variant: 'info' });
+      return;
+    }
+    const existing = existingIssues.find((i) => i.id === dupId);
+    if (!existing) return;
+    if (existing.isDemoSeed) {
+      pushToast({
+        title: 'Demonstration record',
+        message: 'View the issue details page or submit a new live report.',
+        variant: 'info',
+      });
+      return;
+    }
+
+    setSupportingDupId(dupId);
+    try {
+      await toggleIssueSupport({
+        issueId: dupId,
+        uid: firebaseUser.uid,
+        currentlySupported: false,
+        currentCount: existing.supportCount,
+      });
+      setSupportedExisting({ id: dupId, complaintNumber });
+      pushToast({
+        title: `Added your endorsement to ${complaintNumber}`,
+        variant: 'success',
+      });
+    } catch (err) {
+      pushToast({
+        title: 'Could not endorse report',
+        message: err instanceof Error ? err.message : 'Please open the existing issue page directly.',
+        variant: 'error',
+      });
+    } finally {
+      setSupportingDupId(null);
     }
   };
 
@@ -164,6 +264,60 @@ export default function ReportIssuePage() {
     }
   };
 
+  const handleReverseLookup = async (lat: number, lng: number) => {
+    setReverseLoading(true);
+    setLocationNotice(null);
+    try {
+      const resolved = await reverseGeocodeCoords(lat, lng);
+      setLocationAddress(resolved.locationAddress);
+      if (resolved.areaWard) {
+        // Keep a matching ward or set the suggested district cleanly
+        const knownWards = [
+          'Ward 1 — Downtown',
+          'Ward 2 — Harbor',
+          'Ward 3 — Central',
+          'Ward 4 — South',
+          'Ward 5 — Westside',
+        ];
+        const exact = knownWards.find((w) =>
+          w.toLowerCase().includes(resolved.areaWard.toLowerCase())
+        );
+        if (exact) setAreaWard(exact);
+      }
+      setLocationNotice(`Suggested address from map pin: ${resolved.locationAddress}`);
+    } catch {
+      setLocationNotice('Coordinates updated. Enter or adjust the street address below.');
+    } finally {
+      setReverseLoading(false);
+    }
+  };
+
+  const handlePickCoords = (next: { lat: number; lng: number }) => {
+    setCoords(next);
+    setLocationConfirmed(false);
+    void handleReverseLookup(next.lat, next.lng);
+  };
+
+  const handleSearchAddress = async () => {
+    if (addressQuery.trim().length < 3) {
+      setLocationNotice('Enter at least 3 characters to search an address.');
+      return;
+    }
+    setSearchingAddress(true);
+    setLocationNotice(null);
+    try {
+      const results = await geocodeAddress(addressQuery, 5);
+      setAddressSuggestions(results);
+      if (results.length === 0) {
+        setLocationNotice('No matching locations found. Click on the map to set your pin manually.');
+      }
+    } catch (err) {
+      setLocationNotice(err instanceof Error ? err.message : 'Address search unavailable.');
+    } finally {
+      setSearchingAddress(false);
+    }
+  };
+
   const handleUseGps = () => {
     if (!navigator.geolocation) {
       pushToast({ title: 'Geolocation not supported in this browser', variant: 'error' });
@@ -171,19 +325,26 @@ export default function ReportIssuePage() {
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setCoords({
+        const next = {
           lat: Number(pos.coords.latitude.toFixed(6)),
           lng: Number(pos.coords.longitude.toFixed(6)),
-        });
+        };
+        setCoords(next);
+        setLocationConfirmed(true);
+        void handleReverseLookup(next.lat, next.lng);
         pushToast({ title: 'GPS coordinates captured', variant: 'success' });
       },
       () => {
+        setLocationNotice(
+          'Location permission denied or unavailable. Search an address or click the map to place your pin.'
+        );
         pushToast({
           title: 'Location permission denied',
           message: 'Click directly on the interactive map to place your pin manually.',
           variant: 'info',
         });
-      }
+      },
+      { enableHighAccuracy: false, timeout: 8000 }
     );
   };
 
@@ -226,12 +387,61 @@ export default function ReportIssuePage() {
         aiExplainabilitySummary: aiResult
           ? `${aiResult.summaryAnalysis} (AI suggested ${aiResult.suggestedCategoryName}, ${aiResult.recommendedPriority} severity)`
           : undefined,
+        aiAnalysis: aiResult,
+        aiAnalysisStatus: aiResult ? 'completed' : 'pending',
       });
-      setSubmittedRecord(created);
+
+      const initialAiStatus = aiResult ? 'completed' : 'processing';
+      setSubmittedRecord({ ...created, aiStatus: initialAiStatus });
       pushToast({
         title: `Report ${created.complaintNumber} submitted`,
         variant: 'success',
       });
+
+      // Non-blocking background Gemini enrichment if not already analyzed pre-submit
+      if (!aiResult) {
+        const draftIssue: CivicIssue = {
+          id: created.id,
+          complaintNumber: created.complaintNumber,
+          title,
+          description,
+          categoryId: cat.id,
+          categoryName: cat.name,
+          citizenId: firebaseUser.uid,
+          citizenName: profile.fullName,
+          latitude: coords.lat,
+          longitude: coords.lng,
+          locationAddress,
+          areaWard,
+          priority,
+          status: 'Submitted',
+          supportCount: 0,
+          imageUrls,
+          citizenVerified: false,
+          isDemoSeed: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        void runAndPersistIssueAiEnrichment({
+          issue: draftIssue,
+          categories,
+          existingIssues,
+        }).then((outcome) => {
+          setSubmittedRecord((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  aiStatus:
+                    outcome.status === 'completed'
+                      ? 'completed'
+                      : outcome.status === 'failed'
+                      ? 'failed'
+                      : 'pending',
+                }
+              : prev
+          );
+        });
+      }
     } catch (err) {
       pushToast({
         title: 'Submission failed',
@@ -255,8 +465,8 @@ export default function ReportIssuePage() {
             Report a Public Issue
           </h1>
           <p className="mt-1 text-sm text-[#64748B]">
-            Provide clear infrastructure details, photos, and map coordinates so municipal crews can
-            dispatch accurately.
+            Provide clear infrastructure details, photos, and exact map coordinates so municipal
+            crews can dispatch accurately.
           </p>
         </div>
 
@@ -275,7 +485,36 @@ export default function ReportIssuePage() {
           </div>
         )}
 
-        {submittedRecord ? (
+        {supportedExisting ? (
+          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center">
+            <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
+            <p className="mt-3 font-mono text-sm font-semibold text-[#14532D]">
+              {supportedExisting.complaintNumber}
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#111827]">
+              Supported existing complaint
+            </h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#64748B]">
+              Instead of creating a duplicate ticket, your endorsement has been added to raise the
+              visibility of the existing civic report.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <Link
+                to={`/issues/${supportedExisting.id}`}
+                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534]"
+              >
+                Open Existing Complaint
+              </Link>
+              <button
+                type="button"
+                onClick={() => setSupportedExisting(null)}
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-slate-50"
+              >
+                Return to Draft
+              </button>
+            </div>
+          </section>
+        ) : submittedRecord ? (
           <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
             <p className="mt-3 font-mono text-sm font-semibold text-[#14532D]">
@@ -285,8 +524,12 @@ export default function ReportIssuePage() {
               Civic complaint registered
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-[#64748B]">
-              Your issue has been logged in Firestore and queued for municipal review. Track every
-              status milestone from your dashboard.
+              Your issue has been saved to Firestore and queued for municipal review. AI enrichment
+              status:{' '}
+              <span className="font-mono font-semibold text-[#111827]">
+                {submittedRecord.aiStatus}
+              </span>
+              .
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
@@ -355,7 +598,11 @@ export default function ReportIssuePage() {
                     />
                   </FormField>
 
-                  <FormField label="Citizen Priority Assessment" required error={stepErrors.priority}>
+                  <FormField
+                    label="Citizen Priority Assessment"
+                    required
+                    error={stepErrors.priority}
+                  >
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                       {ISSUE_PRIORITIES.map((lvl) => (
                         <button
@@ -382,20 +629,65 @@ export default function ReportIssuePage() {
                     Step 2: Category & Description
                   </h2>
 
-                  <FormField label="Infrastructure Category" htmlFor="report-category" required error={stepErrors.categoryId}>
-                    <select
-                      id="report-category"
-                      value={categoryId}
-                      onChange={(e) => setCategoryId(e.target.value)}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
-                    >
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                    </select>
+                  <FormField
+                    label="Infrastructure Category"
+                    htmlFor="report-category"
+                    required
+                    error={stepErrors.categoryId}
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <select
+                        id="report-category"
+                        value={categoryId}
+                        onChange={(e) => setCategoryId(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
+                      >
+                        {categories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={catAiLoading}
+                        onClick={handleQuickCategorize}
+                        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {catAiLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>Suggest Category</span>
+                      </button>
+                    </div>
                   </FormField>
+
+                  {catAiSuggestion && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#111827]">
+                          AI suggests: {catAiSuggestion.suggestedCategoryName} (
+                          {catAiSuggestion.confidencePercent}% confidence)
+                          {catAiSuggestion.requiresManualReview && ' · Manual review advised'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const match = categories.find(
+                              (c) =>
+                                c.id === catAiSuggestion.suggestedCategoryId ||
+                                c.name.toLowerCase() ===
+                                  catAiSuggestion.suggestedCategoryName.toLowerCase()
+                            );
+                            if (match) setCategoryId(match.id);
+                            pushToast({ title: 'Category updated from AI suggestion', variant: 'success' });
+                          }}
+                          className="rounded bg-[#14532D] px-2.5 py-1 font-medium text-white"
+                        >
+                          Use Suggested Category
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[#64748B]">{catAiSuggestion.rationale}</p>
+                    </div>
+                  )}
 
                   <FormField
                     label="Detailed Description"
@@ -414,13 +706,13 @@ export default function ReportIssuePage() {
                     />
                   </FormField>
 
-                  {/* Explainable Gemini AI Triage Panel */}
+                  {/* Explainable Gemini AI Triage & Duplicate Detection Panel */}
                   <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <Cpu className="h-4 w-4 text-[#14532D]" />
                         <span className="text-sm font-semibold text-[#111827]">
-                          AI Triage Assistant (Explainable)
+                          AI Triage & Hybrid Duplicate Scan (Advisory)
                         </span>
                       </div>
                       <button
@@ -430,13 +722,13 @@ export default function ReportIssuePage() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 disabled:opacity-50"
                       >
                         {aiLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        <span>{aiLoading ? 'Analyzing...' : 'Analyze Description & Check Duplicates'}</span>
+                        <span>
+                          {aiLoading ? 'Analyzing...' : 'Analyze Description & Check Duplicates'}
+                        </span>
                       </button>
                     </div>
 
-                    {aiError && (
-                      <p className="mt-3 text-xs text-[#DC2626]">{aiError}</p>
-                    )}
+                    {aiError && <p className="mt-3 text-xs text-[#DC2626]">{aiError}</p>}
 
                     {aiResult && (
                       <div className="mt-4 space-y-3 border-t border-slate-200 pt-3 text-xs">
@@ -448,6 +740,7 @@ export default function ReportIssuePage() {
                             </strong>{' '}
                             · Priority:{' '}
                             <strong className="text-[#111827]">{aiResult.recommendedPriority}</strong>
+                            {aiResult.requiresManualReview && ' · Low confidence (review advised)'}
                           </span>
                           <button
                             type="button"
@@ -476,24 +769,75 @@ export default function ReportIssuePage() {
                         </p>
 
                         {aiResult.potentialDuplicates.length > 0 && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+                          <div className="space-y-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3">
                             <p className="flex items-center gap-1.5 font-semibold text-amber-900">
                               <AlertTriangle className="h-3.5 w-3.5" />
-                              Potential Similar Active Reports
+                              Potential Similar Active Reports Nearby
                             </p>
-                            <ul className="mt-1.5 space-y-1 text-amber-900">
+                            <ul className="space-y-2 text-amber-950">
                               {aiResult.potentialDuplicates.map((dup) => (
-                                <li key={dup.id}>
-                                  <Link
-                                    to={`/issues/${dup.id}`}
-                                    className="font-mono font-semibold underline"
-                                  >
-                                    {dup.complaintNumber}
-                                  </Link>{' '}
-                                  — {dup.title} ({dup.similarityReason})
+                                <li
+                                  key={dup.id}
+                                  className="rounded-md border border-amber-200/80 bg-white/80 p-2.5"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <Link
+                                      to={`/issues/${dup.id}`}
+                                      className="font-mono font-semibold text-[#14532D] underline"
+                                    >
+                                      {dup.complaintNumber}
+                                    </Link>
+                                    <span className="font-mono text-[11px] text-[#64748B]">
+                                      {Math.round(dup.similarityScore * 100)}% match
+                                      {typeof dup.geographicDistanceMeters === 'number'
+                                        ? ` · ${dup.geographicDistanceMeters}m away`
+                                        : ''}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 font-medium text-[#111827]">{dup.title}</p>
+                                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                                    {dup.similarityReason}
+                                  </p>
+                                  <div className="mt-2 flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      disabled={supportingDupId === dup.id}
+                                      onClick={() =>
+                                        handleSupportDuplicate(dup.id, dup.complaintNumber)
+                                      }
+                                      className="inline-flex items-center gap-1 rounded bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#166534]"
+                                    >
+                                      <ThumbsUp className="h-3 w-3" />
+                                      <span>
+                                        {supportingDupId === dup.id
+                                          ? 'Endorsing...'
+                                          : 'Support Existing Complaint'}
+                                      </span>
+                                    </button>
+                                    <Link
+                                      to={`/issues/${dup.id}`}
+                                      className="inline-flex items-center rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-[#111827]"
+                                    >
+                                      Inspect Report
+                                    </Link>
+                                  </div>
                                 </li>
                               ))}
                             </ul>
+
+                            <button
+                              type="button"
+                              onClick={() => setDuplicateDecision('submit_separate')}
+                              className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
+                                duplicateDecision === 'submit_separate'
+                                  ? 'border-[#14532D] bg-emerald-50 text-[#14532D]'
+                                  : 'border-amber-300 bg-white text-amber-900'
+                              }`}
+                            >
+                              {duplicateDecision === 'submit_separate'
+                                ? 'Confirmed: Submitting as a Separate Complaint'
+                                : 'Submit a Separate Complaint Instead'}
+                            </button>
                           </div>
                         )}
 
@@ -592,21 +936,98 @@ export default function ReportIssuePage() {
                     </button>
                   </div>
 
+                  {/* Address Search Bar for Map Picker */}
+                  <div className="relative flex gap-2">
+                    <div className="relative flex-1">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                      <input
+                        type="text"
+                        value={addressQuery}
+                        onChange={(e) => setAddressQuery(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            void handleSearchAddress();
+                          }
+                        }}
+                        placeholder="Search address or intersection to move map pin..."
+                        aria-label="Search address for issue location"
+                        className="w-full rounded-lg border border-slate-300 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm focus:border-[#14532D] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={searchingAddress}
+                      onClick={handleSearchAddress}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+                    >
+                      {searchingAddress && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span>Search</span>
+                    </button>
+
+                    {addressSuggestions.length > 0 && (
+                      <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg">
+                        {addressSuggestions.map((s, idx) => (
+                          <li key={`${s.latitude}-${idx}`}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCoords({ lat: s.latitude, lng: s.longitude });
+                                setLocationAddress(s.shortLabel);
+                                setAddressQuery(s.shortLabel);
+                                setAddressSuggestions([]);
+                                setLocationConfirmed(true);
+                              }}
+                              className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50"
+                            >
+                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+                              <div>
+                                <p className="font-semibold text-[#111827]">{s.shortLabel}</p>
+                                <p className="line-clamp-1 text-[11px] text-[#64748B]">
+                                  {s.displayName}
+                                </p>
+                              </div>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
                   <CivicMap
                     pickerMode
                     pickedCoords={coords}
-                    onPickCoords={setCoords}
-                    heightClass="h-[320px]"
+                    onPickCoords={handlePickCoords}
+                    heightClass="h-[340px]"
                   />
 
                   {stepErrors.coordinates && (
                     <p className="text-xs font-medium text-[#DC2626]">{stepErrors.coordinates}</p>
                   )}
 
-                  {coords && (
-                    <p className="font-mono text-xs text-[#64748B] tabular-nums">
-                      Selected pin: {coords.lat}, {coords.lng}
+                  {locationNotice && (
+                    <p className="text-xs text-[#0369A1]">
+                      {reverseLoading ? 'Looking up street address...' : locationNotice}
                     </p>
+                  )}
+
+                  {coords && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2">
+                      <span className="font-mono text-xs text-[#64748B] tabular-nums">
+                        Selected pin: {coords.lat}, {coords.lng}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setLocationConfirmed(true)}
+                        className={`rounded-md px-3 py-1 text-xs font-semibold ${
+                          locationConfirmed
+                            ? 'bg-emerald-50 text-[#14532D]'
+                            : 'bg-[#14532D] text-white'
+                        }`}
+                      >
+                        {locationConfirmed ? 'Location Confirmed' : 'Confirm Pin Location'}
+                      </button>
+                    </div>
                   )}
 
                   <div className="grid gap-4 sm:grid-cols-2">

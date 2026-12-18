@@ -1,11 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertOctagon,
   AlertTriangle,
+  CalendarClock,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   Cpu,
+  Inbox,
   Loader2,
+  ShieldCheck,
+  Timer,
   Wrench,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
@@ -13,49 +19,117 @@ import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import { CategoryBreakdownChart } from '../components/AnalyticsCharts';
 import { TableSkeleton } from '../components/UiPrimitives';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { aiGenerateAuthorityInsights } from '../services/apiClient';
-import { fetchDepartments, fetchIssuesWithSource } from '../services/civicService';
-import { computeCivicAnalytics, isIssueOverdue } from '../utils/civicLogic';
-import type { AiInsightsReport, CivicIssue, Department } from '../types/civic';
+import {
+  fetchDepartments,
+  fetchDepartmentInspections,
+  fetchEscalations,
+  fetchIssuesWithSource,
+  fetchPlatformSettings,
+  updateEscalationStatus,
+} from '../services/civicService';
+import { computeCivicAnalytics } from '../utils/civicLogic';
+import {
+  computeAuthorityMetrics,
+  DEFAULT_PLATFORM_SETTINGS,
+  evaluateEscalationTriggers,
+  isIssueOverdueWithSettings,
+} from '../utils/authorityLogic';
+import type {
+  AiInsightsReport,
+  CivicIssue,
+  Department,
+  EscalationRecord,
+  InspectionRecord,
+  PlatformSettings,
+} from '../types/civic';
 
 export default function AuthorityDashboardPage() {
+  const { firebaseUser, profile, authorityMember } = useAuth();
   const { pushToast } = useToast();
+
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [inspections, setInspections] = useState<InspectionRecord[]>([]);
+  const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
+  const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
   const [loading, setLoading] = useState(true);
 
   const [aiLoading, setAiLoading] = useState(false);
   const [insights, setInsights] = useState<AiInsightsReport | null>(null);
+  const [ackId, setAckId] = useState<string | null>(null);
+
+  const actorDeptId =
+    profile?.role === 'authority' ? profile.departmentId || authorityMember?.departmentId : undefined;
+
+  const loadDashboard = async () => {
+    setLoading(true);
+    const role = profile?.role ?? 'authority';
+    const [res, depts, insps, escs, cfg] = await Promise.all([
+      fetchIssuesWithSource(),
+      fetchDepartments(),
+      fetchDepartmentInspections({ actorRole: role, actorDepartmentId: actorDeptId }),
+      fetchEscalations({ actorRole: role, actorDepartmentId: actorDeptId }),
+      fetchPlatformSettings(),
+    ]);
+    setIssues(res.issues);
+    setSource(res.source);
+    setDepartments(depts);
+    setInspections(insps);
+    setEscalations(escs);
+    setSettings(cfg);
+    setLoading(false);
+  };
 
   useEffect(() => {
-    let active = true;
-    Promise.all([fetchIssuesWithSource(), fetchDepartments()]).then(([res, depts]) => {
-      if (!active) return;
-      setIssues(res.issues);
-      setSource(res.source);
-      setDepartments(depts);
-      setLoading(false);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+    void loadDashboard();
+  }, [actorDeptId, profile?.role]);
 
-  const summary = computeCivicAnalytics(issues);
-  const criticalIssues = issues.filter(
+  const activeDepartment = departments.find((d) => d.id === actorDeptId);
+
+  const scopedIssues = useMemo(() => {
+    if (profile?.role === 'authority' && actorDeptId) {
+      return issues.filter(
+        (i) => !i.assignedDepartmentId || i.assignedDepartmentId === actorDeptId
+      );
+    }
+    return issues;
+  }, [issues, profile?.role, actorDeptId]);
+
+  const metrics = useMemo(
+    () =>
+      computeAuthorityMetrics({
+        issues: scopedIssues,
+        inspections,
+        escalations,
+        settings,
+        departmentId: actorDeptId,
+      }),
+    [scopedIssues, inspections, escalations, settings, actorDeptId]
+  );
+
+  const escalationAlerts = useMemo(
+    () => evaluateEscalationTriggers(scopedIssues, settings),
+    [scopedIssues, settings]
+  );
+
+  const summary = useMemo(() => computeCivicAnalytics(scopedIssues), [scopedIssues]);
+
+  const criticalIssues = scopedIssues.filter(
     (i) => i.priority === 'Critical' && i.status !== 'Resolved' && i.status !== 'Verified'
   );
-  const overdueIssues = issues.filter((i) => isIssueOverdue(i));
+  const overdueIssues = scopedIssues.filter((i) => isIssueOverdueWithSettings(i, settings));
 
   const handleGenerateBriefing = async () => {
-    if (issues.length === 0) return;
+    if (scopedIssues.length === 0) return;
     setAiLoading(true);
     try {
       const report = await aiGenerateAuthorityInsights({
-        issues,
-        roleContext: 'authority',
+        issues: scopedIssues,
+        roleContext: profile?.role === 'admin' ? 'admin' : 'authority',
       });
       setInsights(report);
     } catch (err) {
@@ -69,55 +143,311 @@ export default function AuthorityDashboardPage() {
     }
   };
 
+  const handleAcknowledgeEscalation = async (esc: EscalationRecord) => {
+    if (!firebaseUser || !profile) return;
+    setAckId(esc.id);
+    try {
+      await updateEscalationStatus({
+        escalation: esc,
+        status: 'acknowledged',
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+      });
+      pushToast({ title: `Acknowledged escalation on ${esc.complaintNumber}`, variant: 'success' });
+      await loadDashboard();
+    } catch (err) {
+      pushToast({
+        title: 'Acknowledgement failed',
+        message: err instanceof Error ? err.message : 'Permission denied.',
+        variant: 'error',
+      });
+    } finally {
+      setAckId(null);
+    }
+  };
+
+  const authorityLevelLabel =
+    profile?.role === 'admin'
+      ? 'Platform Administrator (City-Wide Oversight)'
+      : authorityMember?.authorityLevel === 'officer'
+      ? 'Field Officer (Department Execution)'
+      : 'Department Head (Assignment & Supervision)';
+
   return (
     <DashboardLayout
       title="Authority Operations Console"
       breadcrumb="CivicTrack / Authority / Overview"
       actions={
-        <Link
-          to="/authority/issues"
-          className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#166534]"
-        >
-          Manage Complaint Queue
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/authority/ai-insights"
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] whitespace-nowrap hover:bg-slate-50"
+          >
+            AI Insights & Assistant
+          </Link>
+          <Link
+            to="/map?mode=authority"
+            className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] whitespace-nowrap hover:bg-slate-50"
+          >
+            Authority Map
+          </Link>
+          <Link
+            to="/authority/issues"
+            className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#166534]"
+          >
+            Manage Complaint Queue
+          </Link>
+        </div>
       }
     >
       <div className="space-y-6">
         <DataSourceNotice source={source} compact />
 
+        {/* Officer Scope & Department Isolation Banner */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-white px-5 py-4">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-[#14532D]">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-sm font-semibold text-[#111827]">
+                  {activeDepartment ? activeDepartment.departmentName : 'Municipal Operations'}
+                </p>
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-[#14532D]">
+                  {authorityLevelLabel}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                {authorityMember?.title ? `${authorityMember.title} · ` : ''}
+                {profile?.role === 'authority' && actorDeptId
+                  ? 'Department isolation is enforced: operational notes, inspections, and officer assignments are scoped strictly to your department.'
+                  : 'Viewing cross-department operational queues across all municipal units.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-xs">
+            <div className="text-right">
+              <p className="text-[#64748B]">Unassigned Intake</p>
+              <p className="font-mono text-base font-bold text-[#111827] tabular-nums">
+                {metrics.unassignedInQueue}
+              </p>
+            </div>
+            <div className="h-8 w-px bg-slate-200" />
+            <div className="text-right">
+              <p className="text-[#64748B]">Open Escalations</p>
+              <p className="font-mono text-base font-bold text-[#DC2626] tabular-nums">
+                {metrics.openEscalationsCount}
+              </p>
+            </div>
+          </div>
+        </div>
+
         {loading ? (
           <TableSkeleton rows={4} />
         ) : (
           <>
+            {/* All 8 Required Operational KPIs */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <StatCard
-                label="Pending Intake"
-                value={summary.pending}
-                icon={Clock}
-                tone="amber"
-                sublabel="Submitted, Review, Assigned"
+                label="Total Assigned"
+                value={metrics.totalAssigned}
+                icon={Inbox}
+                sublabel="Active & historical in scope"
               />
               <StatCard
-                label="Critical Priority"
-                value={criticalIssues.length}
+                label="Newly Assigned"
+                value={metrics.newlyAssigned}
+                icon={Clock}
+                tone="amber"
+                sublabel="Awaiting field dispatch"
+              />
+              <StatCard
+                label="Pending Inspections"
+                value={metrics.pendingInspections}
+                icon={ClipboardCheck}
+                sublabel="Scheduled site visits"
+              />
+              <StatCard
+                label="In Progress"
+                value={metrics.inProgress}
+                icon={Wrench}
+                tone="emerald"
+                sublabel="Field crews actively repairing"
+              />
+              <StatCard
+                label="Critical Issues"
+                value={metrics.criticalCount}
                 icon={AlertTriangle}
-                tone="critical"
-                sublabel="Active safety-critical tickets"
+                tone={metrics.criticalCount > 0 ? 'critical' : 'neutral'}
+                sublabel={`Review SLA: ${settings.autoEscalateCriticalAfterHours}h`}
               />
               <StatCard
                 label="Overdue SLA"
-                value={overdueIssues.length}
-                icon={Wrench}
-                tone={overdueIssues.length > 0 ? 'critical' : 'neutral'}
-                sublabel="Exceeded priority turnaround"
+                value={metrics.overdueCount}
+                icon={AlertOctagon}
+                tone={metrics.overdueCount > 0 ? 'critical' : 'neutral'}
+                sublabel={`Critical SLA: ${settings.criticalSlaHours}h`}
               />
               <StatCard
-                label="Resolution Rate"
-                value={`${summary.resolutionRatePercent}%`}
+                label="Resolved Issues"
+                value={metrics.resolvedCount}
                 icon={CheckCircle2}
                 tone="emerald"
-                sublabel={`${summary.resolved} resolved of ${summary.total}`}
+                sublabel={`${summary.resolutionRatePercent}% completion rate`}
               />
+              <StatCard
+                label="Avg Resolution Time"
+                value={metrics.avgResolutionHours > 0 ? `${metrics.avgResolutionHours}h` : '—'}
+                icon={Timer}
+                sublabel="From report to resolution"
+              />
+            </div>
+
+            {/* Escalation Monitor & Upcoming Deadlines */}
+            <div className="grid gap-6 lg:grid-cols-12">
+              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-7">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      SLA & Escalation Alerts ({escalationAlerts.length + escalations.filter((e) => e.status === 'open').length})
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Evaluated against active SLA deadlines ({settings.criticalSlaHours}h critical,{' '}
+                      {settings.inactivityEscalationHours}h inactivity, {settings.repeatedReopenThreshold}{' '}
+                      reopens).
+                    </p>
+                  </div>
+                  <Link
+                    to="/authority/issues?overdue=true"
+                    className="text-xs font-semibold text-[#14532D] hover:underline"
+                  >
+                    Triage Queue →
+                  </Link>
+                </div>
+
+                {escalations.filter((e) => e.status !== 'resolved').length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {escalations
+                      .filter((e) => e.status !== 'resolved')
+                      .slice(0, 4)
+                      .map((esc) => (
+                        <div
+                          key={esc.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50/60 px-3.5 py-2.5 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-[#111827]">
+                              <span className="font-mono text-[#DC2626]">{esc.complaintNumber}</span> · Level{' '}
+                              {esc.level} ({esc.triggerType.replace('_', ' ')})
+                            </p>
+                            <p className="mt-0.5 text-[#64748B]">{esc.reason}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {esc.status === 'open' ? (
+                              <button
+                                type="button"
+                                disabled={ackId === esc.id}
+                                onClick={() => handleAcknowledgeEscalation(esc)}
+                                className="rounded-md bg-white px-2.5 py-1 font-semibold text-[#14532D] border border-slate-200 hover:bg-slate-50"
+                              >
+                                {ackId === esc.id ? 'Saving...' : 'Acknowledge'}
+                              </button>
+                            ) : (
+                              <span className="font-semibold text-amber-700 capitalize">{esc.status}</span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                )}
+
+                <div className="mt-4 divide-y divide-slate-100">
+                  {escalationAlerts.length === 0 ? (
+                    <p className="py-4 text-xs text-[#64748B]">
+                      No SLA breaches or inactivity triggers detected for active complaints.
+                    </p>
+                  ) : (
+                    escalationAlerts.slice(0, 5).map((alert) => (
+                      <div key={alert.issueId} className="flex items-center justify-between gap-3 py-3 text-xs">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <Link
+                              to={`/issues/${alert.issueId}`}
+                              className="font-mono font-semibold text-[#14532D] hover:underline"
+                            >
+                              {alert.complaintNumber}
+                            </Link>
+                            <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-[#DC2626]">
+                              Level {alert.recommendedLevel}
+                            </span>
+                            <PriorityIndicator priority={alert.priority} />
+                          </div>
+                          <p className="mt-1 font-medium text-[#111827]">{alert.title}</p>
+                          <p className="text-[#64748B]">{alert.reason}</p>
+                        </div>
+                        <Link
+                          to="/authority/issues"
+                          className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-[#111827] hover:bg-slate-50"
+                        >
+                          Manage
+                        </Link>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </section>
+
+              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-5">
+                <div className="flex items-center gap-2">
+                  <CalendarClock className="h-4 w-4 text-[#14532D]" />
+                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    Upcoming Inspection Deadlines
+                  </h2>
+                </div>
+                <div className="mt-4 divide-y divide-slate-100">
+                  {metrics.upcomingDeadlines.length === 0 ? (
+                    <p className="py-4 text-xs text-[#64748B]">
+                      No inspection deadlines scheduled yet. Assign an officer and target deadline from
+                      the Complaint Queue.
+                    </p>
+                  ) : (
+                    metrics.upcomingDeadlines.map((dl) => (
+                      <div key={dl.issueId} className="flex items-center justify-between gap-2 py-3 text-xs">
+                        <div>
+                          <p className="font-mono font-semibold text-[#111827]">{dl.complaintNumber}</p>
+                          <p className="line-clamp-1 text-[#64748B]">{dl.title}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className={dl.hoursRemaining < 0 ? 'font-semibold text-[#DC2626]' : 'font-semibold text-[#14532D]'}>
+                            {dl.hoursRemaining < 0
+                              ? `${Math.abs(dl.hoursRemaining)}h past`
+                              : `${dl.hoursRemaining}h left`}
+                          </p>
+                          <p className="text-[11px] text-[#64748B]">
+                            {new Date(dl.deadline).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <h3 className="text-xs font-semibold text-[#111827]">Priority Distribution</h3>
+                  <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+                    {metrics.priorityDistribution.map((p) => (
+                      <div key={p.priority} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-2">
+                        <p className="text-[11px] text-[#64748B]">{p.priority}</p>
+                        <p className="mt-0.5 font-mono text-sm font-bold text-[#111827] tabular-nums">
+                          {p.count}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
             </div>
 
             {/* Gemini AI Authority Briefing */}
@@ -130,7 +460,7 @@ export default function AuthorityDashboardPage() {
                       AI Operational Insights & Recurring Patterns
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Synthesizes active complaints into actionable department dispatch recommendations.
+                      Advisory briefing synthesized from your scoped municipal queue. Human authority review required.
                     </p>
                   </div>
                 </div>
@@ -147,14 +477,10 @@ export default function AuthorityDashboardPage() {
 
               {insights && (
                 <div className="mt-5 space-y-4 border-t border-slate-100 pt-4">
-                  <p className="text-sm leading-relaxed text-[#111827]">
-                    {insights.executiveSummary}
-                  </p>
+                  <p className="text-sm leading-relaxed text-[#111827]">{insights.executiveSummary}</p>
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
-                      <h3 className="text-xs font-semibold text-[#111827]">
-                        Recurring Civic Hotspots
-                      </h3>
+                      <h3 className="text-xs font-semibold text-[#111827]">Recurring Civic Hotspots</h3>
                       <ul className="mt-2.5 space-y-2.5 text-xs">
                         {insights.recurringPatterns.map((p) => (
                           <li key={p.patternTitle}>
@@ -188,34 +514,27 @@ export default function AuthorityDashboardPage() {
               )}
             </section>
 
+            {/* Geographic & Category Distributions */}
             <div className="grid gap-6 lg:grid-cols-2">
               <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
                 <h2 className="font-display text-lg font-semibold text-[#111827]">
-                  Department Workload Overview
+                  Geographic Ward Distribution & Department Workload
                 </h2>
                 <div className="mt-4 divide-y divide-slate-100">
-                  {departments.map((dept) => {
-                    const deptIssues = issues.filter(
-                      (i) => i.assignedDepartmentId === dept.id
-                    );
-                    const deptResolved = deptIssues.filter(
-                      (i) => i.status === 'Resolved' || i.status === 'Verified'
-                    ).length;
-                    return (
-                      <div
-                        key={dept.id}
-                        className="flex items-center justify-between py-3 text-sm"
-                      >
-                        <div>
-                          <p className="font-medium text-[#111827]">{dept.departmentName}</p>
-                          <p className="text-xs text-[#64748B]">{dept.contactEmail}</p>
-                        </div>
-                        <span className="font-mono text-xs text-[#64748B] tabular-nums">
-                          {deptResolved}/{deptIssues.length} resolved
-                        </span>
+                  {metrics.geographicDistribution.slice(0, 6).map((ward) => (
+                    <div key={ward.areaWard} className="flex items-center justify-between py-2.5 text-xs">
+                      <div>
+                        <p className="font-semibold text-[#111827]">{ward.areaWard}</p>
+                        <p className="text-[#64748B]">{ward.criticalOrHigh} Critical/High</p>
                       </div>
-                    );
-                  })}
+                      <span className="font-mono text-[#14532D] tabular-nums">
+                        {ward.resolved}/{ward.total} resolved
+                      </span>
+                    </div>
+                  ))}
+                  {metrics.geographicDistribution.length === 0 && (
+                    <p className="py-4 text-xs text-[#64748B]">No ward activity recorded yet.</p>
+                  )}
                 </div>
               </section>
 
@@ -234,11 +553,8 @@ export default function AuthorityDashboardPage() {
                 <h2 className="font-display text-lg font-semibold text-[#111827]">
                   Overdue & Critical Queue
                 </h2>
-                <Link
-                  to="/authority/issues"
-                  className="text-xs font-semibold text-[#14532D] hover:underline"
-                >
-                  Open full management table →
+                <Link to="/authority/issues" className="text-xs font-semibold text-[#14532D] hover:underline">
+                  Open full management workspace →
                 </Link>
               </div>
               <div className="mt-4 overflow-x-auto">
@@ -247,7 +563,7 @@ export default function AuthorityDashboardPage() {
                     <tr className="border-b border-slate-200 text-xs font-medium text-[#64748B]">
                       <th className="py-2.5 pr-4">Complaint ID</th>
                       <th className="py-2.5 pr-4">Issue</th>
-                      <th className="py-2.5 pr-4">Ward</th>
+                      <th className="py-2.5 pr-4">Assigned Officer</th>
                       <th className="py-2.5 pr-4">Priority</th>
                       <th className="py-2.5">Status</th>
                     </tr>
@@ -262,8 +578,13 @@ export default function AuthorityDashboardPage() {
                               {item.complaintNumber}
                             </Link>
                           </td>
-                          <td className="py-3 pr-4 font-medium text-[#111827]">{item.title}</td>
-                          <td className="py-3 pr-4 text-xs text-[#64748B]">{item.areaWard}</td>
+                          <td className="py-3 pr-4">
+                            <p className="font-medium text-[#111827]">{item.title}</p>
+                            <p className="text-xs text-[#64748B]">{item.areaWard}</p>
+                          </td>
+                          <td className="py-3 pr-4 text-xs text-[#64748B]">
+                            {item.assignedOfficerName || 'Unassigned'}
+                          </td>
                           <td className="py-3 pr-4">
                             <PriorityIndicator priority={item.priority} />
                           </td>
