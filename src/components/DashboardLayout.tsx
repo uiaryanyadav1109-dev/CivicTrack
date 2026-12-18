@@ -304,7 +304,7 @@ export function DashboardLayout({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 py-3.5 backdrop-blur sm:px-6 lg:px-8 dark:border-[#1F2E2A] dark:bg-[#0B1110]/95 print:hidden">
+        <header className="ct-glass sticky top-0 z-30 flex items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -330,7 +330,7 @@ export function DashboardLayout({
                 onChange={(e) => setQuickSearch(e.target.value)}
                 aria-label="Quick search complaint ID or ward"
                 placeholder="Search CT-ID or ward..."
-                className="h-9 w-44 rounded-lg border border-slate-200 bg-[#F8FAFC] pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:w-56 focus:border-[#14532D] focus:outline-none transition-all dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
+                className="ct-inset h-9 w-44 rounded-lg border border-slate-200 bg-[#F8FAFC] pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:w-56 focus:border-[#14532D] focus:outline-none transition-all dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
               />
             </form>
             <Link

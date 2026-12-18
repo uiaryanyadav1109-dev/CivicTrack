@@ -242,7 +242,7 @@ export default function LandingPage() {
       <Navbar />
 
       {/* Hero Section */}
-      <section className="border-b border-[#E2E8F0] bg-white dark:border-[#1F2E2A] dark:bg-[#111917]">
+      <section className="ct-hero-grid border-b border-[#E2E8F0] bg-white dark:border-[#1F2E2A] dark:bg-[#111917]">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="mb-6">
             <EmergencyNotice compact />
@@ -298,7 +298,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="flex min-w-0 flex-col lg:col-span-6">
+            <div className="ct-paper flex min-w-0 flex-col rounded-2xl p-2.5 lg:col-span-6">
               <CivicMap
                 issues={issues}
                 selectedIssueId={selectedMapIssue?.id}

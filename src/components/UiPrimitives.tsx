@@ -1,6 +1,70 @@
 import React, { useEffect } from 'react';
 import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, Search, X } from 'lucide-react';
 
+export function PaperCard({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return <div className={`ct-paper rounded-xl p-5 ${className}`}>{children}</div>;
+}
+
+export function GlassCard({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`ct-glass rounded-xl border p-5 shadow-sm ${className}`}>{children}</div>
+  );
+}
+
+export function BentoCard({
+  children,
+  className = '',
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`ct-paper ct-card-hover rounded-xl p-5 ${className}`}>{children}</div>
+  );
+}
+
+export function PrimaryButton({
+  children,
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`ct-btn-press inline-flex items-center justify-center gap-2 rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#064E3B] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function SecondaryButton({
+  children,
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`ct-btn-press inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-xs hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E] ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function FormField({
   label,
   htmlFor,
