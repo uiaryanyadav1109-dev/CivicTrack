@@ -91,17 +91,20 @@ export default function CivicHelpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
       <Navbar />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+              Citizen Guidance &amp; Helplines
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] sm:text-3xl">
               {language === 'hi'
                 ? 'CivicTrack भारत — सहायता केंद्र और ज्ञान मार्गदर्शिका'
                 : 'CivicTrack India — Help & Knowledge Center'}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">
+            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
               {language === 'hi'
                 ? 'शिकायत प्रक्रिया, आधिकारिक भारतीय हेल्पलाइन और एआई मार्गदर्शन सहायता।'
                 : 'Step-by-step guidance on civic reporting, appeals, privacy safeguards, and verified Indian emergency contacts.'}
@@ -109,7 +112,7 @@ export default function CivicHelpPage() {
           </div>
           <Link
             to="/report"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
           >
             <span>Report an Issue</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -122,16 +125,16 @@ export default function CivicHelpPage() {
         </div>
 
         {/* Interactive Gemini Civic Knowledge Assistant */}
-        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
+        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-4 w-4 text-[#14532D]" />
-            <h2 className="font-display text-lg font-semibold text-[#111827]">
+            <HelpCircle className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               {language === 'hi'
                 ? 'नागरिक प्रक्रिया सहायक (Gemini AI)'
                 : 'Civic Process Assistant (Verified Platform Workflows)'}
             </h2>
           </div>
-          <p className="mt-1 text-xs text-[#64748B]">
+          <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
             Ask how to report a complaint, attach geotagged photos, file an appeal, or contact
             verified Indian municipal helplines. Answers reference actual CivicTrack workflows only.
           </p>
@@ -146,12 +149,12 @@ export default function CivicHelpPage() {
                   ? 'उदाहरण: मेरी शिकायत अधूरी बंद कर दी गई है, अपील कैसे करें?'
                   : 'Ask e.g. "How do I reopen or appeal a resolved complaint?" or "Why did my EXIF photo show no GPS?"'
               }
-              className="h-10 flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 text-sm text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
+              className="h-10 flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
             />
             <button
               type="submit"
               disabled={asking}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {asking ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -162,18 +165,22 @@ export default function CivicHelpPage() {
             </button>
           </form>
 
-          {helpError && <p className="mt-2.5 text-xs text-[#DC2626]">{helpError}</p>}
+          {helpError && (
+            <p className="mt-2.5 text-xs text-[#DC2626] dark:text-red-400">{helpError}</p>
+          )}
 
           {aiResponse && (
-            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm">
-              <p className="leading-relaxed text-[#111827]">{aiResponse.answer}</p>
+            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/30">
+              <p className="leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
+                {aiResponse.answer}
+              </p>
 
               {aiResponse.steps.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+                  <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
                     Recommended Steps
                   </p>
-                  <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs text-[#111827]">
+                  <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs text-[#0F172A] dark:text-slate-200">
                     {aiResponse.steps.map((s) => (
                       <li key={s}>{s}</li>
                     ))}
@@ -187,7 +194,7 @@ export default function CivicHelpPage() {
                     <Link
                       key={r.path + r.label}
                       to={r.path}
-                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#16211E] dark:text-emerald-400 dark:hover:bg-[#1E2D29]"
                     >
                       {r.label} →
                     </Link>
@@ -195,9 +202,11 @@ export default function CivicHelpPage() {
                 </div>
               )}
 
-              <div className="border-t border-emerald-200/70 pt-2 text-[11px] text-[#64748B]">
+              <div className="border-t border-emerald-200/70 pt-2 text-[11px] text-[#64748B] dark:border-emerald-900/60 dark:text-slate-400">
                 <p>{aiResponse.groundingNotice}</p>
-                <p className="mt-0.5 font-medium text-amber-900">{aiResponse.emergencyDisclaimer}</p>
+                <p className="mt-0.5 font-medium text-amber-900 dark:text-amber-300">
+                  {aiResponse.emergencyDisclaimer}
+                </p>
               </div>
             </div>
           )}
@@ -205,12 +214,12 @@ export default function CivicHelpPage() {
 
         {/* Honest Public Facilities & Local Services Guidance */}
         <section className="mt-6 grid gap-5 md:grid-cols-2">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#111827]">
-              <Building2 className="h-4 w-4 text-[#14532D]" />
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <Building2 className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
               <span>Finding Public Facilities &amp; Municipal Offices</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+            <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
               CivicTrack does not store an unverified nationwide directory of private clinics or
               external agency offices. To inspect reported sanitation, streetlighting, or public
               toilet complaints near a ward, use Nearby Issues or Live Map; to search mapped
@@ -220,26 +229,26 @@ export default function CivicHelpPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 to="/nearby"
-                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
               >
                 Browse Nearby Issues
               </Link>
               <Link
                 to="/map"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#14532D]" />
+                <MapPin className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
                 <span>Open India Map Search</span>
               </Link>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#111827]">
-              <ShieldCheck className="h-4 w-4 text-[#14532D]" />
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <ShieldCheck className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
               <span>Data Privacy &amp; Accountability</span>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+            <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
               Every public report generates an audit trail of official reviews, field check-ins, and
               citizen verification ratings. If any report or comment exposes personal phone numbers
               or abusive content, signed-in users can flag it for admin moderation directly on the
@@ -248,7 +257,7 @@ export default function CivicHelpPage() {
             <div className="mt-4">
               <Link
                 to="/analytics"
-                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
               >
                 View Public Transparency Metrics
               </Link>
@@ -257,11 +266,11 @@ export default function CivicHelpPage() {
         </section>
 
         {/* Verified FAQ Accordion */}
-        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
-          <h2 className="font-display text-lg font-semibold text-[#111827]">
+        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
             {language === 'hi' ? 'अक्सर पूछे जाने वाले प्रश्न' : 'Frequently Asked Questions'}
           </h2>
-          <div className="mt-4 divide-y divide-slate-100">
+          <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
             {VERIFIED_FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -270,17 +279,17 @@ export default function CivicHelpPage() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#111827] hover:text-[#14532D]"
+                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#0F172A] transition-colors hover:text-[#14532D] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
                   >
                     <span>{language === 'hi' ? item.qHi : item.qEn}</span>
                     {isOpen ? (
-                      <ChevronUp className="h-4 w-4 shrink-0 text-[#64748B]" />
+                      <ChevronUp className="h-4 w-4 shrink-0 text-[#64748B] dark:text-slate-400" />
                     ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0 text-[#64748B]" />
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[#64748B] dark:text-slate-400" />
                     )}
                   </button>
                   {isOpen && (
-                    <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                    <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
                       {language === 'hi' ? item.aHi : item.aEn}
                     </p>
                   )}

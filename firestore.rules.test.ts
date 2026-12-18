@@ -81,3 +81,54 @@ test('firestore.rules secures issue followers, abuse reports, citizen appeals, f
   assert.match(rulesText, /match\s+\/field_checkins\/\{checkInId\}[\s\S]*allow\s+update,\s*delete:\s*if\s+false;/);
 });
 
+test('firestore.rules supports atomic writeBatch creation for initial issue history and AI triage records', () => {
+  assert.match(
+    rulesText,
+    /match\s+\/history\/\{historyId\}[\s\S]*existsAfter\(\/databases\/\$\(database\)\/documents\/issues\/\$\(issueId\)\)[\s\S]*getAfter\(\/databases\/\$\(database\)\/documents\/issues\/\$\(issueId\)\)\.data\.citizenId\s*==\s*request\.auth\.uid/
+  );
+  assert.match(
+    rulesText,
+    /match\s+\/ai_analyses\/\{analysisId\}[\s\S]*existsAfter\(\/databases\/\$\(database\)\/documents\/issues\/\$\(incoming\(\)\.issueId\)\)/
+  );
+  assert.match(
+    rulesText,
+    /match\s+\/duplicate_candidates\/\{candidateId\}[\s\S]*existsAfter\(\/databases\/\$\(database\)\/documents\/issues\/\$\(incoming\(\)\.sourceIssueId\)\)/
+  );
+  assert.match(
+    rulesText,
+    /match\s+\/ai_priority_recommendations\/\{recId\}[\s\S]*existsAfter\(\/databases\/\$\(database\)\/documents\/issues\/\$\(incoming\(\)\.issueId\)\)/
+  );
+});
+
+test('firestore.rules enforces case-insensitive bootstrap admin email verification and strict user profile updates', () => {
+  assert.match(
+    rulesText,
+    /function\s+isBootstrapAdmin\(\)[\s\S]*request\.auth\.token\.email\.lower\(\)\s*==\s*'uiaryanyadav1109@gmail\.com'/
+  );
+  assert.match(
+    rulesText,
+    /match\s+\/users\/\{userId\}[\s\S]*incoming\(\)\.uid\s*==\s*existing\(\)\.uid[\s\S]*incoming\(\)\.createdAt\s*==\s*existing\(\)\.createdAt/
+  );
+});
+
+test('firestore.rules enforces verified organization gating, onboarding applications, and routing governance', () => {
+  assert.match(rulesText, /function\s+isOrganizationVerified\(orgId\)/);
+  assert.match(rulesText, /match\s+\/organizations\/\{organizationId\}[\s\S]*allow\s+create:[\s\S]*isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/authority_applications\/\{applicationId\}[\s\S]*incoming\(\)\.status\s*==\s*'pending'/);
+  assert.match(rulesText, /match\s+\/authority_applications\/\{applicationId\}[\s\S]*allow\s+update:[\s\S]*isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/jurisdictions\/\{jurisdictionId\}/);
+  assert.match(rulesText, /match\s+\/routing_rules\/\{ruleId\}/);
+  assert.match(rulesText, /isOrganizationVerified\(incoming\(\)\.assignedOrganizationId\)/);
+});
+
+test('firestore.rules enforces single-use email-bound officer invitations and multi-org tenant isolation', () => {
+  assert.match(rulesText, /function\s+isValidAuthorityInviteAcceptance\(userId,\s*inviteId,\s*orgId,\s*deptId,\s*authLevel\)/);
+  assert.match(rulesText, /match\s+\/officer_invitations\/\{invitationId\}[\s\S]*incoming\(\)\.targetAuthorityLevel\s*!=\s*'department_head'/);
+  assert.match(rulesText, /existing\(\)\.invitedEmail\.lower\(\)\s*==\s*request\.auth\.token\.email\.lower\(\)/);
+  assert.match(rulesText, /existing\(\)\.status\s*!=\s*'Verified'\s*&&\s*existing\(\)\.status\s*!=\s*'Closed'/);
+  assert.match(rulesText, /'Awaiting Authority Routing'/);
+  assert.match(rulesText, /'Awaiting Citizen Information'/);
+  assert.match(rulesText, /'Unable to Resolve'/);
+  assert.match(rulesText, /'Awaiting Citizen Confirmation'/);
+});
+

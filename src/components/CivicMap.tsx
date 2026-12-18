@@ -6,11 +6,14 @@ import {
   CircleMarker,
   MapContainer,
   Marker,
+  Polyline,
   Popup,
   TileLayer,
   useMap,
   useMapEvents,
 } from 'react-leaflet';
+import { MapPin, Plus, X } from 'lucide-react';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import type { CivicIssue } from '../types/civic';
 import { isIssueOverdue } from '../utils/civicLogic';
 import { INDIA_DEFAULT_CENTER, INDIA_DEFAULT_ZOOM } from '../utils/indiaGeo';
@@ -21,15 +24,24 @@ import {
   getCategoryMarkerMeta,
   getPriorityMarkerStyle,
   getStatusMarkerStyle,
+  resolveBasemapPreset,
+  type BasemapId,
   type GeoBounds,
   type HeatmapPoint,
   type MapClusterItem,
 } from '../utils/geoLogic';
 
-const DEFAULT_TILE_URL =
-  import.meta.env.VITE_MAP_TILE_URL || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const DEFAULT_TILE_ATTRIBUTION =
-  import.meta.env.VITE_MAP_TILE_ATTRIBUTION || '&copy; OpenStreetMap contributors';
+export interface PhotoEvidencePin {
+  issueId: string;
+  complaintNumber: string;
+  title: string;
+  status: string;
+  url: string;
+  origin: string;
+  latitude: number;
+  longitude: number;
+  capturedAt: string;
+}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -111,6 +123,38 @@ function buildPickerIcon(): L.DivIcon {
   });
 }
 
+function buildInspectPinIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'civictrack-inspect-pin-icon',
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+    html: `<div style="width:28px;height:28px;border-radius:9999px;background:#0F766E;border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(15,23,42,0.35);display:flex;align-items:center;justify-content:center;color:#ffffff;font-size:16px;font-weight:700;">+</div>`,
+  });
+}
+
+function buildRouteStopIcon(index: number): L.DivIcon {
+  return L.divIcon({
+    className: 'civictrack-route-stop-icon',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    html: `<div style="width:24px;height:24px;border-radius:9999px;background:#0284C7;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(2,132,199,0.45);display:flex;align-items:center;justify-content:center;color:#ffffff;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;">${index}</div>`,
+  });
+}
+
+function buildPhotoEvidenceIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'civictrack-photo-evidence-icon',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    html: `<div style="width:24px;height:24px;border-radius:6px;background:#7C3AED;border:2px solid #ffffff;box-shadow:0 2px 8px rgba(15,23,42,0.32);display:flex;align-items:center;justify-content:center;color:#ffffff;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+        <circle cx="12" cy="13" r="3" />
+      </svg>
+    </div>`,
+  });
+}
+
 function buildUserLocationIcon(): L.DivIcon {
   return L.divIcon({
     className: 'civictrack-user-location-icon',
@@ -126,7 +170,11 @@ interface ViewportSyncProps {
   pickedCoords: { lat: number; lng: number } | null;
   flyToTarget?: { lat: number; lng: number; zoom?: number } | null;
   pickerMode: boolean;
+  allowEmptyClickReport: boolean;
+  issues: CivicIssue[];
+  fitTrigger?: number;
   onPickCoords?: (coords: { lat: number; lng: number }) => void;
+  onInspectCoords?: (coords: { lat: number; lng: number }) => void;
   onZoomChange: (zoom: number) => void;
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
 }
@@ -137,21 +185,42 @@ function MapEventController({
   pickedCoords,
   flyToTarget,
   pickerMode,
+  allowEmptyClickReport,
+  issues,
+  fitTrigger = 0,
   onPickCoords,
+  onInspectCoords,
   onZoomChange,
   onViewportChange,
 }: ViewportSyncProps) {
   const map = useMap();
   const lastFlyKeyRef = useRef<string>('');
   const lastPickKeyRef = useRef<string>('');
+  const lastFitTriggerRef = useRef<number>(fitTrigger);
+
+  // Metric distance scale bar
+  useEffect(() => {
+    const scaleControl = L.control.scale({
+      imperial: false,
+      metric: true,
+      position: 'bottomleft',
+    });
+    scaleControl.addTo(map);
+    return () => {
+      scaleControl.remove();
+    };
+  }, [map]);
 
   useMapEvents({
     click(ev) {
+      const next = {
+        lat: Number(ev.latlng.lat.toFixed(6)),
+        lng: Number(ev.latlng.lng.toFixed(6)),
+      };
       if (pickerMode && onPickCoords) {
-        onPickCoords({
-          lat: Number(ev.latlng.lat.toFixed(6)),
-          lng: Number(ev.latlng.lng.toFixed(6)),
-        });
+        onPickCoords(next);
+      } else if (allowEmptyClickReport && onInspectCoords) {
+        onInspectCoords(next);
       }
     },
     zoomend() {
@@ -191,12 +260,27 @@ function MapEventController({
       const key = `${flyToTarget.lat.toFixed(5)}:${flyToTarget.lng.toFixed(5)}:${flyToTarget.zoom ?? zoom}`;
       if (lastFlyKeyRef.current !== key) {
         lastFlyKeyRef.current = key;
-        map.setView([flyToTarget.lat, flyToTarget.lng], flyToTarget.zoom ?? Math.max(map.getZoom(), 14), {
-          animate: true,
-        });
+        map.setView(
+          [flyToTarget.lat, flyToTarget.lng],
+          flyToTarget.zoom ?? Math.max(map.getZoom(), 14),
+          { animate: true }
+        );
       }
     }
   }, [flyToTarget, map, zoom]);
+
+  useEffect(() => {
+    if (fitTrigger !== lastFitTriggerRef.current) {
+      lastFitTriggerRef.current = fitTrigger;
+      if (issues.length > 0) {
+        const latLngs = issues.map((i) => [i.latitude, i.longitude] as [number, number]);
+        const bounds = L.latLngBounds(latLngs);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15, animate: true });
+        }
+      }
+    }
+  }, [fitTrigger, issues, map]);
 
   useEffect(() => {
     if (pickerMode && pickedCoords) {
@@ -269,13 +353,18 @@ export interface CivicMapProps {
   zoom?: number;
   heightClass?: string;
   markerColorMode?: 'status' | 'category';
+  basemap?: BasemapId | 'auto';
   enableClustering?: boolean;
   showHeatmap?: boolean;
   heatmapPoints?: HeatmapPoint[];
+  routeStops?: CivicIssue[];
+  photoEvidencePoints?: PhotoEvidencePin[];
   userLocation?: { lat: number; lng: number; accuracyMeters?: number } | null;
   radiusKm?: number | null;
   flyToTarget?: { lat: number; lng: number; zoom?: number } | null;
+  fitTrigger?: number;
   authorityMode?: boolean;
+  allowEmptyClickReport?: boolean;
   onViewportChange?: (bounds: GeoBounds, zoom: number) => void;
 }
 
@@ -290,16 +379,52 @@ export function CivicMap({
   zoom = INDIA_DEFAULT_ZOOM,
   heightClass = 'h-[420px]',
   markerColorMode = 'status',
+  basemap = 'auto',
   enableClustering = true,
   showHeatmap = false,
   heatmapPoints,
+  routeStops = [],
+  photoEvidencePoints = [],
   userLocation = null,
   radiusKm = null,
   flyToTarget = null,
+  fitTrigger = 0,
   authorityMode = false,
+  allowEmptyClickReport = true,
   onViewportChange,
 }: CivicMapProps) {
+  const { resolvedTheme } = useThemePreferences();
   const [currentZoom, setCurrentZoom] = useState(zoom);
+  const [inspectPin, setInspectPin] = useState<{ lat: number; lng: number } | null>(null);
+  const [fallbackStreetActive, setFallbackStreetActive] = useState(false);
+  const [tileErrorNotice, setTileErrorNotice] = useState(false);
+  const tileErrorCountRef = useRef(0);
+
+  const requestedBasemap = useMemo(
+    () => resolveBasemapPreset(basemap, resolvedTheme),
+    [basemap, resolvedTheme]
+  );
+
+  useEffect(() => {
+    tileErrorCountRef.current = 0;
+    setFallbackStreetActive(false);
+    setTileErrorNotice(false);
+  }, [basemap, resolvedTheme]);
+
+  const activeBasemap = useMemo(
+    () => (fallbackStreetActive ? resolveBasemapPreset('street', resolvedTheme) : requestedBasemap),
+    [fallbackStreetActive, requestedBasemap, resolvedTheme]
+  );
+
+  const handleTileError = () => {
+    tileErrorCountRef.current += 1;
+    if (tileErrorCountRef.current >= 4) {
+      setTileErrorNotice(true);
+      if (activeBasemap.id !== 'street') {
+        setFallbackStreetActive(true);
+      }
+    }
+  };
 
   const clusteredItems = useMemo(() => {
     if (pickerMode) return [];
@@ -323,13 +448,28 @@ export function CivicMap({
     return buildHeatmapCells(issues, currentZoom);
   }, [showHeatmap, heatmapPoints, issues, currentZoom]);
 
+  const routeLatLngs = useMemo(
+    () => routeStops.map((stop) => [stop.latitude, stop.longitude] as [number, number]),
+    [routeStops]
+  );
+
   const pickerIcon = useMemo(() => buildPickerIcon(), []);
+  const inspectIcon = useMemo(() => buildInspectPinIcon(), []);
   const userLocIcon = useMemo(() => buildUserLocationIcon(), []);
+  const photoIcon = useMemo(() => buildPhotoEvidenceIcon(), []);
+
+  const basemapTileClass =
+    activeBasemap.id === 'dark' && !activeBasemap.isNativeDark
+      ? 'civic-map-dark-tiles'
+      : activeBasemap.id === 'light' && !activeBasemap.isNativeDark
+      ? ''
+      : '';
 
   return (
     <div
       data-testid="civic-leaflet-map"
-      className={`relative w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-slate-100 ${heightClass}`}
+      data-basemap={activeBasemap.id}
+      className={`relative w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-slate-100 dark:border-[#1F2E2A] dark:bg-[#0B1110] ${basemapTileClass} ${heightClass}`}
     >
       <MapContainer
         center={pickedCoords ? [pickedCoords.lat, pickedCoords.lng] : center}
@@ -337,7 +477,24 @@ export function CivicMap({
         scrollWheelZoom={false}
         className="h-full w-full"
       >
-        <TileLayer url={DEFAULT_TILE_URL} attribution={DEFAULT_TILE_ATTRIBUTION} maxZoom={19} />
+        <TileLayer
+          key={`${activeBasemap.id}-base`}
+          url={activeBasemap.url}
+          attribution={activeBasemap.attribution}
+          maxZoom={activeBasemap.maxZoom}
+          eventHandlers={{
+            tileerror: handleTileError,
+          }}
+        />
+        {activeBasemap.overlayUrl && (
+          <TileLayer
+            key={`${activeBasemap.id}-overlay`}
+            url={activeBasemap.overlayUrl}
+            attribution={activeBasemap.overlayAttribution ?? ''}
+            maxZoom={activeBasemap.maxZoom}
+            zIndex={250}
+          />
+        )}
 
         <MapEventController
           center={center}
@@ -345,7 +502,11 @@ export function CivicMap({
           pickedCoords={pickedCoords}
           flyToTarget={flyToTarget}
           pickerMode={pickerMode}
+          allowEmptyClickReport={allowEmptyClickReport}
+          issues={issues}
+          fitTrigger={fitTrigger}
           onPickCoords={onPickCoords}
+          onInspectCoords={(next) => setInspectPin(next)}
           onZoomChange={setCurrentZoom}
           onViewportChange={onViewportChange}
         />
@@ -363,6 +524,81 @@ export function CivicMap({
                 fillOpacity: Math.min(0.55, 0.2 + cell.weight * 0.35),
               }}
             />
+          ))}
+
+        {/* Field Officer Nearest-Neighbor Route Overlay */}
+        {!pickerMode && routeLatLngs.length >= 2 && (
+          <Polyline
+            positions={routeLatLngs}
+            pathOptions={{
+              color: '#0284C7',
+              weight: 3.5,
+              dashArray: '6 6',
+              opacity: 0.9,
+            }}
+          />
+        )}
+        {!pickerMode &&
+          routeStops.map((stop, idx) => (
+            <Marker
+              key={`route-stop-${stop.id}`}
+              position={[stop.latitude, stop.longitude]}
+              icon={buildRouteStopIcon(idx + 1)}
+              eventHandlers={{
+                click() {
+                  onSelectIssue?.(stop);
+                },
+              }}
+            >
+              <Popup>
+                <div className="min-w-[180px] space-y-1 font-sans">
+                  <p className="font-mono text-[11px] font-semibold text-[#0284C7]">
+                    Stop #{idx + 1} · {stop.complaintNumber}
+                  </p>
+                  <p className="text-xs font-semibold text-[#111827] dark:text-slate-100">
+                    {stop.title}
+                  </p>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    {stop.areaWard}
+                  </p>
+                </div>
+              </Popup>
+            </Marker>
+          ))}
+
+        {/* Authority Photo Evidence Pin Layer */}
+        {!pickerMode &&
+          photoEvidencePoints.map((pt, idx) => (
+            <Marker
+              key={`photo-ev-${pt.issueId}-${idx}`}
+              position={[pt.latitude, pt.longitude]}
+              icon={photoIcon}
+            >
+              <Popup>
+                <div className="min-w-[195px] space-y-1.5 font-sans">
+                  <p className="font-mono text-[11px] font-semibold text-violet-700 dark:text-violet-400">
+                    Photo Evidence · {pt.complaintNumber}
+                  </p>
+                  <img
+                    src={pt.url}
+                    alt={pt.title}
+                    className="h-24 w-full rounded-md object-cover"
+                  />
+                  <p className="text-xs font-semibold text-[#111827] dark:text-slate-100">
+                    {pt.title}
+                  </p>
+                  <p className="text-[11px] text-[#64748B] dark:text-slate-400">
+                    Origin: {pt.origin.replace(/_/g, ' ')}
+                  </p>
+                  <Link
+                    to={`/issues/${pt.issueId}`}
+                    className="inline-block rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white"
+                  >
+                    Open Issue
+                  </Link>
+                </div>
+              </Popup>
+            </Marker>
           ))}
 
         {/* User geolocation + search radius ring */}
@@ -385,8 +621,13 @@ export function CivicMap({
             />
             <Marker position={[userLocation.lat, userLocation.lng]} icon={userLocIcon}>
               <Popup>
-                <div className="text-xs font-medium text-[#111827]">
-                  Your current detected location
+                <div className="space-y-0.5 text-xs font-medium text-[#111827] dark:text-slate-100">
+                  <p>Your current detected location</p>
+                  {typeof userLocation.accuracyMeters === 'number' && (
+                    <p className="font-mono text-[11px] text-[#64748B] tabular-nums dark:text-slate-400">
+                      GPS accuracy ±{Math.round(userLocation.accuracyMeters)} m
+                    </p>
+                  )}
                 </div>
               </Popup>
             </Marker>
@@ -423,10 +664,12 @@ export function CivicMap({
                 <Popup>
                   <div className="min-w-[215px] max-w-[250px] space-y-2 font-sans">
                     <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-mono font-semibold text-[#64748B]">
+                      <span className="font-mono font-semibold text-[#64748B] dark:text-slate-400">
                         {issue.complaintNumber}
                       </span>
-                      <span className="font-semibold text-[#14532D]">{issue.status}</span>
+                      <span className="font-semibold text-[#14532D] dark:text-emerald-400">
+                        {issue.status}
+                      </span>
                     </div>
                     {issue.imageUrls?.[0] && (
                       <img
@@ -435,19 +678,19 @@ export function CivicMap({
                         className="h-24 w-full rounded-md object-cover"
                       />
                     )}
-                    <div className="text-[13px] font-semibold leading-snug text-[#111827]">
+                    <div className="text-[13px] font-semibold leading-snug text-[#111827] dark:text-slate-100">
                       {issue.title}
                     </div>
-                    <div className="text-[11px] text-[#64748B]">
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                       {issue.categoryName} · Priority: {issue.priority}
                     </div>
-                    <div className="text-[11px] text-[#64748B]">
+                    <div className="text-[11px] text-[#64748B] dark:text-slate-400">
                       {issue.areaWard}
                       {issue.cityTown ? `, ${issue.cityTown}` : ''} · {formatIstDate(issue.createdAt)}
                     </div>
                     <Link
                       to={`/issues/${issue.id}`}
-                      className="inline-block rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white"
+                      className="inline-block rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#166534] dark:bg-emerald-700"
                     >
                       View Details
                     </Link>
@@ -456,6 +699,11 @@ export function CivicMap({
               </Marker>
             );
           })}
+
+        {/* Dropped inspect pin for quick "Report Issue Here" workflow */}
+        {!pickerMode && allowEmptyClickReport && inspectPin && (
+          <Marker position={[inspectPin.lat, inspectPin.lng]} icon={inspectIcon} />
+        )}
 
         {/* Picker draggable marker */}
         {pickerMode && pickedCoords && (
@@ -477,8 +725,54 @@ export function CivicMap({
       </MapContainer>
 
       {pickerMode && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#111827] shadow-sm">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-100">
           Click anywhere on the map or drag the pin to set exact coordinates
+        </div>
+      )}
+
+      {!pickerMode && allowEmptyClickReport && inspectPin && (
+        <div
+          data-testid="map-inspect-report-bar"
+          className="absolute left-14 top-3 z-[450] flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95"
+        >
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-emerald-400" />
+          <span className="font-mono text-[#0F172A] tabular-nums dark:text-slate-100">
+            {inspectPin.lat.toFixed(5)}, {inspectPin.lng.toFixed(5)}
+          </span>
+          <Link
+            to={`/report?lat=${inspectPin.lat}&lng=${inspectPin.lng}&source=map_pin`}
+            className="inline-flex items-center gap-1 rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Report Issue Here</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setInspectPin(null)}
+            aria-label="Dismiss map pin"
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#16211E] dark:hover:text-slate-200"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+      {tileErrorNotice && (
+        <div
+          role="status"
+          className="absolute bottom-3 right-3 z-[460] flex items-center gap-2 rounded-lg border border-amber-200 bg-white/95 px-3 py-1.5 text-xs text-amber-900 shadow-md dark:border-amber-800 dark:bg-[#111917]/95 dark:text-amber-300"
+        >
+          <span>Map tile server slowed down — switched to fallback street view.</span>
+          <button
+            type="button"
+            onClick={() => {
+              tileErrorCountRef.current = 0;
+              setFallbackStreetActive(false);
+              setTileErrorNotice(false);
+            }}
+            className="font-semibold underline hover:opacity-80"
+          >
+            Retry
+          </button>
         </div>
       )}
     </div>

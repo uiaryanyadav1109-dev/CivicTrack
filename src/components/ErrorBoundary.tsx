@@ -31,17 +31,21 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex items-center gap-3 text-[#DC2626]">
+        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6 dark:bg-slate-950">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex items-center gap-3 text-[#DC2626] dark:text-red-400">
               <AlertTriangle className="h-5 w-5 shrink-0" />
-              <h1 className="text-lg font-semibold text-[#111827]">Unable to complete request</h1>
+              <h1 className="text-lg font-semibold text-[#111827] dark:text-slate-100">
+                Unable to complete request
+              </h1>
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-[#64748B]">{this.state.message}</p>
+            <p className="mt-3 text-sm leading-relaxed text-[#64748B] dark:text-slate-300">
+              {this.state.message}
+            </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534]"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
               <RefreshCw className="h-4 w-4" />
               Reload CivicTrack

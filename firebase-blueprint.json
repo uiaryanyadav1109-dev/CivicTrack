@@ -8,7 +8,11 @@
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "role": { "type": "string", "enum": ["citizen", "authority", "admin"] },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "organizationName": { "type": "string", "maxLength": 160 },
         "departmentId": { "type": "string", "maxLength": 128 },
+        "authorityLevel": { "type": "string", "enum": ["field_officer", "authority_officer", "department_head", "officer"] },
+        "acceptedTermsAt": { "type": "string", "format": "date-time" },
         "profileImage": { "type": "string", "maxLength": 512 },
         "isActive": { "type": "boolean" },
         "createdAt": { "type": "string", "format": "date-time" },
@@ -44,18 +48,163 @@
       },
       "required": ["uid", "createdAt"]
     },
+    "Organization": {
+      "title": "Civic Authority Organization",
+      "description": "Verified municipal corporation, urban local body, or state utility tenant responsible for regional departments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "shortCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "organizationType": {
+          "type": "string",
+          "enum": ["Municipal Corporation", "Municipal Council", "Nagar Panchayat", "Urban Local Body", "State Utility Board", "Public Works Authority", "Sanitation Authority"]
+        },
+        "officialEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "contactPhone": { "type": "string", "maxLength": 32 },
+        "stateUt": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "address": { "type": "string", "maxLength": 240 },
+        "verificationStatus": { "type": "string", "enum": ["pending", "verified", "rejected", "suspended"] },
+        "verifiedBy": { "type": "string", "maxLength": 128 },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "rejectionReason": { "type": "string", "maxLength": 500 },
+        "isActive": { "type": "boolean" },
+        "headAdminUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "shortCode", "organizationType", "officialEmail", "stateUt", "cityTown", "verificationStatus", "isActive", "createdAt", "updatedAt"]
+    },
+    "AuthorityApplication": {
+      "title": "Authority Organization Onboarding Application",
+      "description": "Pending verification application submitted by an organization representative awaiting platform admin approval.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "applicantEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "organizationName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "shortCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "organizationType": {
+          "type": "string",
+          "enum": ["Municipal Corporation", "Municipal Council", "Nagar Panchayat", "Urban Local Body", "State Utility Board", "Public Works Authority", "Sanitation Authority"]
+        },
+        "officialEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "contactPhone": { "type": "string", "maxLength": 32 },
+        "stateUt": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "wardCoverage": { "type": "string", "maxLength": 300 },
+        "pinCodes": { "type": "array" },
+        "requestedCategoryIds": { "type": "array" },
+        "initialDepartmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "designationTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "justificationNote": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 120 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "reviewRemarks": { "type": "string", "maxLength": 600 },
+        "createdOrganizationId": { "type": "string", "maxLength": 128 },
+        "createdDepartmentId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "applicantUid", "applicantName", "applicantEmail", "organizationName", "shortCode", "organizationType", "officialEmail", "stateUt", "cityTown", "requestedCategoryIds", "initialDepartmentName", "designationTitle", "justificationNote", "status", "createdAt", "updatedAt"]
+    },
+    "Jurisdiction": {
+      "title": "Authority Jurisdiction",
+      "description": "Geographic service boundary (state, district, city, wards, PIN codes) mapped to an organization and optional department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "stateUt": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "wardNames": { "type": "array" },
+        "pinCodes": { "type": "array" },
+        "boundaryPolygon": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "name", "stateUt", "cityTown", "isActive", "createdAt", "updatedAt"]
+    },
+    "RoutingRule": {
+      "title": "Complaint Routing Rule",
+      "description": "Deterministic automatic routing rule mapping category and geography to a verified organization department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "maxLength": 160 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "maxLength": 120 },
+        "jurisdictionId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "stateUt": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "maxLength": 100 },
+        "wardKeywords": { "type": "array" },
+        "pinCodes": { "type": "array" },
+        "categoryIds": { "type": "array" },
+        "priorityWeight": { "type": "integer" },
+        "isActive": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "organizationId", "departmentId", "name", "categoryIds", "priorityWeight", "isActive", "createdAt", "updatedAt"]
+    },
+    "OfficerInvitation": {
+      "title": "Officer Invitation",
+      "description": "Single-use email-bound invitation granting field_officer, authority_officer, or department_head membership in a verified organization.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "inviteCode": { "type": "string", "minLength": 6, "maxLength": 64 },
+        "organizationId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationName": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "invitedEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "invitedName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "targetAuthorityLevel": { "type": "string", "enum": ["field_officer", "authority_officer", "department_head"] },
+        "designationTitle": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
+        "invitedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "invitedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "accepted", "revoked", "expired"] },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "acceptedByUid": { "type": "string", "maxLength": 128 },
+        "acceptedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "inviteCode", "organizationId", "organizationName", "departmentId", "departmentName", "invitedEmail", "invitedName", "targetAuthorityLevel", "designationTitle", "invitedByUid", "invitedByName", "status", "expiresAt", "createdAt"]
+    },
     "AuthorityAssignment": {
       "title": "Authority Registry Entry",
-      "description": "Municipal authority officer and department-head membership registry.",
+      "description": "Organization-scoped municipal authority officer, field officer, and department-head membership registry.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "organizationName": { "type": "string", "maxLength": 160 },
         "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "minLength": 2, "maxLength": 120 },
         "officerName": { "type": "string", "maxLength": 120 },
-        "authorityLevel": { "type": "string", "enum": ["officer", "department_head"] },
+        "authorityLevel": { "type": "string", "enum": ["field_officer", "authority_officer", "department_head", "officer"] },
+        "supervisorUid": { "type": "string", "maxLength": 128 },
         "permissions": { "type": "array" },
         "isActive": { "type": "boolean" },
+        "invitationId": { "type": "string", "maxLength": 128 },
+        "grantedBy": { "type": "string", "maxLength": 128 },
         "assignedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "departmentId", "title", "isActive", "assignedAt"]
@@ -66,6 +215,8 @@
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "maxLength": 128 },
+        "organizationName": { "type": "string", "maxLength": 160 },
         "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "description": { "type": "string", "maxLength": 500 },
         "contactEmail": { "type": "string", "format": "email", "maxLength": 254 },
@@ -131,17 +282,35 @@
         "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
         "status": {
           "type": "string",
-          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Verified", "Reopened"]
+          "enum": [
+            "Submitted", "Awaiting Authority Routing", "Under Review", "Accepted",
+            "Assigned", "In Progress", "Awaiting Citizen Information", "Unable to Resolve",
+            "Duplicate", "Rejected", "Resolved", "Awaiting Citizen Confirmation",
+            "Verified", "Closed", "Reopened"
+          ]
         },
+        "assignedOrganizationId": { "type": "string", "maxLength": 128 },
+        "assignedOrganizationName": { "type": "string", "maxLength": 160 },
         "assignedDepartmentId": { "type": "string", "maxLength": 128 },
         "assignedDepartmentName": { "type": "string", "maxLength": 120 },
         "assignedAuthorityId": { "type": "string", "maxLength": 128 },
         "assignedOfficerName": { "type": "string", "maxLength": 120 },
+        "routingStatus": { "type": "string", "enum": ["auto_routed", "manually_routed", "unmatched_awaiting_routing", "reassigned_department"] },
+        "routingReason": { "type": "string", "maxLength": 500 },
+        "matchedRuleId": { "type": "string", "maxLength": 128 },
+        "acknowledgedByOfficerAt": { "type": "string", "format": "date-time" },
         "inspectionDeadline": { "type": "string", "format": "date-time" },
         "reopenCount": { "type": "integer" },
         "escalated": { "type": "boolean" },
         "escalationLevel": { "type": "integer" },
         "officialRemarks": { "type": "string", "maxLength": 2000 },
+        "rejectionReason": { "type": "string", "maxLength": 1000 },
+        "unableToResolveReason": { "type": "string", "maxLength": 1000 },
+        "duplicateOfIssueId": { "type": "string", "maxLength": 128 },
+        "infoRequestPrompt": { "type": "string", "maxLength": 1000 },
+        "citizenResponseText": { "type": "string", "maxLength": 1500 },
+        "closurePolicyApplied": { "type": "string", "enum": ["citizen_or_head", "auto_after_grace", "authority_head_confirmed"] },
+        "idempotencyKey": { "type": "string", "maxLength": 160 },
         "supportCount": { "type": "integer" },
         "followerCount": { "type": "integer" },
         "imageUrls": { "type": "array" },
@@ -199,7 +368,12 @@
         "previousStatus": { "type": "string", "maxLength": 40 },
         "newStatus": {
           "type": "string",
-          "enum": ["Submitted", "Under Review", "Assigned", "In Progress", "Resolved", "Verified", "Reopened"]
+          "enum": [
+            "Submitted", "Awaiting Authority Routing", "Under Review", "Accepted",
+            "Assigned", "In Progress", "Awaiting Citizen Information", "Unable to Resolve",
+            "Duplicate", "Rejected", "Resolved", "Awaiting Citizen Confirmation",
+            "Verified", "Closed", "Reopened"
+          ]
         },
         "changedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
         "changedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
@@ -248,11 +422,12 @@
     },
     "IssueAssignmentRecord": {
       "title": "Issue Officer Assignment",
-      "description": "Department-isolated record of officer assignment, inspection deadline, and private handoff note.",
+      "description": "Organization and department-isolated record of officer assignment, acknowledgement, and private handoff note.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "issueId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "organizationId": { "type": "string", "maxLength": 128 },
         "departmentId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "assignedOfficerId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -261,7 +436,9 @@
         "assignedByName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "inspectionDeadline": { "type": "string", "maxLength": 64 },
         "assignmentNote": { "type": "string", "maxLength": 800 },
-        "status": { "type": "string", "enum": ["active", "reassigned", "completed"] },
+        "status": { "type": "string", "enum": ["active", "acknowledged", "reassigned", "unable_to_resolve", "completed"] },
+        "acknowledgedAt": { "type": "string", "format": "date-time" },
+        "unableToResolveReason": { "type": "string", "maxLength": 800 },
         "assignedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "issueId", "departmentId", "departmentName", "assignedOfficerId", "assignedOfficerName", "assignedByUid", "assignedByName", "status", "assignedAt"]
@@ -340,6 +517,8 @@
         "repeatedReopenThreshold": { "type": "integer" },
         "autoEscalateCriticalAfterHours": { "type": "integer" },
         "workingHoursPolicy": { "type": "string", "enum": ["24x7_calendar", "working_hours_ist"] },
+        "closurePolicy": { "type": "string", "enum": ["citizen_or_head", "auto_after_grace", "authority_head_confirmed"] },
+        "citizenConfirmationWindowHours": { "type": "integer" },
         "categorySlaOverrides": { "type": "array" },
         "notifyOnAssignment": { "type": "boolean" },
         "notifyOnEscalation": { "type": "boolean" },
@@ -622,9 +801,29 @@
       "schema": { "$ref": "#/entities/AdminMarker" },
       "description": "Admin role membership documents."
     },
+    "/organizations/{organizationId}": {
+      "schema": { "$ref": "#/entities/Organization" },
+      "description": "Verified municipal corporations and civic authority tenant organizations."
+    },
+    "/authority_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/AuthorityApplication" },
+      "description": "Authority organization onboarding applications awaiting administrator verification."
+    },
+    "/jurisdictions/{jurisdictionId}": {
+      "schema": { "$ref": "#/entities/Jurisdiction" },
+      "description": "Geographical coverage rules (state, district, city, wards, PIN codes) per organization."
+    },
+    "/routing_rules/{ruleId}": {
+      "schema": { "$ref": "#/entities/RoutingRule" },
+      "description": "Automatic complaint routing rules mapping category and geography to verified organization departments."
+    },
+    "/officer_invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/OfficerInvitation" },
+      "description": "Single-use email-bound officer and department-head onboarding invitations."
+    },
     "/authorities/{userId}": {
       "schema": { "$ref": "#/entities/AuthorityAssignment" },
-      "description": "Authority role, level (officer/department_head), and department assignment registry."
+      "description": "Authority role, level (field_officer/authority_officer/department_head), and organization/department assignment registry."
     },
     "/departments/{departmentId}": {
       "schema": { "$ref": "#/entities/Department" },

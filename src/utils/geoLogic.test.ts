@@ -9,6 +9,9 @@ import {
   clusterIssuesByGrid,
   buildHeatmapCells,
   getCategoryMarkerMeta,
+  resolveBasemapPreset,
+  buildNearestNeighborRoute,
+  buildExternalDirectionsUrl,
 } from './geoLogic';
 import { DEMONSTRATION_ISSUES } from './civicLogic';
 
@@ -91,4 +94,50 @@ test('haversineDistanceKm rounds nicely to 2 decimal places', () => {
   // India Gate (28.6129, 77.2295) to Connaught Place (28.6315, 77.2167) ~2.4km
   const km = haversineDistanceKm(28.6129, 77.2295, 28.6315, 77.2167);
   assert.ok(km > 2.0 && km < 2.8);
+});
+
+test('resolveBasemapPreset adapts auto basemap to active theme and supports terrain/satellite/hybrid', () => {
+  const autoLight = resolveBasemapPreset('auto', 'light');
+  assert.equal(autoLight.id, 'street');
+  assert.equal(autoLight.isNativeDark, false);
+
+  const autoDark = resolveBasemapPreset('auto', 'dark');
+  assert.equal(autoDark.id, 'dark');
+  assert.equal(autoDark.isNativeDark, true);
+
+  assert.equal(resolveBasemapPreset('satellite', 'light').id, 'satellite');
+  assert.equal(resolveBasemapPreset('terrain', 'dark').id, 'terrain');
+
+  const hybrid = resolveBasemapPreset('hybrid', 'light');
+  assert.equal(hybrid.id, 'hybrid');
+  assert.ok(Boolean(hybrid.overlayUrl));
+});
+
+test('buildNearestNeighborRoute orders pending geo-tagged issues and skips resolved/verified complaints', () => {
+  const plan = buildNearestNeighborRoute(
+    DEMONSTRATION_ISSUES,
+    { latitude: 28.645, longitude: 77.189 },
+    5
+  );
+  assert.ok(plan.stops.length > 0);
+  assert.ok(plan.stops.every((s) => s.status !== 'Resolved' && s.status !== 'Verified'));
+  assert.equal(plan.stops[0].areaWard.includes('Karol Bagh'), true);
+  assert.ok(plan.totalDistanceKm >= 0);
+
+  const empty = buildNearestNeighborRoute([]);
+  assert.equal(empty.stops.length, 0);
+  assert.equal(empty.totalDistanceKm, 0);
+});
+
+test('buildExternalDirectionsUrl builds Google Maps directions URL with destination and waypoints', () => {
+  assert.equal(buildExternalDirectionsUrl([]), null);
+  const single = buildExternalDirectionsUrl([{ latitude: 12.9352, longitude: 77.6245 }]);
+  assert.ok(single?.includes('destination=12.935200%2C77.624500'));
+  assert.equal(single?.includes('waypoints='), false);
+
+  const multi = buildExternalDirectionsUrl([
+    { latitude: 12.9352, longitude: 77.6245 },
+    { latitude: 12.9716, longitude: 77.5946 },
+  ]);
+  assert.ok(multi?.includes('waypoints='));
 });

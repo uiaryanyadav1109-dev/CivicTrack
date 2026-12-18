@@ -15,9 +15,9 @@ export function CivicPrintReportButton({
     <button
       type="button"
       onClick={() => window.print()}
-      className="print:hidden inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+      className="print:hidden inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
     >
-      <Printer className="h-3.5 w-3.5 text-[#14532D]" />
+      <Printer className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
       <span>{label}</span>
     </button>
   );

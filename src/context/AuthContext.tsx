@@ -86,25 +86,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const hydrateUserDocs = useCallback(async (user: User) => {
-    const { profile: p, privateInfo: priv } = await ensureUserDocuments({
-      uid: user.uid,
-      email: user.email ?? '',
-      displayName: user.displayName ?? '',
-      emailVerified: user.emailVerified,
-      photoURL: user.photoURL ?? undefined,
+  const hydratePromiseRef = React.useRef<{ uid: string; promise: Promise<void> } | null>(null);
+
+  const hydrateUserDocs = useCallback((user: User): Promise<void> => {
+    if (hydratePromiseRef.current?.uid === user.uid) {
+      return hydratePromiseRef.current.promise;
+    }
+
+    const resolvedEmail =
+      user.email || user.providerData?.find((provider) => Boolean(provider.email))?.email || '';
+
+    const run = (async () => {
+      const { profile: p, privateInfo: priv } = await ensureUserDocuments({
+        uid: user.uid,
+        email: resolvedEmail,
+        displayName: user.displayName ?? '',
+        emailVerified: user.emailVerified,
+        photoURL: user.photoURL ?? undefined,
+      });
+      setProfile(p);
+      setPrivateInfo(priv);
+      if (p.isActive === false) {
+        setError(
+          'This account has been deactivated by an administrator. Contact CivicTrack support for reactivation.'
+        );
+      }
+      if (p.role === 'authority' && p.isActive !== false) {
+        const member = await fetchAuthorityMembership(user.uid);
+        setAuthorityMember(member);
+      } else {
+        setAuthorityMember(null);
+      }
+    })().finally(() => {
+      if (hydratePromiseRef.current?.uid === user.uid) {
+        hydratePromiseRef.current = null;
+      }
     });
-    setProfile(p);
-    setPrivateInfo(priv);
-    if (p.isActive === false) {
-      setError('This account has been deactivated by an administrator. Contact CivicTrack support for reactivation.');
-    }
-    if (p.role === 'authority' && p.isActive !== false) {
-      const member = await fetchAuthorityMembership(user.uid);
-      setAuthorityMember(member);
-    } else {
-      setAuthorityMember(null);
-    }
+
+    hydratePromiseRef.current = { uid: user.uid, promise: run };
+    return run;
   }, []);
 
   useEffect(() => {

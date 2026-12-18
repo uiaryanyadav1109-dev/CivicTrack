@@ -291,17 +291,20 @@ export default function NearbyIssuesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
       <Navbar />
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+              Ward &amp; PIN Discovery
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-slate-100">
               {language === 'hi'
                 ? 'आसपास के नागरिक मुद्दे और सामुदायिक समर्थन'
                 : 'Nearby Civic Issues & Community Support'}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">
+            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
               {language === 'hi'
                 ? 'अपने शहर, वार्ड या पिन कोड की शिकायतें देखें, समर्थन करें, या डुप्लिकेट रिपोर्ट से बचने के लिए अपडेट फॉलो करें।'
                 : 'Discover public reports near your ward, PIN code, or city. Endorse existing issues to avoid duplicates or follow updates.'}
@@ -310,13 +313,13 @@ export default function NearbyIssuesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/map"
-              className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
             >
               Open Live India Map
             </Link>
             <Link
               to="/report"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
             >
               <span>Report New Issue</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -330,9 +333,9 @@ export default function NearbyIssuesPage() {
         </div>
 
         {/* Discovery & Filter Toolbar */}
-        <section className="mt-5 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5">
+        <section className="mt-5 rounded-xl border border-[#E2E8F0] bg-white p-4 sm:p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
               <Filter className="h-3.5 w-3.5" />
               <span>Filter by GPS Radius, State / UT, Ward, or 6-Digit PIN</span>
             </div>
@@ -340,7 +343,7 @@ export default function NearbyIssuesPage() {
               <button
                 type="button"
                 onClick={handleUseGps}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] transition-colors hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#16211E] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
               >
                 <Compass className="h-3.5 w-3.5" />
                 <span>{userCoords ? 'Refresh My GPS' : 'Locate Me via GPS'}</span>
@@ -350,7 +353,7 @@ export default function NearbyIssuesPage() {
                   aria-label="GPS search radius"
                   value={radiusKm}
                   onChange={(e) => setRadiusKm(Number(e.target.value))}
-                  className="h-8 rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs font-medium text-[#111827]"
+                  className="h-[34px] rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
                 >
                   <option value={2}>Within 2 km</option>
                   <option value={5}>Within 5 km</option>
@@ -362,17 +365,19 @@ export default function NearbyIssuesPage() {
             </div>
           </div>
 
-          {geoNotice && <p className="mt-2 text-xs text-[#0369A1]">{geoNotice}</p>}
+          {geoNotice && (
+            <p className="mt-2 text-xs text-[#0369A1] dark:text-sky-400">{geoNotice}</p>
+          )}
 
           <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B] dark:text-slate-400" />
               <input
                 type="text"
                 value={cityOrPinFilter}
                 onChange={(e) => setCityOrPinFilter(e.target.value)}
                 placeholder="City, Ward, or 6-digit PIN..."
-                className="h-10 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-8 pr-3 text-xs text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
+                className="h-10 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-8 pr-3 text-xs text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
               />
             </div>
 
@@ -380,7 +385,7 @@ export default function NearbyIssuesPage() {
               aria-label="Filter by State or UT"
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#111827]"
+              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
             >
               <option value="all">All States &amp; UTs</option>
               {INDIA_STATES_AND_UTS.map((s) => (
@@ -394,7 +399,7 @@ export default function NearbyIssuesPage() {
               aria-label="Filter by Category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#111827]"
+              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
             >
               <option value="all">All Categories</option>
               {categories.map((cat) => (
@@ -408,7 +413,7 @@ export default function NearbyIssuesPage() {
               aria-label="Filter by Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#111827]"
+              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
             >
               <option value="all">All Statuses</option>
               {ISSUE_STATUS_PIPELINE.map((st) => (
@@ -422,7 +427,7 @@ export default function NearbyIssuesPage() {
               aria-label="Sort nearby issues"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#111827]"
+              className="h-10 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
             >
               <option value="newest">Newest First</option>
               <option value="support">Most Supported</option>
@@ -436,11 +441,11 @@ export default function NearbyIssuesPage() {
         {/* Results */}
         <section className="mt-6">
           {loading ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-56 animate-pulse rounded-xl border border-slate-200 bg-white"
+                  className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]"
                 />
               ))}
             </div>
@@ -461,7 +466,7 @@ export default function NearbyIssuesPage() {
                     setRadiusKm(25);
                     setGeoNotice('');
                   }}
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-700"
                 >
                   Reset Filters
                 </button>
@@ -476,56 +481,58 @@ export default function NearbyIssuesPage() {
                 return (
                   <article
                     key={issue.id}
-                    className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-slate-300"
+                    className="group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-slate-300 dark:border-[#1F2E2A] dark:bg-[#111917] dark:hover:border-emerald-800/70"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#64748B]">
+                        <span className="font-mono text-xs font-semibold text-[#64748B] dark:text-slate-400">
                           {issue.complaintNumber}
                         </span>
                         <StatusBadge status={issue.status} />
                       </div>
 
                       {issue.imageUrls?.[0] && (
-                        <img
-                          src={issue.imageUrls[0]}
-                          alt={issue.title}
-                          className="mt-3 h-36 w-full rounded-lg border border-slate-100 object-cover"
-                        />
+                        <div className="mt-3 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 dark:border-[#1F2E2A] dark:bg-[#0B1110]">
+                          <img
+                            src={issue.imageUrls[0]}
+                            alt={issue.title}
+                            className="h-36 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          />
+                        </div>
                       )}
 
                       <Link
                         to={`/issues/${issue.id}`}
-                        className="mt-3 block font-display text-base font-semibold text-[#111827] hover:text-[#14532D]"
+                        className="mt-3 block font-display text-base font-semibold leading-snug text-[#0F172A] transition-colors group-hover:text-[#14532D] dark:text-slate-100 dark:group-hover:text-emerald-400"
                       >
                         {issue.title}
                       </Link>
 
-                      <p className="mt-1 text-xs font-medium text-[#14532D]">
+                      <p className="mt-1 text-xs font-medium text-[#14532D] dark:text-emerald-400">
                         {translateCategoryName(issue.categoryId, issue.categoryName)}
                         {issue.subcategory ? ` · ${issue.subcategory}` : ''}
                       </p>
 
-                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#64748B]">
+                      <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
                         {issue.description}
                       </p>
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-[#64748B]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:text-slate-400">
                         <span className="inline-flex items-center gap-1 truncate">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+                          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
                           <span className="truncate">
                             {issue.cityTown || issue.areaWard}
                             {issue.pinCode ? ` · PIN ${issue.pinCode}` : ''}
                           </span>
                         </span>
                         {distKm !== null && (
-                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-[#111827]">
+                          <span className="font-mono text-[11px] font-semibold tabular-nums text-[#0F172A] dark:text-slate-200">
                             {distKm < 1 ? `${Math.round(distKm * 1000)} m` : `${distKm} km`}
                           </span>
                         )}
                       </div>
 
-                      <div className="mt-2 flex items-center justify-between text-[11px] text-[#64748B]">
+                      <div className="mt-2 flex items-center justify-between text-[11px] text-[#64748B] dark:text-slate-400">
                         <PriorityIndicator priority={issue.priority} />
                         <span className="font-mono tabular-nums">
                           {formatIstDate(issue.createdAt)}
@@ -533,16 +540,16 @@ export default function NearbyIssuesPage() {
                       </div>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#1F2E2A]">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           disabled={busySupportId === issue.id}
                           onClick={() => handleSupport(issue)}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                             isSupported
-                              ? 'border-[#14532D] bg-[#14532D] text-white'
-                              : 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50'
+                              ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-600 dark:bg-emerald-700'
+                              : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1E2D29]'
                           }`}
                         >
                           <ThumbsUp className="h-3.5 w-3.5" />
@@ -553,10 +560,10 @@ export default function NearbyIssuesPage() {
                           type="button"
                           disabled={busyFollowId === issue.id}
                           onClick={() => handleFollow(issue)}
-                          className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                          className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                             isFollowing
-                              ? 'border-sky-600 bg-sky-50 text-sky-900'
-                              : 'border-slate-200 bg-white text-[#64748B] hover:bg-slate-50 hover:text-[#111827]'
+                              ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/50 dark:text-sky-300'
+                              : 'border-slate-200 bg-white text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-300 dark:hover:bg-[#1E2D29] dark:hover:text-slate-100'
                           }`}
                         >
                           {isFollowing ? (
@@ -570,7 +577,7 @@ export default function NearbyIssuesPage() {
 
                       <Link
                         to={`/issues/${issue.id}`}
-                        className="text-xs font-semibold text-[#14532D] hover:underline"
+                        className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
                       >
                         Track Progress →
                       </Link>

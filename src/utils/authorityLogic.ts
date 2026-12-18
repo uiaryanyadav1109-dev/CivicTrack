@@ -21,6 +21,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   repeatedReopenThreshold: 2,
   autoEscalateCriticalAfterHours: 12,
   workingHoursPolicy: '24x7_calendar',
+  closurePolicy: 'citizen_or_head',
+  citizenConfirmationWindowHours: 72,
   categorySlaOverrides: [],
   notifyOnAssignment: true,
   notifyOnEscalation: true,
@@ -30,28 +32,42 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   updatedAt: '2026-01-10T08:00:00.000Z',
 };
 
+const FIELD_OFFICER_PERMISSIONS = [
+  'view_assigned_issues',
+  'acknowledge_assignment',
+  'check_in_site',
+  'update_issue_status',
+  'record_inspection',
+  'add_internal_note',
+  'report_unable_to_resolve',
+  'submit_resolution',
+];
+
+const AUTHORITY_OFFICER_PERMISSIONS = [
+  'view_department_issues',
+  'triage_complaint',
+  'accept_reject_complaint',
+  'assign_officer',
+  'update_issue_status',
+  'schedule_inspection',
+  'record_inspection',
+  'add_internal_note',
+  'submit_resolution',
+  'trigger_escalation',
+];
+
 export const AUTHORITY_PERMISSIONS_BY_LEVEL: Record<AuthorityLevel, string[]> = {
-  officer: [
-    'view_department_issues',
-    'update_issue_status',
-    'schedule_inspection',
-    'record_inspection',
-    'add_internal_note',
-    'submit_resolution',
-    'trigger_escalation',
-  ],
+  officer: FIELD_OFFICER_PERMISSIONS,
+  field_officer: FIELD_OFFICER_PERMISSIONS,
+  authority_officer: AUTHORITY_OFFICER_PERMISSIONS,
   department_head: [
-    'view_department_issues',
-    'assign_officer',
+    ...AUTHORITY_OFFICER_PERMISSIONS,
     'reassign_officer',
     'override_priority',
-    'update_issue_status',
-    'schedule_inspection',
-    'record_inspection',
-    'add_internal_note',
-    'submit_resolution',
-    'trigger_escalation',
     'acknowledge_escalation',
+    'confirm_head_closure',
+    'invite_department_officer',
+    'export_department_reports',
   ],
 };
 
@@ -93,7 +109,13 @@ export function getEffectiveSlaRemainingHours(
       ? rawHours * (5 / 7)
       : rawHours;
   const remainingHours = Math.round(slaHours - effectiveElapsed);
-  const isTerminal = issue.status === 'Resolved' || issue.status === 'Verified';
+  const isTerminal =
+    issue.status === 'Resolved' ||
+    issue.status === 'Awaiting Citizen Confirmation' ||
+    issue.status === 'Verified' ||
+    issue.status === 'Closed' ||
+    issue.status === 'Rejected' ||
+    issue.status === 'Duplicate';
   return {
     slaHours,
     elapsedHours: Math.round(effectiveElapsed),
@@ -131,7 +153,15 @@ export function evaluateEscalationTriggers(
   const candidates: EscalationCandidate[] = [];
 
   for (const issue of issues) {
-    if (issue.status === 'Resolved' || issue.status === 'Verified') continue;
+    if (
+      issue.status === 'Resolved' ||
+      issue.status === 'Awaiting Citizen Confirmation' ||
+      issue.status === 'Verified' ||
+      issue.status === 'Closed' ||
+      issue.status === 'Rejected' ||
+      issue.status === 'Duplicate'
+    )
+      continue;
 
     const createdMs = Date.parse(issue.createdAt);
     const updatedMs = Date.parse(issue.updatedAt || issue.createdAt);
@@ -251,17 +281,37 @@ export function computeAuthorityMetrics(params: {
     : params.issues.filter((i) => Boolean(i.assignedDepartmentId));
 
   const unassignedInQueue = params.issues.filter(
-    (i) => !i.assignedDepartmentId && i.status !== 'Resolved' && i.status !== 'Verified'
+    (i) =>
+      !i.assignedDepartmentId &&
+      i.status !== 'Resolved' &&
+      i.status !== 'Awaiting Citizen Confirmation' &&
+      i.status !== 'Verified' &&
+      i.status !== 'Closed' &&
+      i.status !== 'Rejected' &&
+      i.status !== 'Duplicate'
   ).length;
 
   const totalAssigned = deptIssues.length;
-  const newlyAssigned = deptIssues.filter((i) => i.status === 'Assigned').length;
+  const newlyAssigned = deptIssues.filter((i) => i.status === 'Assigned' || i.status === 'Accepted').length;
   const inProgress = deptIssues.filter((i) => i.status === 'In Progress').length;
   const criticalCount = deptIssues.filter(
-    (i) => i.priority === 'Critical' && i.status !== 'Resolved' && i.status !== 'Verified'
+    (i) =>
+      i.priority === 'Critical' &&
+      i.status !== 'Resolved' &&
+      i.status !== 'Awaiting Citizen Confirmation' &&
+      i.status !== 'Verified' &&
+      i.status !== 'Closed' &&
+      i.status !== 'Rejected' &&
+      i.status !== 'Duplicate'
   ).length;
   const overdueCount = deptIssues.filter((i) => isIssueOverdueWithSettings(i, settings, nowMs)).length;
-  const resolvedList = deptIssues.filter((i) => i.status === 'Resolved' || i.status === 'Verified');
+  const resolvedList = deptIssues.filter(
+    (i) =>
+      i.status === 'Resolved' ||
+      i.status === 'Awaiting Citizen Confirmation' ||
+      i.status === 'Verified' ||
+      i.status === 'Closed'
+  );
   const resolvedCount = resolvedList.length;
 
   const scopedInspections = (params.inspections ?? []).filter(
@@ -373,11 +423,18 @@ export function canDepartmentHandleCategory(
 }
 
 export function canAssignOfficerToDepartment(
-  officer: Pick<AuthorityMember, 'uid' | 'departmentId' | 'isActive'>,
-  targetDepartmentId: string
+  officer: Pick<AuthorityMember, 'uid' | 'departmentId' | 'organizationId' | 'isActive'>,
+  targetDepartmentId: string,
+  targetOrganizationId?: string
 ): { allowed: boolean; reason?: string } {
   if (!officer.isActive) {
     return { allowed: false, reason: 'Selected officer account is inactive.' };
+  }
+  if (targetOrganizationId && officer.organizationId && officer.organizationId !== targetOrganizationId) {
+    return {
+      allowed: false,
+      reason: 'Officer belongs to a different organization and cannot be assigned across organization tenants.',
+    };
   }
   if (officer.departmentId !== targetDepartmentId) {
     return {
@@ -407,10 +464,19 @@ export function isAuthorityWithinDepartment(params: {
   role: UserRole;
   actorDepartmentId?: string;
   targetDepartmentId?: string;
+  actorOrganizationId?: string;
+  targetOrganizationId?: string;
 }): boolean {
   if (params.role === 'admin') return true;
   if (params.role !== 'authority') return false;
   if (!params.actorDepartmentId) return false;
+  if (
+    params.actorOrganizationId &&
+    params.targetOrganizationId &&
+    params.actorOrganizationId !== params.targetOrganizationId
+  ) {
+    return false;
+  }
   // Unassigned intake complaints may be claimed/triaged into the officer's own department
   if (!params.targetDepartmentId) return true;
   return params.actorDepartmentId === params.targetDepartmentId;

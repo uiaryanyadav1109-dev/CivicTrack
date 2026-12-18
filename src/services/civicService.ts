@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -16,7 +17,7 @@ import {
   writeBatch,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
   AbuseReportRecord,
   AiAnalysisRecord,
@@ -146,6 +147,8 @@ function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
         ? data.escalationLevel
         : undefined,
     officialRemarks: data.officialRemarks ? String(data.officialRemarks) : undefined,
+    whenStarted: data.whenStarted ? String(data.whenStarted) : undefined,
+    isOngoing: typeof data.isOngoing === 'boolean' ? data.isOngoing : undefined,
     supportCount: Number(data.supportCount ?? 0),
     followerCount: typeof data.followerCount === 'number' ? data.followerCount : 0,
     imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls.map(String) : [],
@@ -182,7 +185,12 @@ function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
   };
 }
 
-export async function ensureUserDocuments(params: {
+const inflightEnsureUserPromises = new Map<
+  string,
+  Promise<{ profile: UserProfile; privateInfo: UserPrivateInfo }>
+>();
+
+async function ensureUserDocumentsInternal(params: {
   uid: string;
   email: string;
   displayName: string;
@@ -193,20 +201,31 @@ export async function ensureUserDocuments(params: {
   const privateRef = doc(db, 'users', params.uid, 'private', 'info');
 
   let existingSnap;
+  let existingPrivateSnap;
   try {
-    existingSnap = await getDoc(userRef);
+    [existingSnap, existingPrivateSnap] = await Promise.all([getDoc(userRef), getDoc(privateRef)]);
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, `users/${params.uid}`);
   }
 
+  const normalizedEmail = params.email.trim().slice(0, 254);
+  const resolvedFullName =
+    (
+      params.displayName.trim() ||
+      normalizedEmail.split('@')[0]?.trim() ||
+      'CivicTrack User'
+    ).slice(0, 120) || 'CivicTrack User';
   const isBootstrapAdmin =
-    params.emailVerified && params.email.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+    params.emailVerified &&
+    normalizedEmail.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL.toLowerCase();
+
+  let needsRefresh = false;
 
   if (!existingSnap.exists()) {
     const initialRole: UserRole = isBootstrapAdmin ? 'admin' : 'citizen';
     const profilePayload: Record<string, unknown> = {
       uid: params.uid,
-      fullName: (params.displayName || params.email.split('@')[0] || 'CivicTrack User').slice(0, 120),
+      fullName: resolvedFullName,
       role: initialRole,
       isActive: true,
       createdAt: serverTimestamp(),
@@ -216,16 +235,16 @@ export async function ensureUserDocuments(params: {
       profilePayload.profileImage = params.photoURL.trim().slice(0, 512);
     }
 
-    const privatePayload: Record<string, unknown> = {
-      uid: params.uid,
-      email: params.email.slice(0, 254),
-      updatedAt: serverTimestamp(),
-    };
-
     try {
       const batch = writeBatch(db);
       batch.set(userRef, profilePayload);
-      batch.set(privateRef, privatePayload);
+      if (normalizedEmail.length >= 3 && !existingPrivateSnap.exists()) {
+        batch.set(privateRef, {
+          uid: params.uid,
+          email: normalizedEmail,
+          updatedAt: serverTimestamp(),
+        });
+      }
       if (isBootstrapAdmin) {
         batch.set(doc(db, 'admins', params.uid), {
           uid: params.uid,
@@ -234,17 +253,56 @@ export async function ensureUserDocuments(params: {
         });
       }
       await batch.commit();
+      needsRefresh = true;
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, `users/${params.uid}`);
     }
+  } else {
+    const existingData = (existingSnap.data() ?? {}) as Record<string, unknown>;
+    const repairBatch = writeBatch(db);
+    let hasRepair = false;
+
+    if (!existingPrivateSnap.exists() && normalizedEmail.length >= 3) {
+      repairBatch.set(privateRef, {
+        uid: params.uid,
+        email: normalizedEmail,
+        updatedAt: serverTimestamp(),
+      });
+      hasRepair = true;
+    }
+
+    if (isBootstrapAdmin && existingData.role !== 'admin') {
+      repairBatch.update(userRef, {
+        role: 'admin',
+        departmentId: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+      repairBatch.set(doc(db, 'admins', params.uid), {
+        uid: params.uid,
+        grantedBy: 'bootstrap',
+        createdAt: serverTimestamp(),
+      });
+      hasRepair = true;
+    }
+
+    if (hasRepair) {
+      try {
+        await repairBatch.commit();
+        needsRefresh = true;
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, `users/${params.uid}`);
+      }
+    }
   }
 
-  let profileSnap;
-  let privateSnap;
-  try {
-    [profileSnap, privateSnap] = await Promise.all([getDoc(userRef), getDoc(privateRef)]);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.GET, `users/${params.uid}`);
+  let profileSnap = existingSnap;
+  let privateSnap = existingPrivateSnap;
+  if (needsRefresh) {
+    try {
+      [profileSnap, privateSnap] = await Promise.all([getDoc(userRef), getDoc(privateRef)]);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.GET, `users/${params.uid}`);
+    }
   }
 
   const pData = (profileSnap.data() ?? {}) as Record<string, unknown>;
@@ -252,7 +310,7 @@ export async function ensureUserDocuments(params: {
 
   const profile: UserProfile = {
     uid: params.uid,
-    fullName: String(pData.fullName ?? params.displayName ?? 'Citizen'),
+    fullName: String(pData.fullName ?? resolvedFullName),
     role: (pData.role as UserRole) ?? (isBootstrapAdmin ? 'admin' : 'citizen'),
     departmentId: pData.departmentId ? String(pData.departmentId) : undefined,
     profileImage: pData.profileImage ? String(pData.profileImage) : undefined,
@@ -263,7 +321,7 @@ export async function ensureUserDocuments(params: {
 
   const privateInfo: UserPrivateInfo = {
     uid: params.uid,
-    email: String(privData.email ?? params.email),
+    email: String(privData.email ?? normalizedEmail),
     phone: privData.phone ? String(privData.phone) : undefined,
     address: privData.address ? String(privData.address) : undefined,
     pinCode: privData.pinCode ? String(privData.pinCode) : undefined,
@@ -274,6 +332,24 @@ export async function ensureUserDocuments(params: {
   };
 
   return { profile, privateInfo };
+}
+
+export async function ensureUserDocuments(params: {
+  uid: string;
+  email: string;
+  displayName: string;
+  emailVerified: boolean;
+  photoURL?: string;
+}): Promise<{ profile: UserProfile; privateInfo: UserPrivateInfo }> {
+  const existingPromise = inflightEnsureUserPromises.get(params.uid);
+  if (existingPromise) {
+    return existingPromise;
+  }
+  const promise = ensureUserDocumentsInternal(params).finally(() => {
+    inflightEnsureUserPromises.delete(params.uid);
+  });
+  inflightEnsureUserPromises.set(params.uid, promise);
+  return promise;
 }
 
 export async function updateUserProfileAndPrivateInfo(params: {
@@ -296,50 +372,66 @@ export async function updateUserProfileAndPrivateInfo(params: {
     const existingUser = (uSnap.data() ?? {}) as Record<string, unknown>;
     const existingPrivate = (pSnap.data() ?? {}) as Record<string, unknown>;
 
-    const userUpdate: Record<string, unknown> = {
-      uid: params.uid,
-      fullName: params.fullName.trim().slice(0, 120),
-      role: existingUser.role ?? 'citizen',
-      isActive: params.isActive !== undefined ? params.isActive : Boolean(existingUser.isActive ?? true),
-      createdAt: existingUser.createdAt ?? serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-    if (existingUser.departmentId) {
-      userUpdate.departmentId = existingUser.departmentId;
-    }
-    if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
-      userUpdate.profileImage = params.profileImage.trim().slice(0, 512);
-    } else if (existingUser.profileImage && isSafeClientMediaUrl(existingUser.profileImage)) {
-      userUpdate.profileImage = existingUser.profileImage;
-    }
-
-    const privateUpdate: Record<string, unknown> = {
-      uid: params.uid,
-      email: String(existingPrivate.email ?? ''),
-      updatedAt: serverTimestamp(),
-    };
-    if (params.phone !== undefined && params.phone.trim()) {
-      privateUpdate.phone = params.phone.trim().slice(0, 32);
-    }
-    if (params.address !== undefined && params.address.trim()) {
-      privateUpdate.address = params.address.trim().slice(0, 240);
-    }
-    if (params.pinCode !== undefined && params.pinCode.trim()) {
-      privateUpdate.pinCode = params.pinCode.trim().slice(0, 10);
-    }
-    if (params.stateUt !== undefined && params.stateUt.trim()) {
-      privateUpdate.stateUt = params.stateUt.trim().slice(0, 80);
-    }
-    if (params.district !== undefined && params.district.trim()) {
-      privateUpdate.district = params.district.trim().slice(0, 100);
-    }
-    if (params.cityTown !== undefined && params.cityTown.trim()) {
-      privateUpdate.cityTown = params.cityTown.trim().slice(0, 100);
-    }
+    const cleanFullName = params.fullName.trim().slice(0, 120) || 'CivicTrack User';
+    const nextIsActive =
+      params.isActive !== undefined ? params.isActive : Boolean(existingUser.isActive ?? true);
 
     const batch = writeBatch(db);
-    batch.update(userRef, userUpdate);
-    batch.set(privateRef, privateUpdate, { merge: false });
+    if (uSnap.exists()) {
+      const userUpdate: Record<string, unknown> = {
+        fullName: cleanFullName,
+        isActive: nextIsActive,
+        updatedAt: serverTimestamp(),
+      };
+      if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
+        userUpdate.profileImage = params.profileImage.trim().slice(0, 512);
+      }
+      batch.update(userRef, userUpdate);
+    } else {
+      const userCreate: Record<string, unknown> = {
+        uid: params.uid,
+        fullName: cleanFullName,
+        role: 'citizen',
+        isActive: nextIsActive,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
+        userCreate.profileImage = params.profileImage.trim().slice(0, 512);
+      }
+      batch.set(userRef, userCreate);
+    }
+
+    const resolvedEmail = String(existingPrivate.email ?? auth.currentUser?.email ?? '')
+      .trim()
+      .slice(0, 254);
+    if (resolvedEmail.length >= 3) {
+      const privateUpdate: Record<string, unknown> = {
+        uid: params.uid,
+        email: resolvedEmail,
+        updatedAt: serverTimestamp(),
+      };
+      if (params.phone !== undefined && params.phone.trim()) {
+        privateUpdate.phone = params.phone.trim().slice(0, 32);
+      }
+      if (params.address !== undefined && params.address.trim()) {
+        privateUpdate.address = params.address.trim().slice(0, 240);
+      }
+      if (params.pinCode !== undefined && params.pinCode.trim()) {
+        privateUpdate.pinCode = params.pinCode.trim().slice(0, 10);
+      }
+      if (params.stateUt !== undefined && params.stateUt.trim()) {
+        privateUpdate.stateUt = params.stateUt.trim().slice(0, 80);
+      }
+      if (params.district !== undefined && params.district.trim()) {
+        privateUpdate.district = params.district.trim().slice(0, 100);
+      }
+      if (params.cityTown !== undefined && params.cityTown.trim()) {
+        privateUpdate.cityTown = params.cityTown.trim().slice(0, 100);
+      }
+      batch.set(privateRef, privateUpdate, { merge: false });
+    }
+
     await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `users/${params.uid}`);
@@ -544,6 +636,8 @@ export async function createCivicIssue(params: {
   landmark?: string;
   houseNumber?: string;
   priority: IssuePriority;
+  whenStarted?: string;
+  isOngoing?: boolean;
   imageUrls: string[];
   photoEvidence?: CivicIssue['photoEvidence'];
   locationSource?: CivicIssue['locationSource'];
@@ -612,6 +706,8 @@ export async function createCivicIssue(params: {
   if (params.pinCode?.trim()) issuePayload.pinCode = params.pinCode.trim().slice(0, 10);
   if (params.landmark?.trim()) issuePayload.landmark = params.landmark.trim().slice(0, 160);
   if (params.houseNumber?.trim()) issuePayload.houseNumber = params.houseNumber.trim().slice(0, 80);
+  if (params.whenStarted?.trim()) issuePayload.whenStarted = params.whenStarted.trim().slice(0, 40);
+  if (typeof params.isOngoing === 'boolean') issuePayload.isOngoing = params.isOngoing;
 
   if (params.aiExplainabilitySummary) {
     issuePayload.aiExplainabilitySummary = params.aiExplainabilitySummary.slice(0, 1500);
@@ -1392,10 +1488,26 @@ export async function adminUpdateUserRole(params: {
   const auditRef = doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`);
 
   const level: AuthorityLevel = params.authorityLevel ?? 'officer';
-  const title = (params.title?.trim() || (level === 'department_head' ? 'Department Head' : 'Field Officer')).slice(
-    0,
-    120
-  );
+  const title = (
+    params.title?.trim() || (level === 'department_head' ? 'Department Head' : 'Field Officer')
+  ).slice(0, 120);
+
+  if (params.newRole === 'authority') {
+    if (!params.departmentId) {
+      throw new Error('Select a municipal department before assigning authority role.');
+    }
+    const deptRef = doc(db, 'departments', params.departmentId);
+    const deptSnap = await getDoc(deptRef);
+    if (!deptSnap.exists()) {
+      const defaultDept = DEFAULT_DEPARTMENTS.find((d) => d.id === params.departmentId);
+      if (defaultDept) {
+        await setDoc(deptRef, {
+          ...defaultDept,
+          createdAt: serverTimestamp(),
+        });
+      }
+    }
+  }
 
   try {
     const batch = writeBatch(db);
@@ -1405,6 +1517,8 @@ export async function adminUpdateUserRole(params: {
     };
     if (params.newRole === 'authority' && params.departmentId) {
       updatePayload.departmentId = params.departmentId;
+    } else {
+      updatePayload.departmentId = deleteField();
     }
     batch.update(userRef, updatePayload);
 
@@ -1423,7 +1537,7 @@ export async function adminUpdateUserRole(params: {
         uid: params.targetUser.uid,
         departmentId: params.departmentId,
         title,
-        officerName: params.targetUser.fullName.slice(0, 120),
+        officerName: (params.targetUser.fullName.trim() || 'Municipal Officer').slice(0, 120),
         authorityLevel: level,
         permissions: AUTHORITY_PERMISSIONS_BY_LEVEL[level],
         isActive: params.targetUser.isActive,
@@ -1435,7 +1549,7 @@ export async function adminUpdateUserRole(params: {
 
     batch.set(auditRef, {
       userId: params.actorUid,
-      actorName: params.actorName.slice(0, 120),
+      actorName: (params.actorName.trim() || 'Administrator').slice(0, 120),
       action: 'UPDATE_USER_ROLE',
       entityType: 'user',
       entityId: params.targetUser.uid,
@@ -3329,8 +3443,9 @@ export async function recordFieldCheckIn(params: {
       fieldCheckInAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    batch.set(doc(db, 'internal_notes', `note-${crypto.randomUUID().slice(0, 10)}`), {
-      id: `note-${crypto.randomUUID().slice(0, 10)}`,
+    const noteId = `note-${crypto.randomUUID().slice(0, 10)}`;
+    batch.set(doc(db, 'internal_notes', noteId), {
+      id: noteId,
       issueId: params.issue.id,
       departmentId: params.departmentId,
       authorUid: params.officerUid,
@@ -3394,5 +3509,128 @@ export async function fetchFieldCheckIns(params: {
   }
 }
 
+export async function citizenUpdateSubmittedIssue(params: {
+  issue: CivicIssue;
+  citizenUid: string;
+  citizenName: string;
+  title: string;
+  description: string;
+}): Promise<void> {
+  if (params.issue.status !== 'Submitted') {
+    throw new Error('Only complaints still in "Submitted" status can be edited directly.');
+  }
+  const cleanTitle = params.title.trim().slice(0, 160);
+  const cleanDesc = params.description.trim().slice(0, 4000);
+  if (cleanTitle.length < 5 || cleanDesc.length < 15) {
+    throw new Error('Title (min 5 chars) and description (min 15 chars) are required.');
+  }
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'issues', params.issue.id), {
+      title: cleanTitle,
+      description: cleanDesc,
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(
+      doc(db, 'issues', params.issue.id, 'history', `hist-${crypto.randomUUID().slice(0, 8)}`),
+      {
+        issueId: params.issue.id,
+        previousStatus: params.issue.status,
+        newStatus: 'Submitted',
+        changedBy: params.citizenUid,
+        changedByName: params.citizenName.slice(0, 120),
+        changedByRole: 'citizen',
+        remarks: 'Reporting citizen updated complaint details prior to municipal review.',
+        createdAt: serverTimestamp(),
+      }
+    );
+    await batch.commit();
+    void invalidateAnalyticsCacheClient();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `issues/${params.issue.id}`);
+  }
+}
 
+export async function citizenDeleteSubmittedIssue(params: {
+  issue: CivicIssue;
+  citizenUid: string;
+}): Promise<void> {
+  if (params.issue.citizenId !== params.citizenUid) {
+    throw new Error('Only the reporting citizen can withdraw this complaint.');
+  }
+  if (params.issue.status !== 'Submitted') {
+    throw new Error('Only complaints still in "Submitted" status can be withdrawn.');
+  }
+  try {
+    await deleteDoc(doc(db, 'issues', params.issue.id));
+    void invalidateAnalyticsCacheClient();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `issues/${params.issue.id}`);
+  }
+}
 
+export async function fetchNotificationPreferences(
+  uid: string
+): Promise<import('../types/civic').NotificationPreferences> {
+  const defaults: import('../types/civic').NotificationPreferences = {
+    uid,
+    issueStatusUpdates: true,
+    assignmentUpdates: true,
+    commentsAndReplies: true,
+    resolutionUpdates: true,
+    departmentAnnouncements: true,
+    systemNotifications: true,
+    emailNotifications: false,
+  };
+  try {
+    const snap = await getDoc(doc(db, 'notification_preferences', uid));
+    if (!snap.exists()) return defaults;
+    const data = snap.data();
+    return {
+      uid,
+      issueStatusUpdates: data.issueStatusUpdates !== false,
+      assignmentUpdates: data.assignmentUpdates !== false,
+      commentsAndReplies: data.commentsAndReplies !== false,
+      resolutionUpdates: data.resolutionUpdates !== false,
+      departmentAnnouncements: data.departmentAnnouncements !== false,
+      systemNotifications: data.systemNotifications !== false,
+      emailNotifications: Boolean(data.emailNotifications),
+      updatedAt: toIso(data.updatedAt),
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+export async function saveNotificationPreferences(
+  uid: string,
+  prefs: Omit<import('../types/civic').NotificationPreferences, 'uid' | 'updatedAt'>
+): Promise<import('../types/civic').NotificationPreferences> {
+  const payload = {
+    uid,
+    issueStatusUpdates: Boolean(prefs.issueStatusUpdates),
+    assignmentUpdates: Boolean(prefs.assignmentUpdates),
+    commentsAndReplies: Boolean(prefs.commentsAndReplies),
+    resolutionUpdates: Boolean(prefs.resolutionUpdates),
+    departmentAnnouncements: Boolean(prefs.departmentAnnouncements),
+    systemNotifications: Boolean(prefs.systemNotifications),
+    emailNotifications: Boolean(prefs.emailNotifications),
+    updatedAt: serverTimestamp(),
+  };
+  try {
+    await setDoc(doc(db, 'notification_preferences', uid), payload);
+    return {
+      uid,
+      issueStatusUpdates: payload.issueStatusUpdates,
+      assignmentUpdates: payload.assignmentUpdates,
+      commentsAndReplies: payload.commentsAndReplies,
+      resolutionUpdates: payload.resolutionUpdates,
+      departmentAnnouncements: payload.departmentAnnouncements,
+      systemNotifications: payload.systemNotifications,
+      emailNotifications: payload.emailNotifications,
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `notification_preferences/${uid}`);
+  }
+}

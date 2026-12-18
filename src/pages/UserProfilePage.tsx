@@ -1,16 +1,53 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, MailCheck, ShieldCheck } from 'lucide-react';
+import {
+  Bell,
+  CheckCircle2,
+  Eye,
+  Globe,
+  Lock,
+  MailCheck,
+  Monitor,
+  Moon,
+  Palette,
+  Save,
+  ShieldCheck,
+  Sun,
+  User,
+} from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { IndiaLocationSelector, type IndiaLocationValue } from '../components/IndiaLocationSelector';
 import { ConfirmDialog, FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import {
+  type TextScale,
+  type ThemePreference,
+  useThemePreferences,
+} from '../context/ThemePreferencesContext';
 import { useToast } from '../context/ToastContext';
+import { saveNotificationPreferencesApi } from '../services/apiClient';
+import {
+  fetchNotificationPreferences,
+  saveNotificationPreferences,
+} from '../services/civicService';
+import type { NotificationPreferences } from '../types/civic';
 import {
   isValidIndianMobile,
   isValidIndianPinCode,
   normalizeIndianMobile,
 } from '../utils/indiaGeo';
+
+type ProfileTab = 'profile' | 'appearance' | 'notifications' | 'language' | 'security';
+
+const DEFAULT_NOTIF_PREFS: Omit<NotificationPreferences, 'uid' | 'updatedAt'> = {
+  issueStatusUpdates: true,
+  assignmentUpdates: true,
+  commentsAndReplies: true,
+  resolutionUpdates: true,
+  departmentAnnouncements: true,
+  systemNotifications: true,
+  emailNotifications: false,
+};
 
 export default function UserProfilePage() {
   const {
@@ -22,9 +59,21 @@ export default function UserProfilePage() {
     refreshSession,
     signOutUser,
   } = useAuth();
-  const { t } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
+  const {
+    themePreference,
+    resolvedTheme,
+    setThemePreference,
+    textScale,
+    setTextScale,
+    highContrast,
+    setHighContrast,
+    reducedMotion,
+    setReducedMotion,
+  } = useThemePreferences();
   const { pushToast } = useToast();
 
+  const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -42,6 +91,11 @@ export default function UserProfilePage() {
   const [saving, setSaving] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
 
+  const [notifPrefs, setNotifPrefs] =
+    useState<Omit<NotificationPreferences, 'uid' | 'updatedAt'>>(DEFAULT_NOTIF_PREFS);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [notifSaving, setNotifSaving] = useState(false);
+
   useEffect(() => {
     if (profile) setFullName(profile.fullName);
     if (privateInfo) {
@@ -56,6 +110,31 @@ export default function UserProfilePage() {
       }));
     }
   }, [profile, privateInfo]);
+
+  useEffect(() => {
+    if (!firebaseUser) return;
+    let active = true;
+    setNotifLoading(true);
+    fetchNotificationPreferences(firebaseUser.uid)
+      .then((prefs) => {
+        if (!active) return;
+        setNotifPrefs({
+          issueStatusUpdates: prefs.issueStatusUpdates,
+          assignmentUpdates: prefs.assignmentUpdates,
+          commentsAndReplies: prefs.commentsAndReplies,
+          resolutionUpdates: prefs.resolutionUpdates,
+          departmentAnnouncements: prefs.departmentAnnouncements,
+          systemNotifications: prefs.systemNotifications,
+          emailNotifications: prefs.emailNotifications,
+        });
+      })
+      .finally(() => {
+        if (active) setNotifLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [firebaseUser?.uid]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -104,6 +183,25 @@ export default function UserProfilePage() {
     }
   };
 
+  const handleSaveNotificationPrefs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!firebaseUser) return;
+    setNotifSaving(true);
+    try {
+      await saveNotificationPreferences(firebaseUser.uid, notifPrefs);
+      await saveNotificationPreferencesApi(notifPrefs).catch(() => null);
+      pushToast({ title: 'Notification preferences saved', variant: 'success' });
+    } catch (err) {
+      pushToast({
+        title: 'Could not save notification preferences',
+        message: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'error',
+      });
+    } finally {
+      setNotifSaving(false);
+    }
+  };
+
   const handleDeactivate = async () => {
     setSaving(true);
     try {
@@ -131,139 +229,519 @@ export default function UserProfilePage() {
     }
   };
 
+  const tabs: Array<{ id: ProfileTab; label: string; icon: typeof User }> = [
+    { id: 'profile', label: 'Profile', icon: User },
+    { id: 'appearance', label: 'Appearance & Accessibility', icon: Palette },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
+    { id: 'language', label: 'Language & Region', icon: Globe },
+    { id: 'security', label: 'Account & Security', icon: Lock },
+  ];
+
   return (
     <DashboardLayout
-      title="User Profile & Privacy (India)"
-      breadcrumb="CivicTrack India / Account / Profile"
+      title="Profile, Preferences & Privacy (India)"
+      breadcrumb="CivicTrack India / Account / Settings"
     >
-      <div className="max-w-3xl space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#64748B]">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" />
+      <div className="max-w-4xl space-y-6">
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
           <div>
-            <p className="font-semibold text-[#14532D]">{t.dpdpNoticeTitle}</p>
+            <p className="font-semibold text-[#14532D] dark:text-emerald-400">{t.dpdpNoticeTitle}</p>
             <p className="mt-0.5 leading-relaxed">{t.dpdpNoticeBody}</p>
           </div>
         </div>
 
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[#111827]">
-                {profile?.fullName}
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                {privateInfo?.email || firebaseUser?.email} ·{' '}
-                <span className="capitalize font-medium text-[#14532D]">{profile?.role}</span>
-              </p>
-            </div>
-            {firebaseUser?.emailVerified ? (
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D]">
-                <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                Verified Email
-              </span>
-            ) : (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await resendVerification();
-                    pushToast({ title: 'Verification link sent', variant: 'success' });
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900"
-                >
-                  <MailCheck className="h-3.5 w-3.5" />
-                  Resend Verification
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await refreshSession();
-                    pushToast({ title: 'Session refreshed', variant: 'info' });
-                  }}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-[#111827]"
-                >
-                  Refresh
-                </button>
-              </div>
-            )}
-          </div>
+        {/* Workspace Tab Switcher */}
+        <div className="flex flex-wrap gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1.5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          {tabs.map((tabItem) => {
+            const Icon = tabItem.icon;
+            const active = activeTab === tabItem.id;
+            return (
+              <button
+                key={tabItem.id}
+                type="button"
+                onClick={() => setActiveTab(tabItem.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+                    : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-[#F1F5F9]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{tabItem.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          <form onSubmit={handleSave} className="mt-5 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Full Name" htmlFor="prof-name" required>
-                <input
-                  id="prof-name"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
-                />
-              </FormField>
+        {/* Tab 1: Private Profile */}
+        {activeTab === 'profile' && (
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#1F2E2A]">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  {profile?.fullName}
+                </h2>
+                <p className="text-xs text-[#475569] dark:text-slate-400">
+                  {privateInfo?.email || firebaseUser?.email} ·{' '}
+                  <span className="capitalize font-medium text-[#14532D] dark:text-emerald-400">
+                    {profile?.role}
+                  </span>
+                </p>
+              </div>
+              {firebaseUser?.emailVerified ? (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                  <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+                  Verified Email
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Email verification pending (see Account &amp; Security)
+                </span>
+              )}
+            </div>
+
+            <form onSubmit={handleSave} className="mt-5 space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField label="Full Name" htmlFor="prof-name" required>
+                  <input
+                    id="prof-name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                  />
+                </FormField>
+
+                <FormField
+                  label="Indian Mobile Number (Private)"
+                  htmlFor="prof-phone"
+                  hint="Validated +91 10-digit Indian mobile; stored strictly in your private record."
+                >
+                  <input
+                    id="prof-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+91 98765 43210"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                  />
+                </FormField>
+              </div>
+
+              <IndiaLocationSelector
+                value={indiaLoc}
+                onChange={setIndiaLoc}
+                showHouseAndStreet={false}
+              />
 
               <FormField
-                label="Indian Mobile Number (Private)"
-                htmlFor="prof-phone"
-                hint="Validated +91 10-digit Indian mobile; stored strictly in your private record."
+                label="Private Residential Street / House Address (Optional)"
+                htmlFor="prof-addr"
+                hint="Excluded from public civic maps, transparency dashboards, and CSV exports."
               >
                 <input
-                  id="prof-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-[#14532D] focus:outline-none"
+                  id="prof-addr"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="e.g. Flat 204, Sector 18, Indiranagar / Koramangala"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
                 />
               </FormField>
+
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                >
+                  <Save className="h-4 w-4" />
+                  <span>{saving ? 'Saving Changes...' : 'Save Private Profile'}</span>
+                </button>
+              </div>
+            </form>
+          </section>
+        )}
+
+        {/* Tab 2: Appearance & Accessibility */}
+        {activeTab === 'appearance' && (
+          <section className="space-y-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                Theme &amp; Visual Accessibility
+              </h2>
+              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                Preferences take effect immediately across all dashboards, maps, and forms, and are
+                saved to your browser. Active resolved theme:{' '}
+                <strong className="capitalize text-[#14532D] dark:text-emerald-400">
+                  {resolvedTheme}
+                </strong>
+                .
+              </p>
             </div>
 
-            <IndiaLocationSelector
-              value={indiaLoc}
-              onChange={setIndiaLoc}
-              showHouseAndStreet={false}
-            />
+            <div>
+              <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
+                Color Theme Mode
+              </p>
+              <div className="mt-2.5 grid gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      id: 'light' as ThemePreference,
+                      label: 'Light',
+                      desc: 'Clean civic slate & deep forest contrast',
+                      icon: Sun,
+                    },
+                    {
+                      id: 'dark' as ThemePreference,
+                      label: 'Dark',
+                      desc: 'Low-glare charcoal & pine surfaces',
+                      icon: Moon,
+                    },
+                    {
+                      id: 'system' as ThemePreference,
+                      label: 'System Default',
+                      desc: 'Follows your OS display preference',
+                      icon: Monitor,
+                    },
+                  ] as const
+                ).map((mode) => {
+                  const Icon = mode.icon;
+                  const active = themePreference === mode.id;
+                  return (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setThemePreference(mode.id)}
+                      className={`flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors ${
+                        active
+                          ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                          : 'border-slate-200 bg-[#F8FAFC] hover:bg-slate-50 dark:border-[#1F2E2A] dark:bg-[#16211E] dark:hover:bg-[#1C2A26]'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <Icon
+                          className={`h-4 w-4 ${
+                            active
+                              ? 'text-[#14532D] dark:text-emerald-400'
+                              : 'text-[#475569] dark:text-slate-400'
+                          }`}
+                        />
+                        {active && (
+                          <CheckCircle2 className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                        )}
+                      </div>
+                      <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {mode.label}
+                      </span>
+                      <span className="text-xs text-[#475569] dark:text-slate-400">{mode.desc}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-            <FormField
-              label="Private Residential Street / House Address (Optional)"
-              htmlFor="prof-addr"
-              hint="Excluded from public civic maps, transparency dashboards, and CSV exports."
-            >
-              <input
-                id="prof-addr"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="e.g. Flat 204, Sector 18, Indiranagar / Koramangala"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
-              />
-            </FormField>
+            <div className="border-t border-slate-100 pt-5 dark:border-[#1F2E2A]">
+              <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
+                Interface Text Size
+              </p>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {(
+                  [
+                    { id: '100' as TextScale, label: 'Standard (100%)' },
+                    { id: '112' as TextScale, label: 'Comfortable (112%)' },
+                    { id: '125' as TextScale, label: 'Large (125%)' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTextScale(opt.id)}
+                    className={`rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
+                      textScale === opt.id
+                        ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-500 dark:bg-emerald-600'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <div className="pt-2">
+            <div className="space-y-3 border-t border-slate-100 pt-5 dark:border-[#1F2E2A]">
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                <div className="flex items-start gap-3">
+                  <Eye className="mt-0.5 h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <div>
+                    <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      High Contrast Mode
+                    </p>
+                    <p className="text-xs text-[#475569] dark:text-slate-400">
+                      Strengthens foreground-to-background contrast across controls, forms, and focus outlines.
+                    </p>
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={highContrast}
+                  onChange={(e) => setHighContrast(e.target.checked)}
+                  className="h-4 w-4 accent-[#14532D]"
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                <div>
+                  <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    Reduce Motion &amp; Transitions
+                  </p>
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
+                    Minimizes CSS transitions and animated scroll behavior across dialogs and views.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={reducedMotion}
+                  onChange={(e) => setReducedMotion(e.target.checked)}
+                  className="h-4 w-4 accent-[#14532D]"
+                />
+              </label>
+            </div>
+          </section>
+        )}
+
+        {/* Tab 3: Notification Preferences */}
+        {activeTab === 'notifications' && (
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              Civic Alert &amp; Notification Subscriptions
+            </h2>
+            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+              Control which complaint lifecycle notifications are saved to your account feed.
+            </p>
+
+            {notifLoading ? (
+              <p className="mt-6 text-xs text-[#475569] dark:text-slate-400">
+                Loading notification settings...
+              </p>
+            ) : (
+              <form onSubmit={handleSaveNotificationPrefs} className="mt-5 space-y-3">
+                {(
+                  [
+                    {
+                      key: 'issueStatusUpdates' as const,
+                      title: 'Issue Status Transitions',
+                      desc: 'Alert me when a reported or followed issue moves between Under Review, Assigned, or In Progress.',
+                    },
+                    {
+                      key: 'assignmentUpdates' as const,
+                      title: 'Officer & Department Dispatches',
+                      desc: 'Notify when municipal departments or field officers accept or inspect a complaint.',
+                    },
+                    {
+                      key: 'commentsAndReplies' as const,
+                      title: 'Official Remarks & Public Comments',
+                      desc: 'Notify when officers request clarification or community members respond.',
+                    },
+                    {
+                      key: 'resolutionUpdates' as const,
+                      title: 'Resolution & Verification Requests',
+                      desc: 'Prompt me when after-repair photos are uploaded and citizen verification is ready.',
+                    },
+                    {
+                      key: 'departmentAnnouncements' as const,
+                      title: 'Department & Escalation Alerts',
+                      desc: 'SLA escalation notifications and ward-level municipal advisories.',
+                    },
+                    {
+                      key: 'systemNotifications' as const,
+                      title: 'System & Account Security Notices',
+                      desc: 'Platform updates, verification reminders, and account changes.',
+                    },
+                    {
+                      key: 'emailNotifications' as const,
+                      title: 'Email Digest Preference',
+                      desc: 'Opt-in preference for future municipal email digests when configured by administrators.',
+                    },
+                  ] as const
+                ).map((item) => (
+                  <label
+                    key={item.key}
+                    className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {item.title}
+                      </p>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">{item.desc}</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={notifPrefs[item.key]}
+                      onChange={(e) =>
+                        setNotifPrefs((prev) => ({ ...prev, [item.key]: e.target.checked }))
+                      }
+                      className="h-4 w-4 accent-[#14532D]"
+                    />
+                  </label>
+                ))}
+
+                <div className="pt-3">
+                  <button
+                    type="submit"
+                    disabled={notifSaving}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  >
+                    <Save className="h-4 w-4" />
+                    <span>{notifSaving ? 'Saving Preferences...' : 'Save Notification Settings'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </section>
+        )}
+
+        {/* Tab 4: Language & Region */}
+        {activeTab === 'language' && (
+          <section className="space-y-5 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                Language &amp; Indian Regional Formatting
+              </h2>
+              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                CivicTrack India displays timestamps in Indian Standard Time (IST, Asia/Kolkata),
+                metrics in Indian number formatting, and supports bilingual English / Hindi labels.
+              </p>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
               <button
-                type="submit"
-                disabled={saving}
-                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                type="button"
+                onClick={() => setLanguage('en')}
+                className={`rounded-xl border p-4 text-left transition-colors ${
+                  language === 'en'
+                    ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    : 'border-slate-200 bg-[#F8FAFC] dark:border-[#1F2E2A] dark:bg-[#16211E]'
+                }`}
               >
-                {saving ? 'Saving Changes...' : 'Save Private Profile'}
+                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  English (India)
+                </p>
+                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                  Default civic taxonomy &amp; SLA administrative terminology
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLanguage('hi')}
+                className={`rounded-xl border p-4 text-left transition-colors ${
+                  language === 'hi'
+                    ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    : 'border-slate-200 bg-[#F8FAFC] dark:border-[#1F2E2A] dark:bg-[#16211E]'
+                }`}
+              >
+                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  हिन्दी (Hindi)
+                </p>
+                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                  द्विभाषी नेविगेशन, शिकायत प्रपत्र और नागरिक सहायता मार्गदर्शिका
+                </p>
               </button>
             </div>
-          </form>
-        </section>
 
-        <section className="rounded-xl border border-red-200 bg-white p-6">
-          <h2 className="font-display text-base font-semibold text-[#DC2626]">
-            Account Deactivation
-          </h2>
-          <p className="mt-1 text-xs text-[#64748B]">
-            Deactivating your account suspends access to your workspace while preserving historical
-            municipal audit records.
-          </p>
-          <button
-            type="button"
-            onClick={() => setDeactivateOpen(true)}
-            className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50"
-          >
-            Deactivate My Account
-          </button>
-        </section>
+            <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E] sm:grid-cols-3">
+              <div>
+                <dt className="text-[#475569] dark:text-slate-400">Timezone Standard</dt>
+                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  IST (UTC+05:30)
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#475569] dark:text-slate-400">Mobile Validation</dt>
+                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  +91 [6-9]XXXXXXXXX
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[#475569] dark:text-slate-400">Postal Jurisdiction</dt>
+                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  6-digit PIN · 28 States &amp; 8 UTs
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
+
+        {/* Tab 5: Account & Security */}
+        {activeTab === 'security' && (
+          <div className="space-y-6">
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                Email Verification &amp; Session Status
+              </h2>
+              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                Signed in as{' '}
+                <strong className="font-mono text-[#0F172A] dark:text-[#F1F5F9]">
+                  {privateInfo?.email || firebaseUser?.email}
+                </strong>{' '}
+                · Account ID:{' '}
+                <span className="font-mono">{firebaseUser?.uid.slice(0, 12)}...</span>
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                {firebaseUser?.emailVerified ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                    <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+                    Email Verified via Firebase Authentication
+                  </span>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await resendVerification();
+                        pushToast({ title: 'Verification link sent', variant: 'success' });
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300"
+                    >
+                      <MailCheck className="h-3.5 w-3.5" />
+                      Resend Verification Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await refreshSession();
+                        pushToast({ title: 'Session refreshed', variant: 'info' });
+                      }}
+                      className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
+                    >
+                      Refresh Verification Status
+                    </button>
+                  </>
+                )}
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[#111917]">
+              <h2 className="font-display text-base font-semibold text-[#DC2626] dark:text-red-400">
+                Account Deactivation
+              </h2>
+              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                Deactivating your account suspends access to your workspace while preserving historical
+                municipal audit records.
+              </p>
+              <button
+                type="button"
+                onClick={() => setDeactivateOpen(true)}
+                className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/30"
+              >
+                Deactivate My Account
+              </button>
+            </section>
+          </div>
+        )}
       </div>
 
       <ConfirmDialog

@@ -70,7 +70,7 @@ export default function PublicAnalyticsPage() {
   const kpis = payload?.kpis;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
       <div className="print:hidden">
         <Navbar />
       </div>
@@ -78,22 +78,22 @@ export default function PublicAnalyticsPage() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="print:hidden flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#14532D]">
+            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
               CivicTrack {t.brandCountry} · Open Accountability
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] sm:text-3xl">
               {t.analyticsPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">{t.analyticsPageSubtitle}</p>
+            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.analyticsPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={buildPublicAnalyticsCsvUrl(filters)}
               download="civictrack-india-public-analytics.csv"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
             >
-              <Download className="h-3.5 w-3.5 text-[#14532D]" />
+              <Download className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
               <span>Export Public CSV</span>
             </a>
             <CivicPrintReportButton />
@@ -101,7 +101,7 @@ export default function PublicAnalyticsPage() {
         </div>
 
         <div className="print:hidden mt-5 space-y-4">
-          <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-950">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/75 px-4 py-3 text-xs leading-relaxed text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
             {t.analyticsHonestDisclaimer}
           </div>
           <DataSourceNotice source={payload?.source ?? 'demonstration'} />
@@ -119,7 +119,7 @@ export default function PublicAnalyticsPage() {
         {error && (
           <div
             role="alert"
-            className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-[#DC2626]"
+            className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs text-[#DC2626] dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
           >
             {error}
           </div>
@@ -128,7 +128,10 @@ export default function PublicAnalyticsPage() {
         {loading && !payload ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white" />
+              <div
+                key={i}
+                className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]"
+              />
             ))}
           </div>
         ) : payload && kpis ? (
@@ -142,16 +145,16 @@ export default function PublicAnalyticsPage() {
 
             <div className="print:hidden space-y-6 mt-6">
               {/* Privacy & Source Metadata Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs text-[#64748B]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-white px-4 py-3 text-xs text-[#475569] dark:border-emerald-900/60 dark:bg-[#111917] dark:text-slate-400">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[#10B981]" />
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                   <span>
-                    <strong className="text-[#14532D]">Privacy Safeguard:</strong> Personal reporter
+                    <strong className="text-[#14532D] dark:text-emerald-400">Privacy Safeguard:</strong> Personal reporter
                     details, internal authority notes, officer identifiers, and exact residential house
                     coordinates are excluded from public analytics.
                   </span>
                 </div>
-                <span className="font-mono text-[11px] text-[#64748B]">
+                <span className="font-mono text-[11px] tabular-nums text-[#64748B] dark:text-slate-400">
                   Window: {payload.methodology.periodWindow}
                 </span>
               </div>
@@ -196,17 +199,17 @@ export default function PublicAnalyticsPage() {
 
               {/* Complaint Volume & Resolution Trend */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-8">
+                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-8">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Complaint Volume &amp; Resolution Trend
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#64748B]">
+                      <p className="mt-0.5 text-xs text-[#64748B] dark:text-slate-400">
                         Submitted, resolved, and reopened counts grouped by {filters.granularity} intervals.
                       </p>
                     </div>
-                    <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-[11px] text-[#64748B]">
+                    <span className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] text-[#475569] tabular-nums dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-300">
                       {payload.trends.length} interval{payload.trends.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -215,17 +218,17 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-4 space-y-6">
+                <section className="min-w-0 space-y-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-4">
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Workflow Status Split
                     </h2>
                     <div className="mt-3">
                       <StatusDistributionChart data={payload.byStatus} />
                     </div>
                   </div>
-                  <div className="border-t border-slate-100 pt-4">
-                    <h3 className="font-display text-sm font-semibold text-[#111827]">
+                  <div className="border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+                    <h3 className="font-display text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Severity Breakdown
                     </h3>
                     <div className="mt-3">
@@ -237,11 +240,11 @@ export default function PublicAnalyticsPage() {
 
               {/* Category Performance & Departmental Comparison */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6">
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Category Resolution &amp; Turnaround Speed
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
                     Completion rate and average resolution hours per civic infrastructure category.
                   </p>
                   <div className="mt-5">
@@ -249,11 +252,11 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6">
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Departmental Performance (Severity-Weighted)
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
                     Evaluated alongside case severity mix so complex critical dispatches are interpreted fairly.
                   </p>
                   <div className="mt-5">
@@ -264,11 +267,11 @@ export default function PublicAnalyticsPage() {
 
               {/* Area Stats & Recurring Civic Hotspots */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-5">
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-5">
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Ward &amp; District Resolution
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
                     Submitted density versus verified completion across municipal wards.
                   </p>
                   <div className="mt-5">
@@ -282,23 +285,23 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-7">
+                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-7">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
-                        <Flame className="h-4 w-4 text-amber-600" />
-                        <h2 className="font-display text-lg font-semibold text-[#111827]">
+                        <Flame className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                        <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           Recurring Civic Hotspots
                         </h2>
                       </div>
-                      <p className="mt-1 text-xs text-[#64748B]">
+                      <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
                         Identifies repeat problem areas and infrastructure failure clusters (distinct
                         from individual duplicate tickets).
                       </p>
                     </div>
                     <Link
                       to="/map"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
                     >
                       <MapPin className="h-3.5 w-3.5" />
                       <span>Inspect Map Hotspots</span>
@@ -306,7 +309,7 @@ export default function PublicAnalyticsPage() {
                   </div>
 
                   {payload.recurringHotspots.length === 0 ? (
-                    <p className="mt-5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 text-xs text-[#64748B]">
+                    <p className="mt-5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400">
                       No recurring multi-incident hotspots detected within the current filter selection.
                     </p>
                   ) : (
@@ -314,19 +317,19 @@ export default function PublicAnalyticsPage() {
                       {payload.recurringHotspots.map((spot) => (
                         <div
                           key={spot.id}
-                          className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 text-xs"
+                          className="rounded-lg border border-amber-200 bg-amber-50/40 p-4 text-xs dark:border-amber-800/60 dark:bg-amber-950/25"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="font-semibold text-[#111827]">
+                            <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {spot.areaWard} · {spot.categoryName}
                             </p>
-                            <span className="font-mono font-semibold text-amber-900 tabular-nums">
+                            <span className="font-mono font-semibold text-amber-900 tabular-nums dark:text-amber-300">
                               {spot.incidentCount} incidents · {spot.unresolvedCount} open
                               {spot.reopenTotal > 0 ? ` · ${spot.reopenTotal} reopened` : ''}
                             </span>
                           </div>
-                          <p className="mt-1 text-[#64748B]">{spot.observation}</p>
-                          <p className="mt-1 text-[11px] text-[#14532D]">
+                          <p className="mt-1 text-[#475569] dark:text-slate-300">{spot.observation}</p>
+                          <p className="mt-1 text-[11px] text-[#14532D] dark:text-emerald-400">
                             {spot.distinctionNote} · Approx grid ({spot.centerLatitude}, {spot.centerLongitude})
                           </p>
                         </div>
@@ -337,55 +340,57 @@ export default function PublicAnalyticsPage() {
               </div>
 
               {/* Sanitized Recently Resolved Highlights */}
-              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Recently Resolved &amp; Citizen-Verified Works
                     </h2>
                   </div>
-                  <span className="text-xs text-[#64748B]">
+                  <span className="text-xs text-[#64748B] dark:text-slate-400">
                     Public complaint identifiers only · private reporter data omitted
                   </span>
                 </div>
 
                 {payload.recentlyResolved.length === 0 ? (
-                  <p className="mt-4 text-xs text-[#64748B]">
+                  <p className="mt-4 text-xs text-[#64748B] dark:text-slate-400">
                     No completed resolutions match the active filter criteria.
                   </p>
                 ) : (
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 text-xs font-medium text-[#64748B]">
-                          <th className="py-2.5 pr-4">Complaint ID</th>
-                          <th className="py-2.5 pr-4">Issue Summary</th>
-                          <th className="py-2.5 pr-4">Ward &amp; Category</th>
-                          <th className="py-2.5 pr-4">Priority</th>
-                          <th className="py-2.5 pr-4">Status</th>
-                          <th className="py-2.5 text-right">Turnaround</th>
+                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400">
+                          <th className="px-3 py-2.5">Complaint ID</th>
+                          <th className="px-3 py-2.5">Issue Summary</th>
+                          <th className="px-3 py-2.5">Ward &amp; Category</th>
+                          <th className="px-3 py-2.5">Priority</th>
+                          <th className="px-3 py-2.5">Status</th>
+                          <th className="px-3 py-2.5 text-right">Turnaround</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                         {payload.recentlyResolved.map((item) => (
-                          <tr key={item.id} className="hover:bg-slate-50">
-                            <td className="py-3 pr-4 font-mono text-xs font-semibold text-[#14532D]">
+                          <tr key={item.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-[#16211E]">
+                            <td className="px-3 py-3 font-mono text-xs font-semibold text-[#14532D] dark:text-emerald-400">
                               <Link to={`/issues/${item.id}`} className="hover:underline">
                                 {item.complaintNumber}
                               </Link>
                             </td>
-                            <td className="py-3 pr-4 font-medium text-[#111827]">{item.title}</td>
-                            <td className="py-3 pr-4 text-xs text-[#64748B]">
+                            <td className="px-3 py-3 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                              {item.title}
+                            </td>
+                            <td className="px-3 py-3 text-xs text-[#475569] dark:text-slate-400">
                               {item.areaWard} · {item.categoryName}
                             </td>
-                            <td className="py-3 pr-4">
+                            <td className="px-3 py-3">
                               <PriorityIndicator priority={item.priority} />
                             </td>
-                            <td className="py-3 pr-4">
+                            <td className="px-3 py-3">
                               <StatusBadge status={item.status} />
                             </td>
-                            <td className="py-3 text-right font-mono text-xs text-[#64748B] tabular-nums">
+                            <td className="px-3 py-3 text-right font-mono text-xs text-[#475569] tabular-nums dark:text-slate-400">
                               {item.resolutionHours !== undefined ? `${item.resolutionHours} hrs` : '—'}
                             </td>
                           </tr>
@@ -397,23 +402,23 @@ export default function PublicAnalyticsPage() {
               </section>
 
               {/* Transparent Methodology & Limitations */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs text-[#64748B]">
-                <div className="flex items-center gap-2 font-semibold text-[#111827]">
-                  <Info className="h-4 w-4 text-[#14532D]" />
+              <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+                <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                  <Info className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
                   <span>Analytics Methodology &amp; Data Limitations</span>
                 </div>
                 <div className="mt-3 grid gap-4 md:grid-cols-2">
                   <div>
-                    <p className="font-semibold text-[#111827]">Calculation Rules</p>
-                    <ul className="mt-1.5 list-disc pl-4 space-y-1">
+                    <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Calculation Rules</p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4">
                       {payload.methodology.calculationNotes.map((n) => (
                         <li key={n}>{n}</li>
                       ))}
                     </ul>
                   </div>
                   <div>
-                    <p className="font-semibold text-[#111827]">Known Limitations</p>
-                    <ul className="mt-1.5 list-disc pl-4 space-y-1">
+                    <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Known Limitations</p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4">
                       {payload.methodology.limitations.map((l) => (
                         <li key={l}>{l}</li>
                       ))}

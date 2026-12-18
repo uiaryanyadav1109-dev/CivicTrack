@@ -19,6 +19,9 @@ export interface IndiaLocationValue {
   landmark: string;
 }
 
+const inputCls =
+  'mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] transition-colors focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500';
+
 export function IndiaLocationSelector({
   value,
   onChange,
@@ -51,13 +54,13 @@ export function IndiaLocationSelector({
   const pinInvalid = pinTrimmed.length > 0 && !isValidIndianPinCode(pinTrimmed);
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#E2E8F0] bg-slate-50/60 p-4">
+    <div className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
           <MapPin className="h-3.5 w-3.5" />
           <span>India Administrative Location (Country: India)</span>
         </div>
-        <span className="text-[11px] text-[#64748B]">
+        <span className="text-[11px] text-[#475569] dark:text-slate-400">
           All 28 States &amp; 8 UTs · Free-text entry supported for every town &amp; ward
         </span>
       </div>
@@ -65,8 +68,8 @@ export function IndiaLocationSelector({
       <div className="grid gap-3.5 sm:grid-cols-2">
         {/* State / UT */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">
-            State / Union Territory <span className="text-red-600">*</span>
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+            State / Union Territory <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <select
             value={value.stateUt}
@@ -83,7 +86,7 @@ export function IndiaLocationSelector({
                 onCenterStateMap({ ...stateObj.center, zoom: stateObj.zoom });
               }
             }}
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={inputCls}
           >
             <option value="">Select State / UT</option>
             {INDIA_STATES_AND_UTS.map((st) => (
@@ -96,8 +99,8 @@ export function IndiaLocationSelector({
 
         {/* PIN Code */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">
-            6-Digit Indian PIN Code <span className="text-red-600">*</span>
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+            6-Digit Indian PIN Code <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <input
             type="text"
@@ -109,28 +112,32 @@ export function IndiaLocationSelector({
               onChange({ ...value, pinCode: digitsOnly });
             }}
             placeholder="e.g. 110005, 560034, 400050"
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 font-mono text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={`${inputCls} font-mono`}
           />
           {pinInvalid && (
-            <p className="mt-1 text-[11px] font-medium text-red-600">
+            <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
               Enter a valid 6-digit Indian PIN code starting with 1–9.
             </p>
           )}
           {errors?.pinCode && !pinInvalid && (
-            <p className="mt-1 text-[11px] font-medium text-red-600">{errors.pinCode}</p>
+            <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+              {errors.pinCode}
+            </p>
           )}
         </div>
 
         {/* District */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">District</label>
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+            District
+          </label>
           <input
             type="text"
             list="india-district-suggestions"
             value={value.district}
             onChange={(e) => onChange({ ...value, district: e.target.value })}
             placeholder="e.g. Central Delhi, Bengaluru Urban, Pune"
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={inputCls}
           />
           <datalist id="india-district-suggestions">
             {districtOptions.map((d) => (
@@ -141,7 +148,7 @@ export function IndiaLocationSelector({
 
         {/* City / Town / ULB */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
             City / Town / Urban Local Body
           </label>
           <input
@@ -160,7 +167,7 @@ export function IndiaLocationSelector({
               });
             }}
             placeholder="e.g. Bengaluru (BBMP), Mumbai (BMC), Jaipur"
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={inputCls}
           />
           <datalist id="india-city-suggestions">
             {cityOptions.map((c) => (
@@ -171,7 +178,9 @@ export function IndiaLocationSelector({
 
         {/* Municipality Type */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">Municipality / ULB Type</label>
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+            Municipality / ULB Type
+          </label>
           <select
             value={value.municipalityType}
             onChange={(e) =>
@@ -180,7 +189,7 @@ export function IndiaLocationSelector({
                 municipalityType: e.target.value as IndianMunicipalityType | '',
               })
             }
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={inputCls}
           >
             <option value="">Select ULB Type</option>
             {INDIA_MUNICIPALITY_TYPES.map((t) => (
@@ -193,8 +202,8 @@ export function IndiaLocationSelector({
 
         {/* Ward / Locality */}
         <div>
-          <label className="block text-xs font-medium text-[#111827]">
-            Ward Number / Zone / Locality <span className="text-red-600">*</span>
+          <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+            Ward Number / Zone / Locality <span className="text-red-600 dark:text-red-400">*</span>
           </label>
           <input
             type="text"
@@ -202,7 +211,7 @@ export function IndiaLocationSelector({
             value={value.areaWard}
             onChange={(e) => onChange({ ...value, areaWard: e.target.value })}
             placeholder="e.g. Ward 151 — Koramangala, Sector 18"
-            className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+            className={inputCls}
           />
           <datalist id="india-ward-suggestions">
             {sampleWards.map((w) => (
@@ -210,7 +219,9 @@ export function IndiaLocationSelector({
             ))}
           </datalist>
           {errors?.areaWard && (
-            <p className="mt-1 text-[11px] font-medium text-red-600">{errors.areaWard}</p>
+            <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+              {errors.areaWard}
+            </p>
           )}
         </div>
       </div>
@@ -218,7 +229,7 @@ export function IndiaLocationSelector({
       {showHouseAndStreet && (
         <div className="grid gap-3.5 sm:grid-cols-3">
           <div>
-            <label className="block text-xs font-medium text-[#111827]">
+            <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
               House / Plot / Pole No. (Optional)
             </label>
             <input
@@ -226,26 +237,28 @@ export function IndiaLocationSelector({
               value={value.houseNumber}
               onChange={(e) => onChange({ ...value, houseNumber: e.target.value })}
               placeholder="e.g. Plot 14 / Pole #22"
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#111827]">
-              Street / Road / Mohalla <span className="text-red-600">*</span>
+            <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
+              Street / Road / Mohalla <span className="text-red-600 dark:text-red-400">*</span>
             </label>
             <input
               type="text"
               value={value.locationAddress}
               onChange={(e) => onChange({ ...value, locationAddress: e.target.value })}
               placeholder="e.g. 80 Feet Road, 4th Block"
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+              className={inputCls}
             />
             {errors?.locationAddress && (
-              <p className="mt-1 text-[11px] font-medium text-red-600">{errors.locationAddress}</p>
+              <p className="mt-1 text-[11px] font-medium text-red-600 dark:text-red-400">
+                {errors.locationAddress}
+              </p>
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-[#111827]">
+            <label className="block text-xs font-medium text-[#111827] dark:text-slate-200">
               Nearest Landmark (Recommended)
             </label>
             <input
@@ -253,7 +266,7 @@ export function IndiaLocationSelector({
               value={value.landmark}
               onChange={(e) => onChange({ ...value, landmark: e.target.value })}
               placeholder="e.g. Opposite Metro Gate 2"
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+              className={inputCls}
             />
           </div>
         </div>

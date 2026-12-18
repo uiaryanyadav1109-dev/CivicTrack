@@ -1,4 +1,5 @@
 import type {
+  AuthorityLevel,
   CivicIssue,
   Department,
   IssueCategory,
@@ -7,15 +8,32 @@ import type {
   UserRole,
 } from '../types/civic';
 import { isValidIndianPinCode } from './indiaGeo';
+import { normalizeAuthorityLevel } from './routingLogic';
 
 export const ISSUE_STATUS_PIPELINE: IssueStatus[] = [
   'Submitted',
+  'Awaiting Authority Routing',
   'Under Review',
+  'Accepted',
   'Assigned',
   'In Progress',
+  'Awaiting Citizen Information',
+  'Unable to Resolve',
+  'Duplicate',
+  'Rejected',
   'Resolved',
+  'Awaiting Citizen Confirmation',
   'Verified',
+  'Closed',
   'Reopened',
+];
+
+export const TERMINAL_ISSUE_STATUSES: IssueStatus[] = ['Verified', 'Closed', 'Rejected', 'Duplicate'];
+export const RESOLUTION_COMPLETE_STATUSES: IssueStatus[] = [
+  'Resolved',
+  'Awaiting Citizen Confirmation',
+  'Verified',
+  'Closed',
 ];
 
 export const ISSUE_PRIORITIES: IssuePriority[] = ['Low', 'Medium', 'High', 'Critical'];
@@ -502,11 +520,14 @@ export function generateComplaintNumber(date = new Date(), randomSeed?: string):
 
 export function canTransitionStatus(params: {
   role: UserRole;
+  authorityLevel?: AuthorityLevel;
   currentStatus: IssueStatus;
   nextStatus: IssueStatus;
   isIssueOwner: boolean;
+  isAssignedOfficer?: boolean;
+  remarks?: string;
 }): { allowed: boolean; reason?: string } {
-  const { role, currentStatus, nextStatus, isIssueOwner } = params;
+  const { role, authorityLevel, currentStatus, nextStatus, isIssueOwner, remarks } = params;
 
   if (currentStatus === nextStatus) {
     return { allowed: true };
@@ -516,37 +537,82 @@ export function canTransitionStatus(params: {
     return { allowed: true };
   }
 
-  if (currentStatus === 'Verified') {
+  if (currentStatus === 'Verified' || currentStatus === 'Closed') {
     return {
       allowed: false,
-      reason: 'Verified issues are locked. Only an administrator can modify a verified closure.',
+      reason: `${currentStatus} complaints are locked. Only an administrator can modify a closed/verified complaint.`,
     };
   }
 
   if (role === 'authority') {
-    const allowedAuthorityTargets: IssueStatus[] = [
-      'Under Review',
-      'Assigned',
-      'In Progress',
-      'Resolved',
-    ];
-    if (!allowedAuthorityTargets.includes(nextStatus)) {
+    const level = normalizeAuthorityLevel(authorityLevel);
+
+    if ((nextStatus === 'Rejected' || nextStatus === 'Unable to Resolve') && (!remarks || remarks.trim().length < 8)) {
       return {
         allowed: false,
-        reason: 'Authorities may set statuses through Resolved; citizens perform final verification.',
+        reason: `A recorded operational reason (at least 8 characters) is required when marking a complaint ${nextStatus}.`,
+      };
+    }
+
+    if (level === 'field_officer') {
+      const fieldOfficerTargets: IssueStatus[] = [
+        'In Progress',
+        'Awaiting Citizen Information',
+        'Unable to Resolve',
+        'Resolved',
+        'Awaiting Citizen Confirmation',
+      ];
+      if (!fieldOfficerTargets.includes(nextStatus)) {
+        return {
+          allowed: false,
+          reason: 'Field officers may progress assigned work, request info, report unable to resolve, or submit completion.',
+        };
+      }
+      return { allowed: true };
+    }
+
+    const authorityTargets: IssueStatus[] = [
+      'Under Review',
+      'Accepted',
+      'Assigned',
+      'In Progress',
+      'Awaiting Citizen Information',
+      'Unable to Resolve',
+      'Duplicate',
+      'Rejected',
+      'Resolved',
+      'Awaiting Citizen Confirmation',
+    ];
+    if (level === 'department_head') {
+      authorityTargets.push('Verified', 'Closed', 'Reopened');
+    }
+
+    if (!authorityTargets.includes(nextStatus)) {
+      return {
+        allowed: false,
+        reason: 'Authorities may advance complaints through resolution; citizens or department heads confirm final closure.',
       };
     }
     return { allowed: true };
   }
 
   // Citizen role rules
-  if (isIssueOwner && currentStatus === 'Resolved' && (nextStatus === 'Verified' || nextStatus === 'Reopened')) {
+  if (
+    isIssueOwner &&
+    (currentStatus === 'Resolved' || currentStatus === 'Awaiting Citizen Confirmation') &&
+    (nextStatus === 'Verified' || nextStatus === 'Closed' || nextStatus === 'Reopened')
+  ) {
+    return { allowed: true };
+  }
+
+  if (isIssueOwner && currentStatus === 'Awaiting Citizen Information' && nextStatus === 'Under Review') {
     return { allowed: true };
   }
 
   return {
     allowed: false,
-    reason: 'Citizens can only verify or reopen their own complaints after an authority marks them Resolved.',
+    reason:
+      'Citizens can respond to information requests or verify, close, or reopen their own complaints once marked Resolved.',
   };
 }
 
@@ -554,7 +620,14 @@ export function isIssueOverdue(
   issue: Pick<CivicIssue, 'status' | 'createdAt' | 'priority'>,
   nowMs = Date.now()
 ): boolean {
-  if (issue.status === 'Resolved' || issue.status === 'Verified') {
+  if (
+    issue.status === 'Resolved' ||
+    issue.status === 'Awaiting Citizen Confirmation' ||
+    issue.status === 'Verified' ||
+    issue.status === 'Closed' ||
+    issue.status === 'Rejected' ||
+    issue.status === 'Duplicate'
+  ) {
     return false;
   }
   const createdMs = Date.parse(issue.createdAt);
@@ -584,11 +657,22 @@ export interface CivicAnalyticsSummary {
 export function computeCivicAnalytics(issues: CivicIssue[], nowMs = Date.now()): CivicAnalyticsSummary {
   const total = issues.length;
   const pending = issues.filter((i) =>
-    ['Submitted', 'Under Review', 'Assigned', 'Reopened'].includes(i.status)
+    [
+      'Submitted',
+      'Awaiting Authority Routing',
+      'Under Review',
+      'Accepted',
+      'Assigned',
+      'Awaiting Citizen Information',
+      'Unable to Resolve',
+      'Reopened',
+    ].includes(i.status)
   ).length;
   const inProgress = issues.filter((i) => i.status === 'In Progress').length;
-  const resolvedOnly = issues.filter((i) => i.status === 'Resolved').length;
-  const verified = issues.filter((i) => i.status === 'Verified').length;
+  const resolvedOnly = issues.filter(
+    (i) => i.status === 'Resolved' || i.status === 'Awaiting Citizen Confirmation'
+  ).length;
+  const verified = issues.filter((i) => i.status === 'Verified' || i.status === 'Closed').length;
   const resolved = resolvedOnly + verified;
   const overdue = issues.filter((i) => isIssueOverdue(i, nowMs)).length;
 
@@ -624,7 +708,7 @@ export function computeCivicAnalytics(issues: CivicIssue[], nowMs = Date.now()):
 
     const cat = catMap.get(issue.categoryName) ?? { count: 0, resolvedCount: 0 };
     cat.count += 1;
-    if (issue.status === 'Resolved' || issue.status === 'Verified') {
+    if (RESOLUTION_COMPLETE_STATUSES.includes(issue.status)) {
       cat.resolvedCount += 1;
     }
     catMap.set(issue.categoryName, cat);
@@ -632,7 +716,7 @@ export function computeCivicAnalytics(issues: CivicIssue[], nowMs = Date.now()):
     const areaKey = issue.areaWard || 'Unassigned Ward';
     const area = areaMap.get(areaKey) ?? { total: 0, resolved: 0 };
     area.total += 1;
-    if (issue.status === 'Resolved' || issue.status === 'Verified') {
+    if (RESOLUTION_COMPLETE_STATUSES.includes(issue.status)) {
       area.resolved += 1;
     }
     areaMap.set(areaKey, area);
@@ -647,7 +731,7 @@ export function computeCivicAnalytics(issues: CivicIssue[], nowMs = Date.now()):
         });
     const m = monthMap.get(monthLabel) ?? { reported: 0, resolved: 0 };
     m.reported += 1;
-    if (issue.status === 'Resolved' || issue.status === 'Verified') {
+    if (RESOLUTION_COMPLETE_STATUSES.includes(issue.status)) {
       m.resolved += 1;
     }
     monthMap.set(monthLabel, m);
@@ -758,3 +842,145 @@ export function sanitizeRedirectPath(raw: string | null, fallback = '/dashboard'
   }
   return fallback;
 }
+
+export interface CategoryPromptHint {
+  titleExample: string;
+  detailChecklist: string[];
+  photoShots: [string, string, string];
+}
+
+const CATEGORY_PROMPT_HINTS: Record<string, CategoryPromptHint> = {
+  'roads-potholes': {
+    titleExample: 'Deep crater pothole outside Metro Gate 2 carriageway',
+    detailChecklist: [
+      'Mention approximate width/depth and lane position (left/middle/junction).',
+      'Note impact on two-wheelers, school buses, or water accumulation.',
+    ],
+    photoShots: [
+      'Close-up showing pothole depth or broken edge',
+      'Wide road view showing lane width & traffic flow',
+      'Nearby landmark, shop sign, or junction pole',
+    ],
+  },
+  'garbage-sanitation': {
+    titleExample: 'Overflowing community compactor bin on Market Cross Road',
+    detailChecklist: [
+      'Mention how many days waste has remained uncollected.',
+      'Note proximity to school, clinic, market, or stormwater drain.',
+    ],
+    photoShots: [
+      'Close-up of overflowing waste pile or damaged bin',
+      'Wider street view showing pavement obstruction',
+      'Street corner or ward board for crew identification',
+    ],
+  },
+  streetlights: {
+    titleExample: 'Four consecutive LED streetlights dark along Main Avenue',
+    detailChecklist: [
+      'Mention pole numbers (if painted) or stretch length in metres.',
+      'Note whether individual lamp failed or whole feeder line is off.',
+    ],
+    photoShots: [
+      'Darkened stretch or unlit pole fixture at dusk/night',
+      'Base of pole / feeder box if damaged or open',
+      'Visible building or intersection landmark nearby',
+    ],
+  },
+  'drainage-waterlogging': {
+    titleExample: 'Choked stormwater catch-pit flooding pedestrian crossing',
+    detailChecklist: [
+      'Specify whether waterlogging happens after light rain or continuously.',
+      'Mention broken manhole/slab covers or sewage backflow hazards.',
+    ],
+    photoShots: [
+      'Choked grate, missing slab, or standing water level',
+      'Street view showing affected lane & pedestrian path',
+      'Nearby shopfront or metro pillar landmark',
+    ],
+  },
+  'water-supply': {
+    titleExample: 'Burst drinking water pipeline leaking near Block C gate',
+    detailChecklist: [
+      'State whether the issue is leakage, no supply, low pressure, or contamination.',
+      'Note supply schedule hours affected for surrounding homes.',
+    ],
+    photoShots: [
+      'Leaking joint, burst pipe, or water pooling on street',
+      'Wider view showing street section for excavation crew',
+      'Visible house/lane marker or landmark',
+    ],
+  },
+};
+
+export function getCategoryPromptHints(categoryId: string): CategoryPromptHint {
+  return (
+    CATEGORY_PROMPT_HINTS[categoryId] ?? {
+      titleExample: 'Civic hazard near main ward junction affecting commuters',
+      detailChecklist: [
+        'Describe exact location relative to a visible landmark or cross street.',
+        'Include how long the issue has persisted and who is affected.',
+      ],
+      photoShots: [
+        'Close-up of the specific civic defect or hazard',
+        'Wide shot showing street or public area context',
+        'Visible landmark or ward sign for fast dispatch',
+      ],
+    }
+  );
+}
+
+export interface DescriptionQualityResult {
+  score: number;
+  tier: 'Basic' | 'Helpful' | 'Actionable';
+  missingTips: string[];
+}
+
+export function computeDescriptionQualityScore(input: {
+  title: string;
+  description: string;
+  photoCount: number;
+  hasCoordinates: boolean;
+  whenStarted?: string;
+}): DescriptionQualityResult {
+  let score = 0;
+  const missingTips: string[] = [];
+
+  if (input.title.trim().length >= 12) {
+    score += 20;
+  } else {
+    missingTips.push('Add a specific landmark or street name in the title.');
+  }
+
+  if (input.description.trim().length >= 60) {
+    score += 30;
+  } else if (input.description.trim().length >= 20) {
+    score += 15;
+    missingTips.push('Expand description with scale and commuter/resident impact.');
+  } else {
+    missingTips.push('Write at least 2–3 clear sentences explaining the defect.');
+  }
+
+  if (input.photoCount >= 1) {
+    score += 20;
+  } else {
+    missingTips.push('Attach at least 1 site photograph to speed up verification.');
+  }
+
+  if (input.hasCoordinates) {
+    score += 15;
+  } else {
+    missingTips.push('Pin coordinates or capture GPS location on Step 4.');
+  }
+
+  if (input.whenStarted && input.whenStarted.trim().length > 0) {
+    score += 15;
+  } else {
+    missingTips.push('Select when the issue started so SLA urgency is clear.');
+  }
+
+  const tier: DescriptionQualityResult['tier'] =
+    score >= 80 ? 'Actionable' : score >= 50 ? 'Helpful' : 'Basic';
+
+  return { score, tier, missingTips };
+}
+

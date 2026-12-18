@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   canTransitionStatus,
   computeCivicAnalytics,
+  computeDescriptionQualityScore,
   DEMONSTRATION_ISSUES,
   generateComplaintNumber,
+  getCategoryPromptHints,
   isIssueOverdue,
   validateReportStep,
 } from './civicLogic';
@@ -41,14 +43,24 @@ test('canTransitionStatus blocks citizens from resolving or bypassing authority 
   assert.equal(nonOwnerVerify.allowed, false);
 });
 
-test('canTransitionStatus locks Verified issues from non-admin modification', () => {
+test('canTransitionStatus locks Verified and Closed issues from non-admin modification', () => {
   const authEdit = canTransitionStatus({
     role: 'authority',
+    authorityLevel: 'authority_officer',
     currentStatus: 'Verified',
     nextStatus: 'In Progress',
     isIssueOwner: false,
   });
   assert.equal(authEdit.allowed, false);
+
+  const authClosedEdit = canTransitionStatus({
+    role: 'authority',
+    authorityLevel: 'department_head',
+    currentStatus: 'Closed',
+    nextStatus: 'Reopened',
+    isIssueOwner: false,
+  });
+  assert.equal(authClosedEdit.allowed, false);
 
   const adminOverride = canTransitionStatus({
     role: 'admin',
@@ -57,6 +69,63 @@ test('canTransitionStatus locks Verified issues from non-admin modification', ()
     isIssueOwner: false,
   });
   assert.equal(adminOverride.allowed, true);
+});
+
+test('canTransitionStatus enforces field_officer vs authority_officer vs citizen workflow boundaries', () => {
+  // Field officer cannot reject intake complaints
+  const fieldReject = canTransitionStatus({
+    role: 'authority',
+    authorityLevel: 'field_officer',
+    currentStatus: 'Assigned',
+    nextStatus: 'Rejected',
+    isIssueOwner: false,
+    remarks: 'Invalid complaint details provided.',
+  });
+  assert.equal(fieldReject.allowed, false);
+
+  // Field officer can report Unable to Resolve with reason, blocked without reason
+  assert.equal(
+    canTransitionStatus({
+      role: 'authority',
+      authorityLevel: 'field_officer',
+      currentStatus: 'In Progress',
+      nextStatus: 'Unable to Resolve',
+      isIssueOwner: false,
+      remarks: 'bad',
+    }).allowed,
+    false
+  );
+  assert.equal(
+    canTransitionStatus({
+      role: 'authority',
+      authorityLevel: 'field_officer',
+      currentStatus: 'In Progress',
+      nextStatus: 'Unable to Resolve',
+      isIssueOwner: false,
+      remarks: 'Requires heavy storm sewer machinery from PWD contractor.',
+    }).allowed,
+    true
+  );
+
+  // Citizen can respond to Awaiting Citizen Information and close/reopen Resolved/Awaiting Citizen Confirmation
+  assert.equal(
+    canTransitionStatus({
+      role: 'citizen',
+      currentStatus: 'Awaiting Citizen Information',
+      nextStatus: 'Under Review',
+      isIssueOwner: true,
+    }).allowed,
+    true
+  );
+  assert.equal(
+    canTransitionStatus({
+      role: 'citizen',
+      currentStatus: 'Awaiting Citizen Confirmation',
+      nextStatus: 'Closed',
+      isIssueOwner: true,
+    }).allowed,
+    true
+  );
 });
 
 test('isIssueOverdue evaluates SLA by priority correctly', () => {
@@ -130,4 +199,34 @@ test('validateReportStep enforces 5-step photo-first wizard rules without silent
   assert.equal(step4Fail.valid, false);
   assert.ok(step4Fail.errors.pinCode);
   assert.ok(step4Fail.errors.coordinates);
+});
+
+test('getCategoryPromptHints and computeDescriptionQualityScore guide actionable complaints', () => {
+  const roadHints = getCategoryPromptHints('roads-potholes');
+  assert.equal(roadHints.photoShots.length, 3);
+  assert.ok(roadHints.detailChecklist.length >= 2);
+
+  const fallbackHints = getCategoryPromptHints('other-civic');
+  assert.equal(fallbackHints.photoShots.length, 3);
+
+  const weak = computeDescriptionQualityScore({
+    title: 'Bad',
+    description: 'Short',
+    photoCount: 0,
+    hasCoordinates: false,
+  });
+  assert.equal(weak.tier, 'Basic');
+  assert.ok(weak.missingTips.length >= 3);
+
+  const strong = computeDescriptionQualityScore({
+    title: 'Deep sunken pothole near Sony World Signal',
+    description:
+      'A wide sunken asphalt patch next to the stormwater grate forces two-wheelers to swerve sharply every evening.',
+    photoCount: 2,
+    hasCoordinates: true,
+    whenStarted: '2_3_days',
+  });
+  assert.equal(strong.score, 100);
+  assert.equal(strong.tier, 'Actionable');
+  assert.equal(strong.missingTips.length, 0);
 });

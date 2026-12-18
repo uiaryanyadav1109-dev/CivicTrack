@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bell, Menu, X } from 'lucide-react';
+import { Bell, Menu, Monitor, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { subscribeUserNotifications } from '../services/civicService';
 
 export function CivicTrackMark() {
@@ -31,6 +32,7 @@ export function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const { firebaseUser, profile } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { themePreference, resolvedTheme, cycleTheme } = useThemePreferences();
   const location = useLocation();
 
   useEffect(() => {
@@ -52,42 +54,47 @@ export function Navbar() {
       : '/dashboard';
 
   const navItems = [
+    { label: t.navHowItWorks, to: '/#how-it-works' },
     { label: t.navExploreIssues, to: '/map' },
-    { label: t.navNearbyIssues, to: '/nearby' },
+    { label: t.navAuthorities, to: '/#authorities' },
     { label: t.navPublicDashboard, to: '/analytics' },
     { label: t.navHelpCenter, to: '/help' },
-    ...(firebaseUser
-      ? [{ label: t.navDashboard, to: dashboardHref }]
-      : [{ label: t.navLogin, to: '/login' }]),
   ];
 
+  const themeLabel =
+    themePreference === 'system'
+      ? `Theme: System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})`
+      : themePreference === 'dark'
+      ? 'Theme: Dark'
+      : 'Theme: Light';
+
   return (
-    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur dark:border-[#1F2E2A] dark:bg-[#0B1110]/95">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-        {/* Zone 1: Brand Wordmark */}
+        {/* Brand Wordmark */}
         <Link
           to="/"
-          className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#111827] whitespace-nowrap shrink-0"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-tight text-[#0F172A] dark:text-slate-100"
         >
           <CivicTrackMark />
-          <span className="font-display">
-            {t.brandName}{' '}
-            <span className="text-sm font-semibold text-[#14532D]">{t.brandCountry}</span>
+          <span>
+            {t.brandName} {t.brandCountry}
           </span>
         </Link>
 
-        {/* Zone 2: Concise single-line navigation links */}
-        <nav className="hidden lg:flex items-center gap-6" aria-label="Primary navigation">
+        {/* Primary Center Navigation (single row, 5 concise items) */}
+        <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary navigation">
           {navItems.map((item) => {
-            const active = location.pathname === item.to;
+            const isHash = item.to.includes('#');
+            const active = !isHash && location.pathname === item.to;
             return (
               <Link
                 key={item.to}
                 to={item.to}
-                className={`text-sm font-medium whitespace-nowrap shrink-0 transition-colors hover:text-[#14532D] ${
+                className={`shrink-0 whitespace-nowrap text-sm font-medium transition-colors hover:text-[#14532D] dark:hover:text-emerald-400 ${
                   active
-                    ? 'text-[#14532D] underline decoration-[#10B981] decoration-2 underline-offset-8'
-                    : 'text-[#64748B]'
+                    ? 'text-[#14532D] underline decoration-[#10B981] decoration-2 underline-offset-8 dark:text-emerald-400'
+                    : 'text-[#475569] dark:text-slate-300'
                 }`}
               >
                 {item.label}
@@ -96,18 +103,36 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Zone 3: Language Switcher, Live Bell & Primary CTA */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        {/* Right Actions: Theme, Language, Notifications, Auth, Primary CTA */}
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={cycleTheme}
+            aria-label={`${themeLabel}. Switch color theme`}
+            title={themeLabel}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
+          >
+            {themePreference === 'system' ? (
+              <Monitor className="h-4 w-4" />
+            ) : resolvedTheme === 'dark' ? (
+              <Moon className="h-4 w-4 text-emerald-400" />
+            ) : (
+              <Sun className="h-4 w-4 text-amber-600" />
+            )}
+          </button>
+
           <div
             role="group"
             aria-label="Language switcher"
-            className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold shrink-0"
+            className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold dark:border-[#243631] dark:bg-[#111917]"
           >
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`rounded-md px-2 py-1 transition-colors whitespace-nowrap ${
-                language === 'en' ? 'bg-white text-[#14532D] shadow-xs' : 'text-[#64748B] hover:text-[#111827]'
+              className={`whitespace-nowrap rounded-md px-2 py-1 transition-colors ${
+                language === 'en'
+                  ? 'bg-white text-[#14532D] shadow-xs dark:bg-[#1A2623] dark:text-emerald-400'
+                  : 'text-[#64748B] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               EN
@@ -115,32 +140,49 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setLanguage('hi')}
-              className={`rounded-md px-2 py-1 transition-colors whitespace-nowrap ${
-                language === 'hi' ? 'bg-white text-[#14532D] shadow-xs' : 'text-[#64748B] hover:text-[#111827]'
+              className={`whitespace-nowrap rounded-md px-2 py-1 transition-colors ${
+                language === 'hi'
+                  ? 'bg-white text-[#14532D] shadow-xs dark:bg-[#1A2623] dark:text-emerald-400'
+                  : 'text-[#64748B] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
               हिं
             </button>
           </div>
 
-          {firebaseUser && (
+          {firebaseUser ? (
+            <>
+              <Link
+                to="/notifications"
+                aria-label={`Notifications (${unreadCount} unread)`}
+                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </span>
+                )}
+              </Link>
+              <Link
+                to={dashboardHref}
+                className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 lg:inline-flex dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+              >
+                {t.navDashboard}
+              </Link>
+            </>
+          ) : (
             <Link
-              to="/notifications"
-              aria-label={`Notifications (${unreadCount} unread)`}
-              className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#111827] hover:bg-slate-50 shrink-0"
+              to="/login"
+              className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 lg:inline-flex dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
             >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-bold text-white">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
+              {t.navLogin}
             </Link>
           )}
 
           <Link
             to="/report"
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#14532D] px-3.5 py-2 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:bg-[#166534]"
+            className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#14532D] px-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534] sm:inline-flex dark:bg-emerald-700 dark:hover:bg-emerald-600"
           >
             {t.navReportIssue}
           </Link>
@@ -150,7 +192,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 text-[#111827] lg:hidden shrink-0"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -159,22 +201,43 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-[#1F2E2A] dark:bg-[#0B1110]">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
-            {navItems.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#111827] hover:bg-slate-50"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {navItems.map((item) => {
+              const active = !item.to.includes('#') && location.pathname === item.to;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMobileOpen(false)}
+                  className={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-emerald-50 text-[#14532D] dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <Link
+              to="/nearby"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]"
+            >
+              {t.navNearbyIssues}
+            </Link>
+            <Link
+              to={firebaseUser ? dashboardHref : '/login'}
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]"
+            >
+              {firebaseUser ? t.navDashboard : t.navLogin}
+            </Link>
             <Link
               to="/report"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-[#14532D] px-4 text-sm font-medium text-white"
+              className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-white hover:bg-[#166534] dark:bg-emerald-700"
             >
               {t.navReportIssue}
             </Link>

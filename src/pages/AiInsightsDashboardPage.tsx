@@ -235,7 +235,7 @@ export default function AiInsightsDashboardPage() {
       actions={
         <Link
           to="/map?mode=authority"
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
         >
           Authority Map View
         </Link>
@@ -245,8 +245,8 @@ export default function AiInsightsDashboardPage() {
         <DataSourceNotice source={source} compact />
 
         {/* Governance Notice */}
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-[#111827]">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" />
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-[#0F172A] dark:border-[#243631] dark:bg-emerald-950/30 dark:text-slate-200">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
           <p>
             <strong>Advisory Human-in-the-Loop Governance:</strong> Gemini AI provides category,
             duplicate, and priority recommendations solely as explainable decision support. Municipal
@@ -256,14 +256,14 @@ export default function AiInsightsDashboardPage() {
         </div>
 
         {/* Authority AI Assistant */}
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
           <div className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-[#14532D]" />
+            <Bot className="h-5 w-5 text-[#14532D] dark:text-emerald-400" />
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#111827]">
+              <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Authority Operational AI Assistant
               </h2>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-[#475569] dark:text-slate-400">
                 Ask questions over your scoped CivicTrack complaint records (e.g., &ldquo;Which
                 drainage complaints are critical or overdue?&rdquo;).
               </p>
@@ -277,12 +277,12 @@ export default function AiInsightsDashboardPage() {
               onChange={(e) => setAssistantQuestion(e.target.value)}
               placeholder="Ask about recurring issues, unresolved critical reports, or ward patterns..."
               aria-label="Ask Authority AI Assistant"
-              className="flex-1 rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
+              className="flex-1 rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
             />
             <button
               type="submit"
               disabled={askingAssistant || assistantQuestion.trim().length < 4}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {askingAssistant ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -303,7 +303,7 @@ export default function AiInsightsDashboardPage() {
                 key={sample}
                 type="button"
                 onClick={() => setAssistantQuestion(sample)}
-                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-[11px] text-[#64748B] hover:text-[#111827]"
+                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-[11px] text-[#475569] hover:text-[#0F172A] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400 dark:hover:text-[#F1F5F9]"
               >
                 {sample}
               </button>
@@ -311,24 +311,36 @@ export default function AiInsightsDashboardPage() {
           </div>
 
           {assistantError && (
-            <p className="mt-3 text-xs font-medium text-[#DC2626]">{assistantError}</p>
+            <p className="mt-3 text-xs font-medium text-[#DC2626] dark:text-red-400">
+              {assistantError}
+            </p>
           )}
 
           {assistantReply && (
-            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
+            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400">
                 <span>
-                  Scope: <strong className="text-[#111827]">{assistantReply.scope}</strong> ·
-                  Source: <strong className="text-[#111827]">{assistantReply.dataSource}</strong>
+                  Scope:{' '}
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">{assistantReply.scope}</strong>{' '}
+                  · Source:{' '}
+                  <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
+                    {assistantReply.dataSource}
+                  </strong>
                 </span>
                 {assistantReply.insufficientData && (
-                  <span className="font-semibold text-amber-700">Insufficient Matching Records</span>
+                  <span className="font-semibold text-amber-700 dark:text-amber-400">
+                    Insufficient Matching Records
+                  </span>
                 )}
               </div>
-              <p className="text-sm leading-relaxed text-[#111827]">{assistantReply.answer}</p>
+              <p className="text-sm leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
+                {assistantReply.answer}
+              </p>
               {assistantReply.referencedComplaints.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-[#64748B]">Referenced Complaints</p>
+                  <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
+                    Referenced Complaints
+                  </p>
                   <div className="mt-1.5 flex flex-wrap gap-2">
                     {assistantReply.referencedComplaints.map((ref) => {
                       const match = issues.find((i) => i.complaintNumber === ref.complaintNumber);
@@ -336,14 +348,14 @@ export default function AiInsightsDashboardPage() {
                         <Link
                           key={ref.complaintNumber}
                           to={`/issues/${match.id}`}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-[#243631] dark:bg-[#111917] dark:text-emerald-400 dark:hover:bg-[#1C2A26]"
                         >
                           {ref.complaintNumber} ({ref.status})
                         </Link>
                       ) : (
                         <span
                           key={ref.complaintNumber}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#111827]"
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#0F172A] dark:border-[#243631] dark:bg-[#111917] dark:text-[#F1F5F9]"
                         >
                           {ref.complaintNumber}
                         </span>
@@ -352,21 +364,23 @@ export default function AiInsightsDashboardPage() {
                   </div>
                 </div>
               )}
-              <p className="text-[11px] text-[#64748B]">{assistantReply.advisoryNotice}</p>
+              <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                {assistantReply.advisoryNotice}
+              </p>
             </div>
           )}
         </section>
 
         {/* Recurring Civic Problem Detection */}
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-[#14532D]" />
+              <Cpu className="h-5 w-5 text-[#14532D] dark:text-emerald-400" />
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#111827]">
+                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Recurring Civic Problem Alerts
                 </h2>
-                <p className="text-xs text-[#64748B]">
+                <p className="text-xs text-[#475569] dark:text-slate-400">
                   Detect repeated spatial or category clusters and log officer review status.
                 </p>
               </div>
@@ -375,7 +389,7 @@ export default function AiInsightsDashboardPage() {
               type="button"
               disabled={generatingBriefing || issues.length === 0}
               onClick={handleGenerateAndPersistPatterns}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {generatingBriefing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>
@@ -385,9 +399,13 @@ export default function AiInsightsDashboardPage() {
           </div>
 
           {liveReport && (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm">
-              <p className="font-medium text-[#111827]">{liveReport.executiveSummary}</p>
-              <p className="mt-2 text-xs text-[#64748B]">{liveReport.explainabilityNotice}</p>
+            <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm dark:border-[#1F2E2A] dark:bg-[#16211E]">
+              <p className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                {liveReport.executiveSummary}
+              </p>
+              <p className="mt-2 text-xs text-[#475569] dark:text-slate-400">
+                {liveReport.explainabilityNotice}
+              </p>
             </div>
           )}
 
@@ -408,37 +426,41 @@ export default function AiInsightsDashboardPage() {
               {recurringInsights.map((insight) => (
                 <div
                   key={insight.id}
-                  className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4"
+                  className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#14532D]">
+                    <span className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
                       {insight.areaReference} · {insight.category}
                     </span>
-                    <span className="font-mono text-xs text-[#64748B] tabular-nums">
+                    <span className="font-mono text-xs text-[#475569] tabular-nums dark:text-slate-400">
                       {Math.round(insight.confidence * 100)}% confidence · Status:{' '}
-                      <strong className="text-[#111827]">{insight.reviewStatus}</strong>
+                      <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
+                        {insight.reviewStatus}
+                      </strong>
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-[#111827]">{insight.observation}</p>
+                  <p className="mt-1.5 text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+                    {insight.observation}
+                  </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'acknowledged')}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#111827] hover:bg-slate-50"
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
                     >
                       Acknowledge
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'action_scheduled')}
-                      className="rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#166534]"
+                      className="rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       Schedule Crew Action
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'dismissed')}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#64748B] hover:text-[#DC2626]"
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#DC2626] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400 dark:hover:text-red-400"
                     >
                       Dismiss
                     </button>
@@ -451,16 +473,16 @@ export default function AiInsightsDashboardPage() {
 
         {/* Priority Recommendations Review & Override */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-            <h2 className="font-display text-lg font-semibold text-[#111827]">
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               AI Priority Recommendations & Human Override
             </h2>
-            <p className="mt-1 text-xs text-[#64748B]">
+            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
               Compare AI urgency proposals against official priority and record an override reason.
             </p>
 
             {priorityRecs.length === 0 ? (
-              <p className="mt-4 text-xs text-[#64748B]">
+              <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
                 No AI priority recommendations stored yet. Submissions analyzed by Gemini appear here.
               </p>
             ) : (
@@ -470,25 +492,27 @@ export default function AiInsightsDashboardPage() {
                   return (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs"
+                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
                           to={`/issues/${rec.issueId}`}
-                          className="font-mono font-semibold text-[#14532D] hover:underline"
+                          className="font-mono font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
                         >
                           {issue?.complaintNumber || rec.issueId}
                         </Link>
                         <div className="flex items-center gap-2">
                           <PriorityIndicator priority={rec.recommendedPriority} />
-                          <span className="font-mono text-[#64748B]">
+                          <span className="font-mono text-[#475569] dark:text-slate-400">
                             ({Math.round(rec.confidence * 100)}%)
                           </span>
                         </div>
                       </div>
-                      <p className="mt-1.5 text-sm text-[#111827]">{rec.explanation}</p>
+                      <p className="mt-1.5 text-sm text-[#0F172A] dark:text-[#F1F5F9]">
+                        {rec.explanation}
+                      </p>
                       {rec.finalPriority ? (
-                        <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#14532D]">
+                        <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Official decision: {rec.finalPriority} — {rec.overrideReason}
                         </p>
@@ -499,7 +523,7 @@ export default function AiInsightsDashboardPage() {
                             setOverrideTarget(rec);
                             setOverridePriority(rec.recommendedPriority);
                           }}
-                          className="mt-2.5 rounded-md border border-[#14532D] bg-white px-3 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                          className="mt-2.5 rounded-md border border-[#14532D] bg-white px-3 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-400 dark:hover:bg-[#1C2A26]"
                         >
                           Review / Override Priority
                         </button>
@@ -512,17 +536,17 @@ export default function AiInsightsDashboardPage() {
           </section>
 
           {/* Duplicate Candidates & Triage Log */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-            <h2 className="font-display text-lg font-semibold text-[#111827]">
+          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               Flagged Duplicate Candidates ({duplicates.length})
             </h2>
-            <p className="mt-1 text-xs text-[#64748B]">
+            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
               Confirm or dismiss potential duplicate complaints surfaced by hybrid geospatial + AI
               screening.
             </p>
 
             {duplicates.length === 0 ? (
-              <p className="mt-4 text-xs text-[#64748B]">
+              <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
                 No duplicate candidates flagged yet.
               </p>
             ) : (
@@ -530,25 +554,25 @@ export default function AiInsightsDashboardPage() {
                 {duplicates.slice(0, 12).map((dup) => (
                   <div
                     key={dup.id}
-                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs"
+                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono font-semibold text-[#111827]">
+                      <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Matches{' '}
                         <Link
                           to={`/issues/${dup.candidateIssueId}`}
-                          className="text-[#14532D] underline"
+                          className="text-[#14532D] underline dark:text-emerald-400"
                         >
                           {dup.candidateComplaintNumber}
                         </Link>
                       </span>
-                      <span className="font-mono text-[#64748B]">
+                      <span className="font-mono text-[#475569] dark:text-slate-400">
                         {Math.round(dup.similarityScore * 100)}% · {dup.geographicDistanceMeters}m
                       </span>
                     </div>
-                    <p className="mt-1.5 text-[#64748B]">{dup.explanation}</p>
+                    <p className="mt-1.5 text-[#475569] dark:text-slate-400">{dup.explanation}</p>
                     <div className="mt-2.5 flex items-center justify-between gap-2">
-                      <span className="font-semibold text-[#111827]">
+                      <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Status: {dup.reviewStatus}
                       </span>
                       {dup.reviewStatus === 'pending_review' && (
@@ -556,14 +580,14 @@ export default function AiInsightsDashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleDuplicateDecision(dup.id, 'confirmed_duplicate')}
-                            className="rounded bg-[#14532D] px-2.5 py-1 font-semibold text-white"
+                            className="rounded bg-[#14532D] px-2.5 py-1 font-semibold text-white dark:bg-emerald-600"
                           >
                             Confirm Duplicate
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDuplicateDecision(dup.id, 'dismissed')}
-                            className="rounded border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#64748B]"
+                            className="rounded border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400"
                           >
                             Dismiss
                           </button>
@@ -576,11 +600,11 @@ export default function AiInsightsDashboardPage() {
             )}
 
             {analyses.length > 0 && (
-              <div className="mt-6 border-t border-slate-100 pt-4">
-                <h3 className="text-xs font-semibold text-[#111827]">
+              <div className="mt-6 border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+                <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Recent AI Triage Runs ({analyses.length})
                 </h3>
-                <ul className="mt-2 space-y-1.5 text-xs text-[#64748B]">
+                <ul className="mt-2 space-y-1.5 text-xs text-[#475569] dark:text-slate-400">
                   {analyses.slice(0, 5).map((a) => (
                     <li key={a.id} className="flex items-center justify-between gap-2">
                       <span className="truncate font-mono">
@@ -600,33 +624,36 @@ export default function AiInsightsDashboardPage() {
         {/* Override Modal */}
         {overrideTarget && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 dark:bg-black/70"
             role="dialog"
             aria-modal="true"
           >
             <form
               onSubmit={handleSubmitPriorityReview}
-              className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+              className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#243631] dark:bg-[#111917]"
             >
               <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-amber-600" />
-                <h3 className="font-display text-lg font-semibold text-[#111827]">
+                <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+                <h3 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Review & Override AI Priority
                 </h3>
               </div>
-              <p className="text-xs text-[#64748B]">
-                AI recommended <strong>{overrideTarget.recommendedPriority}</strong>:{' '}
-                {overrideTarget.explanation}
+              <p className="text-xs text-[#475569] dark:text-slate-400">
+                AI recommended{' '}
+                <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
+                  {overrideTarget.recommendedPriority}
+                </strong>
+                : {overrideTarget.explanation}
               </p>
 
               <div>
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Official Priority Decision
                 </label>
                 <select
                   value={overridePriority}
                   onChange={(e) => setOverridePriority(e.target.value as IssuePriority)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
                 >
                   {ISSUE_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
@@ -637,7 +664,7 @@ export default function AiInsightsDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#111827]">
+                <label className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Reason / Inspection Note
                 </label>
                 <textarea
@@ -646,7 +673,7 @@ export default function AiInsightsDashboardPage() {
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Document why you accepted or adjusted the AI urgency recommendation..."
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
                 />
               </div>
 
@@ -654,14 +681,14 @@ export default function AiInsightsDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setOverrideTarget(null)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-[#111827]"
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingOverride}
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white"
+                  className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-600"
                 >
                   {savingOverride ? 'Saving...' : 'Confirm Official Decision'}
                 </button>

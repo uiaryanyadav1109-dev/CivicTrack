@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Bell,
   BellRing,
   CheckCircle2,
   Cpu,
+  Edit3,
   Flag,
   ImagePlus,
   Loader2,
@@ -16,20 +17,27 @@ import {
   Scale,
   Star,
   ThumbsUp,
+  Trash2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { CivicMap } from '../components/CivicMap';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
-import { EmptyState } from '../components/UiPrimitives';
+import { ConfirmDialog, EmptyState, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
-import { aiSummarizeIssue, uploadIssueImage } from '../services/apiClient';
+import {
+  aiSummarizeIssue,
+  recommendDepartmentApi,
+  uploadIssueImage,
+} from '../services/apiClient';
 import {
   addIssueComment,
   appendAdditionalIssueEvidence,
   checkUserFollowedIssue,
   checkUserSupportedIssue,
+  citizenDeleteSubmittedIssue,
+  citizenUpdateSubmittedIssue,
   citizenVerifyOrReopenIssue,
   fetchAppealsForContext,
   fetchCategories,
@@ -50,12 +58,14 @@ import type {
   AiIssueSummary,
   AppealRecord,
   CivicIssue,
+  DepartmentRecommendationResponse,
   IssueComment,
   IssueStatusHistoryEntry,
 } from '../types/civic';
 
 export default function IssueDetailsPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const { firebaseUser, profile } = useAuth();
   const { language, translateCategoryName } = useLanguage();
   const { pushToast } = useToast();
@@ -99,6 +109,19 @@ export default function IssueDetailsPage() {
   const [summarizing, setSummarizing] = useState(false);
   const [aiDigest, setAiDigest] = useState<AiIssueSummary | null>(null);
   const [retryingAi, setRetryingAi] = useState(false);
+
+  // Authority/Admin AI Department Recommendation
+  const [recommendingDept, setRecommendingDept] = useState(false);
+  const [deptRecommendation, setDeptRecommendation] =
+    useState<DepartmentRecommendationResponse | null>(null);
+
+  // Citizen Edit & Withdraw for Submitted reports
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
 
   // Live Firestore listeners
   useEffect(() => {
@@ -458,7 +481,87 @@ export default function IssueDetailsPage() {
     }
   };
 
+  const handleRecommendDepartment = async () => {
+    if (!issue || !firebaseUser) return;
+    setRecommendingDept(true);
+    try {
+      const rec = await recommendDepartmentApi({
+        issueId: issue.id,
+        title: issue.title,
+        description: issue.description,
+        categoryName: issue.categoryName,
+        areaWard: issue.areaWard,
+      });
+      setDeptRecommendation(rec);
+    } catch (err) {
+      pushToast({
+        title: 'Department recommendation unavailable',
+        message: err instanceof Error ? err.message : 'Unable to suggest department.',
+        variant: 'error',
+      });
+    } finally {
+      setRecommendingDept(false);
+    }
+  };
+
+  const handleOpenEditModal = () => {
+    if (!issue) return;
+    setEditTitle(issue.title);
+    setEditDescription(issue.description);
+    setEditModalOpen(true);
+  };
+
+  const handleSaveCitizenEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!issue || !firebaseUser || !profile) return;
+    setSavingEdit(true);
+    try {
+      await citizenUpdateSubmittedIssue({
+        issue,
+        citizenUid: firebaseUser.uid,
+        citizenName: profile.fullName,
+        title: editTitle,
+        description: editDescription,
+      });
+      setEditModalOpen(false);
+      pushToast({ title: 'Complaint details updated', variant: 'success' });
+    } catch (err) {
+      pushToast({
+        title: 'Could not update complaint',
+        message: err instanceof Error ? err.message : 'Ensure complaint is still in Submitted status.',
+        variant: 'error',
+      });
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleWithdrawComplaint = async () => {
+    if (!issue || !firebaseUser) return;
+    setWithdrawing(true);
+    try {
+      await citizenDeleteSubmittedIssue({
+        issue,
+        citizenUid: firebaseUser.uid,
+      });
+      setWithdrawDialogOpen(false);
+      pushToast({ title: 'Complaint withdrawn and removed', variant: 'info' });
+      navigate('/my-reports');
+    } catch (err) {
+      pushToast({
+        title: 'Could not withdraw complaint',
+        message: err instanceof Error ? err.message : 'Only Submitted complaints can be withdrawn.',
+        variant: 'error',
+      });
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
   const isOwner = Boolean(firebaseUser && issue && issue.citizenId === firebaseUser.uid);
+  const canCitizenModifySubmitted = Boolean(
+    isOwner && issue && !issue.isDemoSeed && issue.status === 'Submitted'
+  );
   const canAddEvidence = Boolean(
     isOwner &&
       issue &&
@@ -466,35 +569,41 @@ export default function IssueDetailsPage() {
       !['Resolved', 'Verified'].includes(issue.status) &&
       (issue.imageUrls?.length ?? 0) < 5
   );
+  const isAuthorityOrAdmin = Boolean(
+    profile && (profile.role === 'authority' || profile.role === 'admin')
+  );
   const canRetryAi = Boolean(
     firebaseUser &&
       issue &&
       !issue.isDemoSeed &&
-      (isOwner || profile?.role === 'authority' || profile?.role === 'admin') &&
+      (isOwner || isAuthorityOrAdmin) &&
       (issue.aiAnalysisStatus === 'failed' ||
         issue.aiAnalysisStatus === 'pending' ||
         !issue.aiAnalysisStatus)
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
       <Navbar />
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/map"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#64748B] hover:text-[#111827]"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Public Map
           </Link>
-          <Link to="/nearby" className="text-xs font-semibold text-[#14532D] hover:underline">
+          <Link
+            to="/nearby"
+            className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+          >
             Browse Nearby Issues →
           </Link>
         </div>
 
         {loading ? (
-          <div className="mt-6 h-80 animate-pulse rounded-xl border border-slate-200 bg-white" />
+          <div className="mt-6 h-80 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]" />
         ) : !issue ? (
           <div className="mt-6">
             <EmptyState
@@ -503,7 +612,7 @@ export default function IssueDetailsPage() {
               action={
                 <Link
                   to="/map"
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white"
+                  className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
                 >
                   Browse Public Map
                 </Link>
@@ -515,11 +624,11 @@ export default function IssueDetailsPage() {
             {source === 'demonstration' && <DataSourceNotice source="demonstration" compact />}
 
             {/* Primary Issue Header Card */}
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 dark:border-[#1F2E2A] dark:bg-[#111917]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-                    <span className="font-mono font-semibold text-[#111827]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
+                    <span className="font-mono font-semibold text-[#0F172A] dark:text-slate-100">
                       {issue.complaintNumber}
                     </span>
                     <span aria-hidden="true">·</span>
@@ -532,7 +641,7 @@ export default function IssueDetailsPage() {
                       Submitted {formatIstDate(issue.createdAt, true)}
                     </span>
                   </div>
-                  <h1 className="mt-2 font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+                  <h1 className="mt-2 font-display text-2xl font-bold text-balance text-[#0F172A] sm:text-3xl dark:text-slate-100">
                     {issue.title}
                   </h1>
                 </div>
@@ -544,10 +653,10 @@ export default function IssueDetailsPage() {
                   <button
                     type="button"
                     onClick={handleToggleSupport}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       supported
-                        ? 'border-[#14532D] bg-[#14532D] text-white'
-                        : 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50'
+                        ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-600 dark:bg-emerald-600'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -558,20 +667,41 @@ export default function IssueDetailsPage() {
                   <button
                     type="button"
                     onClick={handleToggleFollow}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       following
-                        ? 'border-sky-600 bg-sky-50 text-sky-900'
-                        : 'border-slate-200 bg-white text-[#111827] hover:bg-slate-50'
+                        ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/50 dark:text-sky-300'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
                     }`}
                   >
                     {following ? (
-                      <BellRing className="h-3.5 w-3.5 text-sky-700" />
+                      <BellRing className="h-3.5 w-3.5 text-sky-700 dark:text-sky-400" />
                     ) : (
                       <Bell className="h-3.5 w-3.5" />
                     )}
                     <span className="font-mono tabular-nums">{issue.followerCount ?? 0}</span>
                     <span>{following ? 'Following' : 'Follow'}</span>
                   </button>
+
+                  {canCitizenModifySubmitted && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleOpenEditModal}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWithdrawDialogOpen(true)}
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 dark:border-red-900 dark:bg-[#16211E] dark:text-red-400 dark:hover:bg-red-950/40"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Withdraw</span>
+                      </button>
+                    </>
+                  )}
 
                   {firebaseUser && !issue.isDemoSeed && (
                     <button
@@ -584,7 +714,7 @@ export default function IssueDetailsPage() {
                         })
                       }
                       title="Flag spam, abusive text, or accidental PII exposure"
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-[#64748B] hover:border-red-200 hover:text-[#DC2626]"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-200 hover:text-[#DC2626] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400 dark:hover:border-red-900 dark:hover:text-red-400"
                     >
                       <Flag className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Report</span>
@@ -596,22 +726,24 @@ export default function IssueDetailsPage() {
               <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
                 <div className="min-w-0 space-y-5 lg:col-span-7">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#111827]">Description</h2>
-                    <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#64748B]">
+                    <h2 className="text-sm font-semibold text-[#0F172A] dark:text-slate-100">
+                      Description
+                    </h2>
+                    <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-[#475569] dark:text-slate-400">
                       {issue.description}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-[#64748B]">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
                       <span>
                         {issue.locationAddress} ({issue.areaWard}
                         {issue.pinCode ? ` · PIN ${issue.pinCode}` : ''})
                       </span>
                     </span>
                     {issue.locationSource && (
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-[#111827]">
+                      <span className="font-medium text-[#0F172A] dark:text-slate-200">
                         Pin source:{' '}
                         {language === 'hi'
                           ? getOriginProvenanceLabel(issue.locationSource).hiLabel
@@ -621,33 +753,46 @@ export default function IssueDetailsPage() {
                     {issue.assignedDepartmentName && (
                       <span>
                         Assigned Department:{' '}
-                        <strong className="text-[#111827]">{issue.assignedDepartmentName}</strong>
+                        <strong className="text-[#0F172A] dark:text-slate-100">
+                          {issue.assignedDepartmentName}
+                        </strong>
+                      </span>
+                    )}
+                    {issue.whenStarted && (
+                      <span>
+                        Started:{' '}
+                        <strong className="text-[#0F172A] dark:text-slate-100">
+                          {issue.whenStarted.replace(/_/g, ' ')}
+                        </strong>
+                        {issue.isOngoing ? ' (ongoing)' : ''}
                       </span>
                     )}
                     {issue.fieldCheckInAt && (
-                      <span className="text-[#14532D]">
+                      <span className="text-[#14532D] dark:text-emerald-400">
                         Officer site check-in logged: {formatIstDate(issue.fieldCheckInAt, true)}
                       </span>
                     )}
                   </div>
 
                   {issue.officialRemarks && (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4">
-                      <p className="text-xs font-semibold text-[#14532D]">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                      <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
                         Official Authority Decision &amp; Remarks
                       </p>
-                      <p className="mt-1 text-sm text-[#111827]">{issue.officialRemarks}</p>
+                      <p className="mt-1 text-sm text-[#0F172A] dark:text-slate-100">
+                        {issue.officialRemarks}
+                      </p>
                     </div>
                   )}
 
                   {/* AI Recommendation (Advisory) */}
-                  <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4">
+                  <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
-                        <Cpu className="h-3.5 w-3.5 text-[#14532D]" />
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-slate-100">
+                        <Cpu className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
                         <span>AI Advisory Analysis</span>
                         {issue.aiAnalysisStatus && (
-                          <span className="font-mono text-[11px] font-normal text-[#64748B]">
+                          <span className="font-mono text-[11px] font-normal text-[#475569] dark:text-slate-400">
                             ({issue.aiAnalysisStatus})
                           </span>
                         )}
@@ -658,10 +803,21 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={retryingAi}
                             onClick={handleRetryAiEnrichment}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#111827] hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                           >
                             <RefreshCw className={`h-3 w-3 ${retryingAi ? 'animate-spin' : ''}`} />
                             <span>{retryingAi ? 'Retrying...' : 'Retry AI Analysis'}</span>
+                          </button>
+                        )}
+                        {isAuthorityOrAdmin && !issue.isDemoSeed && (
+                          <button
+                            type="button"
+                            disabled={recommendingDept}
+                            onClick={handleRecommendDepartment}
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                          >
+                            {recommendingDept && <Loader2 className="h-3 w-3 animate-spin" />}
+                            <span>Suggest Department</span>
                           </button>
                         )}
                         {firebaseUser && (
@@ -669,7 +825,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={summarizing}
                             onClick={handleGenerateAiSummary}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14532D] hover:bg-emerald-50"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                           >
                             {summarizing && <Loader2 className="h-3 w-3 animate-spin" />}
                             <span>{summarizing ? 'Summarizing...' : 'AI Status Digest'}</span>
@@ -679,13 +835,13 @@ export default function IssueDetailsPage() {
                     </div>
 
                     {(issue.aiSummary || issue.aiExplainabilitySummary) && (
-                      <p className="text-xs leading-relaxed text-[#64748B]">
+                      <p className="text-xs leading-relaxed text-[#475569] dark:text-slate-400">
                         {issue.aiSummary || issue.aiExplainabilitySummary}
                       </p>
                     )}
 
                     {(issue.aiRecommendedCategory || issue.aiRecommendedPriority) && (
-                      <p className="text-[11px] text-[#64748B]">
+                      <p className="text-[11px] text-[#475569] dark:text-slate-400">
                         AI Proposed: {issue.aiRecommendedCategory || issue.categoryName} ·{' '}
                         {issue.aiRecommendedPriority || issue.priority} priority
                         {typeof issue.aiConfidence === 'number'
@@ -695,15 +851,29 @@ export default function IssueDetailsPage() {
                       </p>
                     )}
 
+                    {deptRecommendation && (
+                      <div className="space-y-1 border-t border-slate-200 pt-2.5 text-xs dark:border-[#1F2E2A]">
+                        <p className="font-semibold text-[#14532D] dark:text-emerald-400">
+                          Recommended Municipal Unit: {deptRecommendation.recommendedDepartmentName}{' '}
+                          ({Math.round(deptRecommendation.confidence * 100)}% confidence)
+                        </p>
+                        <p className="text-[#475569] dark:text-slate-400">
+                          {deptRecommendation.rationale}
+                        </p>
+                      </div>
+                    )}
+
                     {aiDigest && (
-                      <div className="space-y-1.5 border-t border-slate-200 pt-2.5 text-xs">
-                        <p className="font-medium text-[#111827]">{aiDigest.conciseSummary}</p>
-                        <ul className="list-disc pl-4 text-[#64748B]">
+                      <div className="space-y-1.5 border-t border-slate-200 pt-2.5 text-xs dark:border-[#1F2E2A]">
+                        <p className="font-medium text-[#0F172A] dark:text-slate-100">
+                          {aiDigest.conciseSummary}
+                        </p>
+                        <ul className="list-disc pl-4 text-[#475569] dark:text-slate-400">
                           {aiDigest.keyFacts.map((fact) => (
                             <li key={fact}>{fact}</li>
                           ))}
                         </ul>
-                        <p className="text-[11px] text-[#64748B]">
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
                           {aiDigest.verificationStatusNote}
                         </p>
                       </div>
@@ -714,11 +884,11 @@ export default function IssueDetailsPage() {
                   {(issue.imageUrls.length > 0 || canAddEvidence) && (
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="text-sm font-semibold text-[#111827]">
+                        <h2 className="text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                           Submitted Photographs ({issue.imageUrls.length}/5)
                         </h2>
                         {canAddEvidence && (
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40">
                             {uploadingMorePhoto ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
@@ -743,7 +913,7 @@ export default function IssueDetailsPage() {
                             return (
                               <div
                                 key={url + idx}
-                                className="overflow-hidden rounded-lg border border-slate-200 bg-white"
+                                className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#16211E]"
                               >
                                 <img
                                   src={url}
@@ -752,8 +922,8 @@ export default function IssueDetailsPage() {
                                   className="h-44 w-full object-cover"
                                 />
                                 {evMeta && (
-                                  <div className="border-t border-slate-100 px-2.5 py-1.5 text-[11px] text-[#64748B]">
-                                    <p className="font-medium text-[#111827]">
+                                  <div className="border-t border-slate-100 px-2.5 py-1.5 text-[11px] text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
+                                    <p className="font-medium text-[#0F172A] dark:text-slate-200">
                                       {evMeta.caption ||
                                         getOriginProvenanceLabel(evMeta.origin).label}
                                     </p>
@@ -777,7 +947,7 @@ export default function IssueDetailsPage() {
                     zoom={15}
                     heightClass="h-72"
                   />
-                  <p className="mt-2 font-mono text-xs text-[#64748B] tabular-nums">
+                  <p className="mt-2 font-mono text-xs text-[#475569] tabular-nums dark:text-slate-400">
                     Coordinates: {issue.latitude.toFixed(5)}, {issue.longitude.toFixed(5)}
                   </p>
                 </div>
@@ -791,64 +961,72 @@ export default function IssueDetailsPage() {
               issue.beforeImageUrl ||
               issue.afterImageUrl ||
               appeals.length > 0) && (
-              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-                <h2 className="font-display text-lg font-semibold text-[#111827]">
+              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                   Resolution Evidence, Citizen Rating &amp; Appeals
                 </h2>
                 {issue.resolutionDescription && (
-                  <p className="mt-1.5 text-sm text-[#64748B]">{issue.resolutionDescription}</p>
+                  <p className="mt-1.5 text-sm text-[#475569] dark:text-slate-400">
+                    {issue.resolutionDescription}
+                  </p>
                 )}
 
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   {issue.beforeImageUrl && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold text-[#64748B]">Before Repair</p>
+                      <p className="mb-1.5 text-xs font-semibold text-[#475569] dark:text-slate-400">
+                        Before Repair
+                      </p>
                       <img
                         src={issue.beforeImageUrl}
                         alt="Before municipal repair"
                         referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-slate-200 object-cover"
+                        className="h-52 w-full rounded-lg border border-slate-200 object-cover dark:border-[#1F2E2A]"
                       />
                     </div>
                   )}
                   {issue.afterImageUrl && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold text-[#14532D]">After Repair</p>
+                      <p className="mb-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                        After Repair
+                      </p>
                       <img
                         src={issue.afterImageUrl}
                         alt="After municipal repair"
                         referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-emerald-200 object-cover"
+                        className="h-52 w-full rounded-lg border border-emerald-200 object-cover dark:border-emerald-900"
                       />
                     </div>
                   )}
                 </div>
 
                 {typeof issue.resolutionRating === 'number' && (
-                  <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs">
-                    <p className="font-semibold text-[#14532D]">
+                  <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/30">
+                    <p className="font-semibold text-[#14532D] dark:text-emerald-400">
                       Citizen Resolution Rating: {issue.resolutionRating} / 5 Stars
                     </p>
                     {issue.resolutionFeedback && (
-                      <p className="mt-1 text-[#111827]">{issue.resolutionFeedback}</p>
+                      <p className="mt-1 text-[#0F172A] dark:text-slate-200">
+                        {issue.resolutionFeedback}
+                      </p>
                     )}
                   </div>
                 )}
 
                 {issue.status === 'Resolved' && isOwner && !issue.isDemoSeed && (
-                  <div className="mt-6 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5">
+                  <div className="mt-6 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900 dark:bg-emerald-950/25">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#14532D]">
+                      <h3 className="text-sm font-semibold text-[#14532D] dark:text-emerald-400">
                         Verify Completion &amp; Rate Resolution Quality
                       </h3>
-                      <p className="mt-1 text-xs text-[#64748B]">
+                      <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                         Inspect the after-repair evidence above. Rate and verify if resolved, or
                         reopen / submit a formal appeal with counter-evidence if incomplete.
                       </p>
                     </div>
 
                     <div>
-                      <span className="block text-xs font-medium text-[#111827]">
+                      <span className="block text-xs font-medium text-[#0F172A] dark:text-slate-200">
                         Quality Rating (1–5 Stars)
                       </span>
                       <div className="mt-1.5 flex items-center gap-1.5">
@@ -860,8 +1038,8 @@ export default function IssueDetailsPage() {
                             aria-label={`Rate ${starVal} out of 5`}
                             className={`rounded-md border p-1.5 transition-colors ${
                               starVal <= rating
-                                ? 'border-amber-400 bg-amber-50 text-amber-500'
-                                : 'border-slate-200 bg-white text-slate-300'
+                                ? 'border-amber-400 bg-amber-50 text-amber-500 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
+                                : 'border-slate-200 bg-white text-slate-300 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-600'
                             }`}
                           >
                             <Star className="h-4 w-4 fill-current" />
@@ -875,7 +1053,7 @@ export default function IssueDetailsPage() {
                       onChange={(e) => setVerifyRemarks(e.target.value)}
                       rows={2}
                       placeholder="Optional feedback on repair quality or incomplete work..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#14532D] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
                     />
 
                     <div className="flex flex-wrap gap-3">
@@ -883,7 +1061,7 @@ export default function IssueDetailsPage() {
                         type="button"
                         disabled={verifying}
                         onClick={() => handleCitizenVerification('verify')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Verify &amp; Submit {rating}-Star Rating</span>
@@ -892,7 +1070,7 @@ export default function IssueDetailsPage() {
                         type="button"
                         disabled={verifying}
                         onClick={() => handleCitizenVerification('reopen')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:bg-[#111917] dark:text-red-400 dark:hover:bg-red-950/40"
                       >
                         <RotateCcw className="h-4 w-4" />
                         <span>Reopen Complaint</span>
@@ -900,9 +1078,9 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAppealForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
                       >
-                        <Scale className="h-4 w-4 text-[#14532D]" />
+                        <Scale className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
                         <span>{showAppealForm ? 'Cancel Appeal' : 'File Formal Appeal'}</span>
                       </button>
                     </div>
@@ -916,9 +1094,9 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAppealForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                       >
-                        <Scale className="h-4 w-4 text-[#14532D]" />
+                        <Scale className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
                         <span>{showAppealForm ? 'Hide Appeal Form' : 'Submit Formal Appeal'}</span>
                       </button>
                     </div>
@@ -927,9 +1105,9 @@ export default function IssueDetailsPage() {
                 {showAppealForm && (
                   <form
                     onSubmit={handleSubmitAppeal}
-                    className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4"
+                    className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
                   >
-                    <p className="text-xs font-semibold text-[#111827]">
+                    <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
                       Submit Appeal with Counter-Evidence (Reviewed by Department Head / Admin)
                     </p>
                     <textarea
@@ -937,11 +1115,11 @@ export default function IssueDetailsPage() {
                       value={appealReason}
                       onChange={(e) => setAppealReason(e.target.value)}
                       placeholder="Explain why the resolution was premature or unsatisfactory (at least 10 characters)..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-[#14532D] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827]">
-                        <ImagePlus className="h-3.5 w-3.5 text-[#14532D]" />
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100">
+                        <ImagePlus className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
                         <span>Attach Counter-Evidence Photo ({appealEvidenceUrls.length}/5)</span>
                         <input
                           type="file"
@@ -953,7 +1131,7 @@ export default function IssueDetailsPage() {
                       <button
                         type="submit"
                         disabled={submittingAppeal}
-                        className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                        className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                       >
                         {submittingAppeal ? 'Submitting Appeal...' : 'Submit Appeal'}
                       </button>
@@ -962,26 +1140,26 @@ export default function IssueDetailsPage() {
                 )}
 
                 {appeals.length > 0 && (
-                  <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+                    <h3 className="text-xs font-semibold text-[#475569] dark:text-slate-400">
                       Appeal History ({appeals.length})
                     </h3>
                     {appeals.map((apl) => (
                       <div
                         key={apl.id}
-                        className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs"
+                        className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#111827]">
+                          <span className="font-semibold capitalize text-[#0F172A] dark:text-slate-100">
                             Status: {apl.status.replace('_', ' ')}
                           </span>
-                          <span className="font-mono text-[#64748B]">
+                          <span className="font-mono text-[#475569] dark:text-slate-400">
                             {formatIstDate(apl.createdAt, true)}
                           </span>
                         </div>
-                        <p className="mt-1 text-[#111827]">{apl.reason}</p>
+                        <p className="mt-1 text-[#0F172A] dark:text-slate-200">{apl.reason}</p>
                         {apl.reviewNote && (
-                          <p className="mt-1 text-[#14532D]">
+                          <p className="mt-1 text-[#14532D] dark:text-emerald-400">
                             Reviewer note ({apl.reviewerName || 'Official'}): {apl.reviewNote}
                           </p>
                         )}
@@ -994,24 +1172,26 @@ export default function IssueDetailsPage() {
 
             {/* Status Timeline & Community Comments */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6">
-                <h2 className="font-display text-lg font-semibold text-[#111827]">
+              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                   Status Timeline (IST)
                 </h2>
                 <ol className="mt-4 space-y-4">
                   {history.map((entry) => (
                     <li
                       key={entry.id}
-                      className="flex flex-col gap-1 border-b border-slate-100 pb-3 last:border-0"
+                      className="flex flex-col gap-1 border-b border-slate-100 pb-3 last:border-0 dark:border-[#1F2E2A]"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#14532D]">{entry.newStatus}</span>
-                        <span className="font-mono text-[#64748B] tabular-nums">
+                        <span className="font-semibold text-[#14532D] dark:text-emerald-400">
+                          {entry.newStatus}
+                        </span>
+                        <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
                           {formatIstDate(entry.createdAt, true)}
                         </span>
                       </div>
-                      <p className="text-sm text-[#111827]">{entry.remarks}</p>
-                      <p className="text-xs text-[#64748B]">
+                      <p className="text-sm text-[#0F172A] dark:text-slate-100">{entry.remarks}</p>
+                      <p className="text-xs text-[#475569] dark:text-slate-400">
                         Updated by {entry.changedByName} ({entry.changedByRole})
                       </p>
                     </li>
@@ -1019,19 +1199,22 @@ export default function IssueDetailsPage() {
                 </ol>
               </section>
 
-              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6">
+              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-[#14532D]" />
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                  <MessageSquare className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                     Public Comments ({comments.length})
                   </h2>
                 </div>
 
                 <div className="mt-4 space-y-3">
                   {comments.map((c) => (
-                    <div key={c.id} className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3.5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#64748B]">
-                        <span className="font-semibold text-[#111827]">
+                    <div
+                      key={c.id}
+                      className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3.5 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400">
+                        <span className="font-semibold text-[#0F172A] dark:text-slate-100">
                           {c.authorName} · {c.authorRole}
                         </span>
                         <div className="flex items-center gap-2">
@@ -1049,14 +1232,14 @@ export default function IssueDetailsPage() {
                                 })
                               }
                               aria-label={`Report comment by ${c.authorName}`}
-                              className="text-slate-400 hover:text-[#DC2626]"
+                              className="text-slate-400 hover:text-[#DC2626] dark:hover:text-red-400"
                             >
                               <Flag className="h-3 w-3" />
                             </button>
                           )}
                         </div>
                       </div>
-                      <p className="mt-1.5 text-sm text-[#111827]">{c.comment}</p>
+                      <p className="mt-1.5 text-sm text-[#0F172A] dark:text-slate-200">{c.comment}</p>
                     </div>
                   ))}
                 </div>
@@ -1068,19 +1251,22 @@ export default function IssueDetailsPage() {
                       onChange={(e) => setCommentText(e.target.value)}
                       rows={2}
                       placeholder="Add an on-the-ground observation or update..."
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-[#14532D] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
                     />
                     <button
                       type="submit"
                       disabled={submittingComment || !commentText.trim()}
-                      className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                      className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       {submittingComment ? 'Posting...' : 'Post Comment'}
                     </button>
                   </form>
                 ) : (
-                  <p className="mt-4 text-xs text-[#64748B]">
-                    <Link to="/login" className="font-semibold text-[#14532D] hover:underline">
+                  <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
+                    <Link
+                      to="/login"
+                      className="font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                    >
                       Sign in
                     </Link>{' '}
                     to endorse, follow, or comment on this report.
@@ -1092,6 +1278,72 @@ export default function IssueDetailsPage() {
         )}
       </main>
 
+      {/* Citizen Edit Submitted Complaint Modal */}
+      <Modal
+        open={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        title="Edit Submitted Complaint"
+      >
+        <form onSubmit={handleSaveCitizenEdit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200">
+              Complaint Title
+            </label>
+            <input
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              minLength={5}
+              maxLength={160}
+              required
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200">
+              Detailed Description
+            </label>
+            <textarea
+              rows={4}
+              value={editDescription}
+              onChange={(e) => setEditDescription(e.target.value)}
+              minLength={15}
+              maxLength={4000}
+              required
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setEditModalOpen(false)}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:text-slate-200"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingEdit}
+              className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            >
+              {savingEdit ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Citizen Withdraw Submitted Complaint Dialog */}
+      <ConfirmDialog
+        open={withdrawDialogOpen}
+        onClose={() => setWithdrawDialogOpen(false)}
+        onConfirm={handleWithdrawComplaint}
+        title="Withdraw Submitted Complaint"
+        message="This permanently removes your complaint while it is still in Submitted status. You cannot undo this action."
+        confirmLabel="Withdraw Complaint"
+        destructive
+        loading={withdrawing}
+      />
+
       {/* Abuse / Moderation Flag Modal */}
       {abuseTarget && (
         <div
@@ -1102,17 +1354,19 @@ export default function IssueDetailsPage() {
         >
           <form
             onSubmit={handleSubmitAbuse}
-            className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+            className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#1F2E2A] dark:bg-[#111917]"
           >
-            <h2 className="font-display text-lg font-semibold text-[#111827]">
+            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
               Flag Content ({abuseTarget.label})
             </h2>
             <div>
-              <label className="block text-xs font-medium text-[#111827]">Reason</label>
+              <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200">
+                Reason
+              </label>
               <select
                 value={abuseReason}
                 onChange={(e) => setAbuseReason(e.target.value as AbuseReportRecord['reason'])}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
               >
                 <option value="spam_or_fake">Spam or fake report</option>
                 <option value="abusive_language">Abusive or offensive content</option>
@@ -1122,20 +1376,22 @@ export default function IssueDetailsPage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#111827]">Details</label>
+              <label className="block text-xs font-medium text-[#0F172A] dark:text-slate-200">
+                Details
+              </label>
               <textarea
                 rows={3}
                 value={abuseDetails}
                 onChange={(e) => setAbuseDetails(e.target.value)}
                 placeholder="Briefly describe the issue for platform moderators..."
-                className="mt-1 w-full rounded-lg border border-slate-200 p-2.5 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAbuseTarget(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#111827]"
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:text-slate-200"
               >
                 Cancel
               </button>

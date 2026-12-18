@@ -25,6 +25,8 @@ export interface OfflineComplaintDraft {
   title: string;
   priority: IssuePriority;
   description: string;
+  whenStarted?: string;
+  isOngoing?: boolean;
   stateUt: string;
   district: string;
   cityTown: string;

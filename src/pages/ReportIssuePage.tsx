@@ -2,20 +2,30 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
+  Building2,
   Camera,
   CheckCircle2,
   Compass,
+  Construction,
   Cpu,
+  Droplets,
+  Footprints,
   ImagePlus,
   Languages,
+  Lightbulb,
   Loader2,
   MapPin,
+  PawPrint,
   RefreshCw,
   Save,
   Search,
+  ShieldAlert,
   Sparkles,
   ThumbsUp,
+  TrafficCone,
   Trash2,
+  Trees,
+  Waves,
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
@@ -31,9 +41,11 @@ import { useToast } from '../context/ToastContext';
 import {
   aiAnalyzeIssue,
   aiAssistComplaintWriting,
+  deleteUploadedImage,
   geocodeAddress,
   reverseGeocodeCoords,
   uploadIssueImage,
+  validateIssueDraftApi,
 } from '../services/apiClient';
 import {
   createCivicIssue,
@@ -43,10 +55,13 @@ import {
   toggleIssueSupport,
 } from '../services/civicService';
 import {
+  computeDescriptionQualityScore,
   DEFAULT_CATEGORIES,
+  getCategoryPromptHints,
   ISSUE_PRIORITIES,
   validateReportStep,
 } from '../utils/civicLogic';
+import { isValidCoordinatePair } from '../utils/geoLogic';
 import {
   INDIA_DEFAULT_CENTER,
   INDIA_DEFAULT_ZOOM,
@@ -107,6 +122,21 @@ const EMPTY_LOCATION: IndiaLocationValue = {
   landmark: '',
 };
 
+const REPORT_CATEGORY_ICONS: Record<string, typeof Construction> = {
+  Construction,
+  Trash2,
+  Lightbulb,
+  Waves,
+  Droplets,
+  Sparkles,
+  Trees,
+  Footprints,
+  TrafficCone,
+  Building2,
+  PawPrint,
+  ShieldAlert,
+};
+
 export default function ReportIssuePage() {
   const [searchParams] = useSearchParams();
   const { firebaseUser, profile, privateInfo } = useAuth();
@@ -128,6 +158,7 @@ export default function ReportIssuePage() {
   // Step 1: Category & Subcategory
   const [categoryId, setCategoryId] = useState(DEFAULT_CATEGORIES[0].id);
   const [subcategory, setSubcategory] = useState('');
+  const [categorySearch, setCategorySearch] = useState('');
 
   // Step 2: Photographs & Geotag Evidence
   const [photos, setPhotos] = useState<LocalPhotoItem[]>([]);
@@ -143,6 +174,8 @@ export default function ReportIssuePage() {
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<IssuePriority>('Medium');
   const [description, setDescription] = useState('');
+  const [whenStarted, setWhenStarted] = useState('2_3_days');
+  const [isOngoing, setIsOngoing] = useState(true);
   const [writingAssistLoading, setWritingAssistLoading] = useState(false);
   const [writingAssistLang, setWritingAssistLang] = useState<'en' | 'hi'>(language);
   const [writingAssist, setWritingAssist] = useState<AiWritingAssistResponse | null>(null);
@@ -162,6 +195,7 @@ export default function ReportIssuePage() {
   // Step 4: India Location Hierarchy & Map Pin
   const [locationVal, setLocationVal] = useState<IndiaLocationValue>(EMPTY_LOCATION);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsAccuracyMeters, setGpsAccuracyMeters] = useState<number | null>(null);
   const [locationSource, setLocationSource] = useState<PhotoEvidenceOrigin>('manual_address');
   const [flyToTarget, setFlyToTarget] = useState<{
     lat: number;
@@ -231,6 +265,33 @@ export default function ReportIssuePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [privateInfo?.uid]);
 
+  // Prefill from ?lat=&lng=&source=map_pin when clicked from the Public India Map
+  useEffect(() => {
+    if (requestedDraftId) return;
+    const rawLat = searchParams.get('lat');
+    const rawLng = searchParams.get('lng');
+    if (rawLat === null || rawLng === null) return;
+    const lat = Number(rawLat);
+    const lng = Number(rawLng);
+    if (!isValidCoordinatePair(lat, lng)) return;
+
+    const srcParam = searchParams.get('source');
+    const resolvedSource: PhotoEvidenceOrigin =
+      srcParam === 'exif_photo' || srcParam === 'camera_gps' || srcParam === 'device_gps'
+        ? srcParam
+        : 'map_pin';
+
+    const rounded = { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) };
+    setCoords(rounded);
+    setFlyToTarget({ ...rounded, zoom: 16 });
+    setLocationSource(resolvedSource);
+    setLocationNotice(
+      `Pre-selected location from India Map (${rounded.lat.toFixed(5)}, ${rounded.lng.toFixed(5)}). Resolving address...`
+    );
+    void handleReverseLookup(rounded.lat, rounded.lng);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedDraftId, searchParams]);
+
   // Load saved drafts & optionally resume ?draftId=
   useEffect(() => {
     const allDrafts = listUserOfflineDrafts(uidKey).filter((d) => d.status !== 'submitted');
@@ -251,6 +312,8 @@ export default function ReportIssuePage() {
     setTitle(draft.title || '');
     setPriority(draft.priority || 'Medium');
     setDescription(draft.description || '');
+    setWhenStarted(draft.whenStarted || '2_3_days');
+    setIsOngoing(draft.isOngoing !== undefined ? draft.isOngoing : true);
     setLocationVal({
       stateUt: draft.stateUt || '',
       district: draft.district || '',
@@ -327,6 +390,8 @@ export default function ReportIssuePage() {
       title,
       priority,
       description,
+      whenStarted,
+      isOngoing,
       stateUt: locationVal.stateUt,
       district: locationVal.district,
       cityTown: locationVal.cityTown,
@@ -544,6 +609,13 @@ export default function ReportIssuePage() {
     }
   };
 
+  const handleRemovePhoto = (photo: LocalPhotoItem) => {
+    setPhotos((prev) => prev.filter((item) => item.id !== photo.id));
+    if (photo.uploadedUrl && firebaseUser && isOnline) {
+      void deleteUploadedImage(photo.uploadedUrl).catch(() => {});
+    }
+  };
+
   const applyExifCoordinates = () => {
     if (!exifCandidate) return;
     const next = { lat: exifCandidate.lat, lng: exifCandidate.lng };
@@ -592,6 +664,9 @@ export default function ReportIssuePage() {
           lng: Number(pos.coords.longitude.toFixed(6)),
         };
         setCoords(next);
+        setGpsAccuracyMeters(
+          typeof pos.coords.accuracy === 'number' ? Math.round(pos.coords.accuracy) : null
+        );
         setFlyToTarget({ ...next, zoom: 16 });
         setLocationSource('device_gps');
         void handleReverseLookup(next.lat, next.lng);
@@ -631,8 +706,8 @@ export default function ReportIssuePage() {
       pushToast({ title: 'Sign in required for AI writing assistant', variant: 'info' });
       return;
     }
-    if (title.trim().length < 3 && description.trim().length < 6) {
-      setAiError('Type or dictate a few words about the issue before running AI writing help.');
+    if (title.trim().length < 5 && description.trim().length < 8) {
+      setAiError('Type or dictate at least 8 characters describing the issue before running AI writing help.');
       return;
     }
     setWritingAssistLoading(true);
@@ -815,6 +890,32 @@ export default function ReportIssuePage() {
           pinCode: locationVal.pinCode,
         }) || locationVal.locationAddress;
 
+      try {
+        const preCheck = await validateIssueDraftApi({
+          title,
+          description,
+          categoryId: selectedCategory.id,
+          areaWard: locationVal.areaWard,
+          pinCode: locationVal.pinCode || undefined,
+          latitude: coords.lat,
+          longitude: coords.lng,
+          imageUrls: safeUrls,
+          whenStarted: whenStarted.trim() || undefined,
+          isOngoing,
+        });
+        if (preCheck && !preCheck.valid && preCheck.errors?.length) {
+          throw new Error(preCheck.errors[0]);
+        }
+      } catch (validationErr) {
+        if (
+          validationErr instanceof Error &&
+          !validationErr.message.includes('Failed to fetch') &&
+          !validationErr.message.includes('status 5')
+        ) {
+          throw validationErr;
+        }
+      }
+
       const created = await createCivicIssue({
         idempotentId,
         title,
@@ -838,6 +939,8 @@ export default function ReportIssuePage() {
         landmark: locationVal.landmark || undefined,
         houseNumber: locationVal.houseNumber || undefined,
         priority,
+        whenStarted,
+        isOngoing,
         imageUrls: safeUrls,
         photoEvidence: finalPhotos
           .filter((p) => Boolean(p.uploadedUrl))
@@ -941,23 +1044,26 @@ export default function ReportIssuePage() {
   const provenanceMeta = getOriginProvenanceLabel(locationSource);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
       <Navbar />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+              Citizen Issue Intake
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold text-balance text-[#0F172A] sm:text-3xl dark:text-slate-100">
               {t.reportPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">{t.reportPageSubtitle}</p>
+            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.reportPageSubtitle}</p>
           </div>
           {!submittedRecord && !supportedExisting && (
             <button
               type="button"
               onClick={handleSaveOfflineQueue}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
             >
-              <Save className="h-3.5 w-3.5 text-[#14532D]" />
+              <Save className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
               <span>Save Draft Locally</span>
             </button>
           )}
@@ -966,14 +1072,36 @@ export default function ReportIssuePage() {
         <div className="mt-5 space-y-3">
           <EmergencyNotice compact />
 
+          {coords && locationSource === 'map_pin' && !submittedRecord && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-[#14532D] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                <MapPin className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Pinned coordinates pre-loaded:{' '}
+                  <strong className="font-mono tabular-nums">
+                    {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}
+                  </strong>
+                  {locationVal.locationAddress ? ` — ${locationVal.locationAddress}` : ''}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setStep(4)}
+                className="font-semibold underline"
+              >
+                Adjust Pin
+              </button>
+            </div>
+          )}
+
           {!isOnline && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
-              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+            <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
               <div>
                 <p className="font-semibold">
                   You appear to be offline — Draft &amp; Photos are Cached Locally
                 </p>
-                <p className="mt-0.5 text-amber-900">
+                <p className="mt-0.5 text-amber-900 dark:text-amber-300">
                   Keep adding photos, voice notes, and address details. Save to your local browser
                   queue and submit once online (no background service-worker sync is required).
                 </p>
@@ -982,20 +1110,20 @@ export default function ReportIssuePage() {
           )}
 
           {savedOfflineNotice && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-950">
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-950 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200">
               {savedOfflineNotice}
             </div>
           )}
 
           {!firebaseUser && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
               <span>
                 You are previewing the 5-step India workflow. Sign in with a verified account to
                 upload photos, run Gemini writing &amp; duplicate checks, and submit.
               </span>
               <Link
                 to="/login?redirect=/report"
-                className="rounded-lg bg-[#14532D] px-3.5 py-1.5 font-semibold text-white"
+                className="rounded-lg bg-[#14532D] px-3.5 py-1.5 font-semibold text-white dark:bg-emerald-700"
               >
                 Sign In
               </Link>
@@ -1003,8 +1131,8 @@ export default function ReportIssuePage() {
           )}
 
           {resumableDrafts.length > 0 && !submittedRecord && !requestedDraftId && (
-            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
-              <p className="font-semibold text-[#111827]">
+            <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                 Unsent Local Drafts in This Browser ({resumableDrafts.length})
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -1013,10 +1141,10 @@ export default function ReportIssuePage() {
                     key={d.draftId}
                     type="button"
                     onClick={() => restoreDraftIntoForm(d)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-medium text-[#111827] hover:bg-emerald-50"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-medium text-[#0F172A] hover:bg-emerald-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200 dark:hover:bg-[#1C2A26]"
                   >
                     <span>{d.title || 'Untitled Draft'}</span>
-                    <span className="font-mono text-[10px] text-[#64748B]">
+                    <span className="font-mono text-[10px] text-[#475569] dark:text-slate-400">
                       ({formatIstDate(d.updatedAt)})
                     </span>
                   </button>
@@ -1027,47 +1155,47 @@ export default function ReportIssuePage() {
         </div>
 
         {supportedExisting ? (
-          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center">
+          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[#111917]">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
-            <p className="mt-3 font-mono text-sm font-semibold text-[#14532D]">
+            <p className="mt-3 font-mono text-sm font-semibold text-[#14532D] dark:text-emerald-400">
               {supportedExisting.complaintNumber}
             </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#111827]">
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-slate-100">
               Supported Existing Complaint
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#64748B]">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569] dark:text-slate-400">
               Instead of duplicating an existing municipal ticket, your endorsement raised community
               priority on the live complaint.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to={`/issues/${supportedExisting.id}`}
-                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534]"
+                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
               >
                 Open Existing Complaint
               </Link>
               <button
                 type="button"
                 onClick={() => setSupportedExisting(null)}
-                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
               >
                 Return to Draft
               </button>
             </div>
           </section>
         ) : submittedRecord ? (
-          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center">
+          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[#111917]">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
-            <p className="mt-3 font-mono text-sm font-semibold text-[#14532D]">
+            <p className="mt-3 font-mono text-sm font-semibold text-[#14532D] dark:text-emerald-400">
               {submittedRecord.complaintNumber}
             </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#111827]">
+            <h2 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-slate-100">
               Civic Complaint Registered
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#64748B]">
+            <p className="mx-auto mt-2 max-w-md text-sm text-[#475569] dark:text-slate-400">
               Your issue has been saved to Firestore and logged for municipal review. AI enrichment
               status:{' '}
-              <span className="font-mono font-semibold text-[#111827]">
+              <span className="font-mono font-semibold text-[#0F172A] dark:text-slate-100">
                 {submittedRecord.aiStatus}
               </span>
               .
@@ -1075,13 +1203,13 @@ export default function ReportIssuePage() {
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 to={`/issues/${submittedRecord.id}`}
-                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534]"
+                className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
               >
                 View Issue Tracking Page
               </Link>
               <Link
                 to="/dashboard"
-                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#111827] hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
               >
                 Go to Citizen Dashboard
               </Link>
@@ -1101,69 +1229,111 @@ export default function ReportIssuePage() {
                     onClick={() => {
                       if (s.id < step) setStep(s.id);
                     }}
-                    className={`rounded-lg border px-2.5 py-2 text-left text-xs transition-colors ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
                       active
-                        ? 'border-[#14532D] bg-[#14532D] text-white'
+                        ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-600 dark:bg-emerald-600'
                         : completed
-                        ? 'border-emerald-200 bg-emerald-50 text-[#14532D]'
-                        : 'border-slate-200 bg-white text-[#64748B]'
+                        ? 'border-emerald-200 bg-emerald-50/70 text-[#14532D] hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-300'
+                        : 'border-slate-200 bg-white text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400'
                     }`}
                   >
-                    <span className="block font-mono text-[11px] opacity-80">0{s.id}</span>
-                    <span className="hidden truncate font-medium sm:block">{s.label}</span>
+                    <span className="block font-mono text-[11px] tabular-nums opacity-80">
+                      0{s.id}
+                    </span>
+                    <span className="hidden truncate font-semibold sm:block">{s.label}</span>
                   </button>
                 );
               })}
             </nav>
 
-            <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
+            <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 dark:border-[#1F2E2A] dark:bg-[#111917]">
               {/* STEP 1: CATEGORY & SUBCATEGORY */}
               {step === 1 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                       Step 1: {t.reportStep1Title}
                     </h2>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                       Choose the civic category that best matches the issue you want your Urban
                       Local Body / municipality to resolve.
                     </p>
                   </div>
 
                   {stepErrors.categoryId && (
-                    <p className="text-xs font-medium text-[#DC2626]">{stepErrors.categoryId}</p>
+                    <p className="text-xs font-medium text-[#DC2626] dark:text-red-400">
+                      {stepErrors.categoryId}
+                    </p>
                   )}
 
+                  <div className="relative">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                    <input
+                      type="text"
+                      value={categorySearch}
+                      onChange={(e) => setCategorySearch(e.target.value)}
+                      placeholder="Filter categories (e.g. pothole, drainage, streetlight, garbage)..."
+                      aria-label="Filter civic issue categories"
+                      className="h-10 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+                    />
+                  </div>
+
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {categories.map((cat) => {
-                      const active = cat.id === categoryId;
-                      return (
-                        <button
-                          key={cat.id}
-                          type="button"
-                          onClick={() => {
-                            setCategoryId(cat.id);
-                            setSubcategory('');
-                          }}
-                          className={`flex flex-col items-start rounded-xl border p-3.5 text-left transition-colors ${
-                            active
-                              ? 'border-[#14532D] bg-emerald-50/70'
-                              : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
-                          }`}
-                        >
-                          <span
-                            className={`text-sm font-semibold ${
-                              active ? 'text-[#14532D]' : 'text-[#111827]'
+                    {categories
+                      .filter((cat) => {
+                        const q = categorySearch.trim().toLowerCase();
+                        if (!q) return true;
+                        return (
+                          cat.name.toLowerCase().includes(q) ||
+                          cat.description.toLowerCase().includes(q) ||
+                          translateCategoryName(cat.id, cat.name).toLowerCase().includes(q)
+                        );
+                      })
+                      .map((cat) => {
+                        const active = cat.id === categoryId;
+                        const CatIcon = REPORT_CATEGORY_ICONS[cat.icon] ?? Construction;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              setCategoryId(cat.id);
+                              setSubcategory('');
+                            }}
+                            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
+                              active
+                                ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/35'
+                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-[#1F2E2A] dark:bg-[#16211E] dark:hover:border-[#243631] dark:hover:bg-[#1C2A26]'
                             }`}
                           >
-                            {translateCategoryName(cat.id, cat.name)}
-                          </span>
-                          <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#64748B]">
-                            {translateCategoryDescription(cat.id, cat.description)}
-                          </span>
-                        </button>
-                      );
-                    })}
+                            <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#14532D] dark:border-[#243631] dark:bg-[#111917] dark:text-emerald-400">
+                              <CatIcon className="h-4 w-4" />
+                            </div>
+                            <span
+                              className={`text-sm font-semibold ${
+                                active
+                                  ? 'text-[#14532D] dark:text-emerald-300'
+                                  : 'text-[#0F172A] dark:text-slate-100'
+                              }`}
+                            >
+                              {translateCategoryName(cat.id, cat.name)}
+                            </span>
+                            <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#475569] dark:text-slate-400">
+                              {translateCategoryDescription(cat.id, cat.description)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+
+                  {/* Category-Specific Prompt Hint Card */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                    <p className="font-semibold text-[#14532D] dark:text-emerald-400">
+                      Reporting Tip for {translateCategoryName(selectedCategory.id, selectedCategory.name)}
+                    </p>
+                    <p className="mt-1 text-[#475569] dark:text-slate-400">
+                      Example title: &ldquo;{getCategoryPromptHints(selectedCategory.id).titleExample}&rdquo;
+                    </p>
                   </div>
 
                   {selectedCategory.subcategories && selectedCategory.subcategories.length > 0 && (
@@ -1175,7 +1345,7 @@ export default function ReportIssuePage() {
                         id="report-subcategory"
                         value={subcategory}
                         onChange={(e) => setSubcategory(e.target.value)}
-                        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm focus:border-[#14532D] focus:outline-none"
+                        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500"
                       >
                         <option value="">General — {selectedCategory.name}</option>
                         {selectedCategory.subcategories.map((sub) => (
@@ -1193,23 +1363,42 @@ export default function ReportIssuePage() {
               {step === 2 && (
                 <div className="space-y-5">
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                       Step 2: {t.reportStep2Title}
                     </h2>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                       Attach up to 5 clear photographs (JPEG, PNG, or WebP, max 5 MB each).
-                      Large camera photos are automatically compressed before upload. Note: short
-                      video upload is not currently enabled in this deployment.
+                      Large camera photos are automatically compressed before upload.
                     </p>
                   </div>
 
+                  {/* 3-Shot Photo Framing Guide */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                    <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                      Recommended 3-Shot Evidence Guide
+                    </p>
+                    <ol className="mt-1.5 grid gap-2 sm:grid-cols-3">
+                      {getCategoryPromptHints(selectedCategory.id).photoShots.map((shot, idx) => (
+                        <li
+                          key={shot}
+                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[11px] text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-300"
+                        >
+                          <span className="font-mono font-semibold text-[#14532D] dark:text-emerald-400">
+                            0{idx + 1}.
+                          </span>{' '}
+                          {shot}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#14532D]/50 bg-emerald-50/40 px-4 py-7 text-center transition-colors hover:border-[#14532D]">
-                      <Camera className="h-6 w-6 text-[#14532D]" />
-                      <span className="mt-2 text-sm font-semibold text-[#111827]">
+                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#14532D]/45 bg-emerald-50/40 px-4 py-7 text-center transition-colors hover:border-[#14532D] dark:border-emerald-700/60 dark:bg-emerald-950/20 dark:hover:border-emerald-500">
+                      <Camera className="h-6 w-6 text-[#14532D] dark:text-emerald-400" />
+                      <span className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                         Capture Photo with Camera
                       </span>
-                      <span className="mt-0.5 text-[11px] text-[#64748B]">
+                      <span className="mt-0.5 text-[11px] text-[#475569] dark:text-slate-400">
                         Opens rear device camera on mobile devices
                       </span>
                       <input
@@ -1222,12 +1411,12 @@ export default function ReportIssuePage() {
                       />
                     </label>
 
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-7 text-center transition-colors hover:border-[#14532D]">
-                      <ImagePlus className="h-6 w-6 text-[#14532D]" />
-                      <span className="mt-2 text-sm font-semibold text-[#111827]">
+                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[#F8FAFC] px-4 py-7 text-center transition-colors hover:border-[#14532D] dark:border-[#243631] dark:bg-[#16211E] dark:hover:border-emerald-500">
+                      <ImagePlus className="h-6 w-6 text-[#14532D] dark:text-emerald-400" />
+                      <span className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                         Choose from Gallery / Files
                       </span>
-                      <span className="mt-0.5 text-[11px] text-[#64748B]">
+                      <span className="mt-0.5 text-[11px] text-[#475569] dark:text-slate-400">
                         JPEG, PNG, or WebP · Checks JPEG EXIF GPS if present
                       </span>
                       <input
@@ -1242,21 +1431,21 @@ export default function ReportIssuePage() {
                   </div>
 
                   {processingPhoto && (
-                    <div className="flex items-center gap-2 text-xs font-medium text-[#14532D]">
+                    <div className="flex items-center gap-2 text-xs font-medium text-[#14532D] dark:text-emerald-400">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       <span>Reading EXIF metadata, compressing image &amp; uploading...</span>
                     </div>
                   )}
 
                   {exifFeedback && (
-                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs">
+                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-[#111827]">{exifFeedback}</span>
+                        <span className="text-[#0F172A] dark:text-slate-200">{exifFeedback}</span>
                         {exifCandidate && (
                           <button
                             type="button"
                             onClick={applyExifCoordinates}
-                            className="rounded-md bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534]"
+                            className="rounded-md bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                           >
                             Apply Photo EXIF GPS to Location
                           </button>
@@ -1272,7 +1461,7 @@ export default function ReportIssuePage() {
                         return (
                           <div
                             key={p.id}
-                            className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                            className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#16211E]"
                           >
                             <div className="relative">
                               <img
@@ -1282,21 +1471,19 @@ export default function ReportIssuePage() {
                               />
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setPhotos((prev) => prev.filter((item) => item.id !== p.id))
-                                }
+                                onClick={() => handleRemovePhoto(p)}
                                 aria-label={`Remove photograph ${idx + 1}`}
-                                className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#DC2626] shadow-sm hover:bg-white"
+                                className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#DC2626] shadow-sm hover:bg-white dark:bg-[#111917]/95 dark:text-red-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                             <div className="space-y-2 p-3 text-xs">
-                              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <span className="rounded-md bg-slate-100 px-2 py-0.5 font-medium text-[#111827]">
+                              <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                                <span className="font-semibold text-[#0F172A] dark:text-slate-200">
                                   {language === 'hi' ? origLabel.hiLabel : origLabel.label}
                                 </span>
-                                <span className="font-mono text-[11px] text-[#64748B]">
+                                <span className="font-mono text-[#475569] dark:text-slate-400">
                                   {p.uploadState === 'uploaded'
                                     ? 'Uploaded'
                                     : p.uploadState === 'uploading'
@@ -1317,15 +1504,15 @@ export default function ReportIssuePage() {
                                   )
                                 }
                                 placeholder="Optional photo caption (e.g. Facing East gate)"
-                                className="w-full rounded-md border border-slate-200 px-2.5 py-1.5 text-xs focus:border-[#14532D] focus:outline-none"
+                                className="w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
                               />
                               {p.uploadState === 'failed' && (
-                                <div className="flex items-center justify-between gap-2 text-[11px] text-[#DC2626]">
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-[#DC2626] dark:text-red-400">
                                   <span className="truncate">{p.errorMsg || 'Upload failed'}</span>
                                   <button
                                     type="button"
                                     onClick={() => handleRetryPhotoUpload(p)}
-                                    className="inline-flex shrink-0 items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 font-semibold text-[#DC2626]"
+                                    className="inline-flex shrink-0 items-center gap-1 rounded border border-red-200 bg-red-50 px-2 py-1 font-semibold text-[#DC2626] dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
                                   >
                                     <RefreshCw className="h-3 w-3" />
                                     Retry
@@ -1344,7 +1531,7 @@ export default function ReportIssuePage() {
               {/* STEP 3: DETAILS, VOICE & GEMINI WRITING ASSIST / DUPLICATE CHECK */}
               {step === 3 && (
                 <div className="space-y-5">
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                     Step 3: {t.reportStep3Title}
                   </h2>
 
@@ -1361,7 +1548,7 @@ export default function ReportIssuePage() {
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
                       placeholder="Summarize the civic infrastructure problem"
-                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500"
                     />
                   </FormField>
 
@@ -1378,8 +1565,8 @@ export default function ReportIssuePage() {
                           onClick={() => setPriority(lvl)}
                           className={`flex min-h-[42px] items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                             priority === lvl
-                              ? 'border-[#14532D] bg-emerald-50 text-[#14532D]'
-                              : 'border-slate-200 bg-white text-[#64748B] hover:bg-slate-50'
+                              ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300'
+                              : 'border-slate-200 bg-white text-[#475569] hover:bg-slate-50 dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400 dark:hover:bg-[#1C2A26]'
                           }`}
                         >
                           {lvl}
@@ -1387,6 +1574,45 @@ export default function ReportIssuePage() {
                       ))}
                     </div>
                   </FormField>
+
+                  {priority === 'Critical' && (
+                    <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/70 px-4 py-3 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626] dark:text-red-400" />
+                      <p>
+                        <strong>Critical Safety Notice:</strong> If this involves exposed live power
+                        cables, building collapse, gas leaks, or immediate danger to life, dial{' '}
+                        <strong>112</strong> right away before submitting this municipal ticket.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Problem Duration & Recurrence */}
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField label="When did this issue start?" htmlFor="report-when-started">
+                      <select
+                        id="report-when-started"
+                        value={whenStarted}
+                        onChange={(e) => setWhenStarted(e.target.value)}
+                        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+                      >
+                        <option value="today">Noticed today (last 24 hrs)</option>
+                        <option value="2_3_days">2–3 days ago</option>
+                        <option value="over_a_week">Over a week ago</option>
+                        <option value="over_a_month">Over a month (chronic hazard)</option>
+                      </select>
+                    </FormField>
+                    <div className="flex items-end pb-2">
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200">
+                        <input
+                          type="checkbox"
+                          checked={isOngoing}
+                          onChange={(e) => setIsOngoing(e.target.checked)}
+                          className="rounded border-slate-300 text-[#14532D] focus:ring-[#14532D]"
+                        />
+                        <span>Ongoing / active hazard right now</span>
+                      </label>
+                    </div>
+                  </div>
 
                   <VoiceDictationControl
                     onAppendTranscript={(spoken) =>
@@ -1401,7 +1627,7 @@ export default function ReportIssuePage() {
                     htmlFor="report-desc"
                     required
                     error={stepErrors.description}
-                    hint="Include hazard scale, landmark proximity, and how long it has remained unresolved."
+                    hint={getCategoryPromptHints(selectedCategory.id).detailChecklist.join(' ')}
                   >
                     <textarea
                       id="report-desc"
@@ -1409,16 +1635,56 @@ export default function ReportIssuePage() {
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
                       placeholder="Describe what you observed and any impact on pedestrians, two-wheelers, school zones, or sanitation..."
-                      className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500"
                     />
                   </FormField>
 
+                  {/* Live Report Clarity & Quality Meter */}
+                  {(() => {
+                    const quality = computeDescriptionQualityScore({
+                      title,
+                      description,
+                      photoCount: photos.length,
+                      hasCoordinates: Boolean(coords),
+                      whenStarted,
+                    });
+                    return (
+                      <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#0F172A] dark:text-slate-100">
+                            Complaint Actionability Score: {quality.tier}
+                          </span>
+                          <span className="font-mono font-semibold text-[#14532D] tabular-nums dark:text-emerald-400">
+                            {quality.score}/100
+                          </span>
+                        </div>
+                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#0B1110]">
+                          <div
+                            className={`h-full transition-all ${
+                              quality.score >= 80
+                                ? 'bg-[#10B981]'
+                                : quality.score >= 50
+                                ? 'bg-amber-500'
+                                : 'bg-slate-400'
+                            }`}
+                            style={{ width: `${quality.score}%` }}
+                          />
+                        </div>
+                        {quality.missingTips.length > 0 && (
+                          <p className="mt-2 text-[11px] text-[#475569] dark:text-slate-400">
+                            Next helpful detail: {quality.missingTips[0]}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                   {/* Gemini Writing & Translation Assistant */}
-                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Sparkles className="h-4 w-4 text-[#14532D]" />
-                        <span className="text-sm font-semibold text-[#111827]">
+                        <Sparkles className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                        <span className="text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                           AI Writing, Translation &amp; Clarity Helper
                         </span>
                       </div>
@@ -1429,7 +1695,7 @@ export default function ReportIssuePage() {
                           onChange={(e) =>
                             setWritingAssistLang(e.target.value === 'hi' ? 'hi' : 'en')
                           }
-                          className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-[#111827]"
+                          className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
                         >
                           <option value="en">Polish in English</option>
                           <option value="hi">अनुवाद / हिन्दी में लिखें</option>
@@ -1438,7 +1704,7 @@ export default function ReportIssuePage() {
                           type="button"
                           disabled={writingAssistLoading}
                           onClick={handleRunWritingAssist}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 disabled:opacity-50"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                         >
                           {writingAssistLoading ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1451,9 +1717,9 @@ export default function ReportIssuePage() {
                     </div>
 
                     {writingAssist && (
-                      <div className="space-y-2.5 rounded-lg border border-emerald-200 bg-white p-3.5 text-xs">
+                      <div className="space-y-2.5 rounded-lg border border-emerald-200 bg-white p-3.5 text-xs dark:border-emerald-900/60 dark:bg-[#111917]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold text-[#14532D]">
+                          <span className="font-semibold text-[#14532D] dark:text-emerald-400">
                             Suggested Title: {writingAssist.suggestedTitle}
                           </span>
                           <button
@@ -1471,40 +1737,44 @@ export default function ReportIssuePage() {
                                 variant: 'success',
                               });
                             }}
-                            className="rounded-md bg-[#14532D] px-2.5 py-1 font-semibold text-white hover:bg-[#166534]"
+                            className="rounded-md bg-[#14532D] px-2.5 py-1 font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                           >
                             Apply Draft
                           </button>
                         </div>
-                        <p className="text-[#111827]">{writingAssist.improvedDescription}</p>
+                        <p className="text-[#0F172A] dark:text-slate-200">
+                          {writingAssist.improvedDescription}
+                        </p>
                         {writingAssist.translatedText && (
-                          <p className="rounded-md bg-slate-50 p-2 text-[#111827]">
+                          <p className="rounded-md bg-slate-50 p-2 text-[#0F172A] dark:bg-[#16211E] dark:text-slate-200">
                             <strong>Translation preview:</strong> {writingAssist.translatedText}
                           </p>
                         )}
                         {writingAssist.missingDetailsChecklist.length > 0 && (
                           <div>
-                            <p className="font-semibold text-[#64748B]">
+                            <p className="font-semibold text-[#475569] dark:text-slate-400">
                               Details you may want to verify:
                             </p>
-                            <ul className="mt-1 list-disc pl-4 text-[#64748B]">
+                            <ul className="mt-1 list-disc pl-4 text-[#475569] dark:text-slate-400">
                               {writingAssist.missingDetailsChecklist.map((item) => (
                                 <li key={item}>{item}</li>
                               ))}
                             </ul>
                           </div>
                         )}
-                        <p className="text-[11px] text-[#64748B]">{writingAssist.advisoryNotice}</p>
+                        <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                          {writingAssist.advisoryNotice}
+                        </p>
                       </div>
                     )}
                   </div>
 
                   {/* Gemini Duplicate & Severity Advisory */}
-                  <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 space-y-3">
+                  <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <Cpu className="h-4 w-4 text-[#14532D]" />
-                        <span className="text-sm font-semibold text-[#111827]">
+                        <Cpu className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                        <span className="text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                           Duplicate Check &amp; Priority Triage (Advisory)
                         </span>
                       </div>
@@ -1512,49 +1782,51 @@ export default function ReportIssuePage() {
                         type="button"
                         disabled={aiLoading}
                         onClick={handleRunAiAnalysis}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                       >
                         {aiLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         <span>{aiLoading ? 'Checking...' : 'Check Duplicates & Triage'}</span>
                       </button>
                     </div>
 
-                    {aiError && <p className="text-xs text-[#DC2626]">{aiError}</p>}
+                    {aiError && <p className="text-xs text-[#DC2626] dark:text-red-400">{aiError}</p>}
 
                     {aiResult && (
-                      <div className="space-y-2.5 border-t border-slate-200 pt-3 text-xs">
-                        <p className="text-[#111827]">
+                      <div className="space-y-2.5 border-t border-slate-200 pt-3 text-xs dark:border-[#1F2E2A]">
+                        <p className="text-[#0F172A] dark:text-slate-200">
                           AI proposes <strong>{aiResult.suggestedCategoryName}</strong> ·{' '}
                           <strong>{aiResult.recommendedPriority}</strong> priority —{' '}
                           {aiResult.summaryAnalysis}
                         </p>
 
                         {aiResult.potentialDuplicates.length > 0 && (
-                          <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                            <p className="flex items-center gap-1.5 font-semibold text-amber-900">
+                          <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/30">
+                            <p className="flex items-center gap-1.5 font-semibold text-amber-900 dark:text-amber-300">
                               <AlertTriangle className="h-3.5 w-3.5" />
                               Similar Active Reports Found Nearby
                             </p>
                             {aiResult.potentialDuplicates.map((dup) => (
                               <div
                                 key={dup.id}
-                                className="rounded-md border border-amber-200 bg-white p-2.5"
+                                className="rounded-md border border-amber-200 bg-white p-2.5 dark:border-amber-900/60 dark:bg-[#111917]"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <Link
                                     to={`/issues/${dup.id}`}
-                                    className="font-mono font-semibold text-[#14532D] underline"
+                                    className="font-mono font-semibold text-[#14532D] underline dark:text-emerald-400"
                                   >
                                     {dup.complaintNumber}
                                   </Link>
-                                  <span className="font-mono text-[11px] text-[#64748B]">
+                                  <span className="font-mono text-[11px] text-[#475569] dark:text-slate-400">
                                     {Math.round(dup.similarityScore * 100)}% match
                                     {typeof dup.geographicDistanceMeters === 'number'
                                       ? ` · ${dup.geographicDistanceMeters}m away`
                                       : ''}
                                   </span>
                                 </div>
-                                <p className="mt-1 font-medium text-[#111827]">{dup.title}</p>
+                                <p className="mt-1 font-medium text-[#0F172A] dark:text-slate-100">
+                                  {dup.title}
+                                </p>
                                 <div className="mt-2 flex flex-wrap gap-2">
                                   <button
                                     type="button"
@@ -1562,7 +1834,7 @@ export default function ReportIssuePage() {
                                     onClick={() =>
                                       handleSupportDuplicate(dup.id, dup.complaintNumber)
                                     }
-                                    className="inline-flex items-center gap-1 rounded bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white"
+                                    className="inline-flex items-center gap-1 rounded bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-emerald-600"
                                   >
                                     <ThumbsUp className="h-3 w-3" />
                                     <span>Support Existing Instead</span>
@@ -1572,8 +1844,8 @@ export default function ReportIssuePage() {
                                     onClick={() => setDuplicateDecision('submit_separate')}
                                     className={`rounded border px-2.5 py-1 text-[11px] font-semibold ${
                                       duplicateDecision === 'submit_separate'
-                                        ? 'border-[#14532D] bg-emerald-50 text-[#14532D]'
-                                        : 'border-slate-200 bg-white text-[#111827]'
+                                        ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                        : 'border-slate-200 bg-white text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200'
                                     }`}
                                   >
                                     Submit Separately
@@ -1594,10 +1866,10 @@ export default function ReportIssuePage() {
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                         Step 4: {t.reportStep4Title}
                       </h2>
-                      <p className="mt-0.5 text-xs text-[#64748B]">
+                      <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
                         Country is India. Select State/UT, 6-digit PIN code, Ward/Zone, and confirm
                         the exact location on the map.
                       </p>
@@ -1605,7 +1877,7 @@ export default function ReportIssuePage() {
                     <button
                       type="button"
                       onClick={handleUseGps}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3.5 py-2 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                      className="inline-flex h-[36px] items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                     >
                       <Compass className="h-4 w-4" />
                       <span>Use Current GPS Location</span>
@@ -1615,7 +1887,7 @@ export default function ReportIssuePage() {
                   {/* OpenStreetMap Address / PIN Search */}
                   <div className="relative flex gap-2">
                     <div className="relative flex-1">
-                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#475569] dark:text-slate-400" />
                       <input
                         type="text"
                         value={addressQuery}
@@ -1627,21 +1899,21 @@ export default function ReportIssuePage() {
                           }
                         }}
                         placeholder="Search Indian landmark, street, city, or 6-digit PIN..."
-                        className="w-full rounded-lg border border-slate-300 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm focus:border-[#14532D] focus:bg-white focus:outline-none"
+                        className="w-full rounded-lg border border-slate-300 bg-[#F8FAFC] py-2 pl-9 pr-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#0B1110]"
                       />
                     </div>
                     <button
                       type="button"
                       disabled={searchingAddress}
                       onClick={handleSearchAddress}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                     >
                       {searchingAddress && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       <span>Search</span>
                     </button>
 
                     {addressSuggestions.length > 0 && (
-                      <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg">
+                      <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg dark:divide-[#1F2E2A] dark:border-[#243631] dark:bg-[#111917]">
                         {addressSuggestions.map((s, idx) => (
                           <li key={`${s.latitude}-${idx}`}>
                             <button
@@ -1662,12 +1934,14 @@ export default function ReportIssuePage() {
                                 setAddressQuery(s.shortLabel);
                                 setAddressSuggestions([]);
                               }}
-                              className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50"
+                              className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-[#16211E]"
                             >
-                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+                              <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
                               <div>
-                                <p className="font-semibold text-[#111827]">{s.shortLabel}</p>
-                                <p className="line-clamp-1 text-[11px] text-[#64748B]">
+                                <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                                  {s.shortLabel}
+                                </p>
+                                <p className="line-clamp-1 text-[11px] text-[#475569] dark:text-slate-400">
                                   {s.displayName}
                                 </p>
                               </div>
@@ -1695,21 +1969,24 @@ export default function ReportIssuePage() {
                   />
 
                   {stepErrors.coordinates && (
-                    <p className="text-xs font-medium text-[#DC2626]">{stepErrors.coordinates}</p>
+                    <p className="text-xs font-medium text-[#DC2626] dark:text-red-400">
+                      {stepErrors.coordinates}
+                    </p>
                   )}
 
                   {locationNotice && (
-                    <p className="text-xs text-[#0369A1]">
+                    <p className="text-xs text-[#0369A1] dark:text-sky-400">
                       {reverseLoading ? 'Looking up Indian street & PIN address...' : locationNotice}
                     </p>
                   )}
 
                   {coords && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs">
-                      <span className="font-mono text-[#111827] tabular-nums">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                      <span className="font-mono text-[#0F172A] tabular-nums dark:text-slate-100">
                         Pin: {coords.lat}, {coords.lng}
+                        {gpsAccuracyMeters !== null ? ` (±${gpsAccuracyMeters} m)` : ''}
                       </span>
-                      <span className="rounded-md bg-white px-2.5 py-1 font-medium text-[#14532D] border border-slate-200">
+                      <span className="font-medium text-[#14532D] dark:text-emerald-400">
                         Source: {language === 'hi' ? provenanceMeta.hiLabel : provenanceMeta.label}
                       </span>
                     </div>
@@ -1736,28 +2013,28 @@ export default function ReportIssuePage() {
               {/* STEP 5: REVIEW & SUBMIT */}
               {step === 5 && (
                 <div className="space-y-5">
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                     Step 5: {t.reportStep5Title}
                   </h2>
 
-                  <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 text-sm">
+                  <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-[#F8FAFC] px-4 text-sm dark:divide-[#1F2E2A] dark:border-[#1F2E2A] dark:bg-[#16211E]">
                     <div className="flex flex-wrap justify-between gap-2 py-3">
-                      <dt className="text-[#64748B]">Category</dt>
-                      <dd className="font-semibold text-[#111827]">
+                      <dt className="text-[#475569] dark:text-slate-400">Category</dt>
+                      <dd className="font-semibold text-[#0F172A] dark:text-slate-100">
                         {translateCategoryName(selectedCategory.id, selectedCategory.name)}
                         {subcategory ? ` · ${subcategory}` : ''}
                       </dd>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 py-3">
-                      <dt className="text-[#64748B]">Title &amp; Priority</dt>
-                      <dd className="flex flex-wrap items-center gap-2 font-semibold text-[#111827]">
+                      <dt className="text-[#475569] dark:text-slate-400">Title &amp; Priority</dt>
+                      <dd className="flex flex-wrap items-center gap-2 font-semibold text-[#0F172A] dark:text-slate-100">
                         <span>{title}</span>
                         <PriorityIndicator priority={priority} />
                       </dd>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 py-3">
-                      <dt className="text-[#64748B]">India Location</dt>
-                      <dd className="max-w-md text-right text-[#111827]">
+                      <dt className="text-[#475569] dark:text-slate-400">India Location</dt>
+                      <dd className="max-w-md text-right text-[#0F172A] dark:text-slate-100">
                         {formatIndianAddress({
                           houseNumber: locationVal.houseNumber,
                           streetOrLocality: locationVal.locationAddress,
@@ -1769,37 +2046,39 @@ export default function ReportIssuePage() {
                           pinCode: locationVal.pinCode,
                         }) || locationVal.locationAddress}
                         {coords && (
-                          <span className="mt-0.5 block font-mono text-[11px] text-[#64748B]">
+                          <span className="mt-0.5 block font-mono text-[11px] text-[#475569] dark:text-slate-400">
                             {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)} · {provenanceMeta.label}
                           </span>
                         )}
                       </dd>
                     </div>
                     <div className="py-3">
-                      <dt className="text-[#64748B]">Description</dt>
-                      <dd className="mt-1 whitespace-pre-line text-[#111827]">{description}</dd>
+                      <dt className="text-[#475569] dark:text-slate-400">Description</dt>
+                      <dd className="mt-1 whitespace-pre-line text-[#0F172A] dark:text-slate-200">
+                        {description}
+                      </dd>
                     </div>
                     <div className="flex justify-between py-3">
-                      <dt className="text-[#64748B]">Photographs Ready</dt>
-                      <dd className="font-mono text-[#111827]">
+                      <dt className="text-[#475569] dark:text-slate-400">Photographs Ready</dt>
+                      <dd className="font-mono text-[#0F172A] dark:text-slate-100">
                         {photos.length} attached ({photos.filter((p) => p.uploadState === 'uploaded').length}{' '}
                         uploaded, {photos.filter((p) => p.uploadState !== 'uploaded').length} cached)
                       </dd>
                     </div>
                   </dl>
 
-                  <p className="text-xs text-[#64748B]">
+                  <p className="text-xs text-[#475569] dark:text-slate-400">
                     {t.dpdpNoticeBody}
                   </p>
                 </div>
               )}
 
-              <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5">
+              <div className="mt-8 flex items-center justify-between border-t border-slate-100 pt-5 dark:border-[#1F2E2A]">
                 <button
                   type="button"
                   disabled={step === 1}
                   onClick={() => setStep((prev) => Math.max(1, prev - 1) as 1 | 2 | 3 | 4 | 5)}
-                  className="min-h-[42px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#111827] hover:bg-slate-50 disabled:opacity-40"
+                  className="min-h-[42px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                 >
                   Previous
                 </button>
@@ -1808,7 +2087,7 @@ export default function ReportIssuePage() {
                   <button
                     type="button"
                     onClick={handleNextStep}
-                    className="min-h-[42px] rounded-lg bg-[#14532D] px-5 py-2 text-sm font-semibold text-white hover:bg-[#166534]"
+                    className="min-h-[42px] rounded-lg bg-[#14532D] px-5 py-2 text-sm font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
                   >
                     Continue
                   </button>
@@ -1817,7 +2096,7 @@ export default function ReportIssuePage() {
                     type="button"
                     disabled={submitting}
                     onClick={handleSubmit}
-                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#14532D] px-6 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    className="inline-flex min-h-[42px] items-center gap-2 rounded-lg bg-[#14532D] px-6 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                   >
                     {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>

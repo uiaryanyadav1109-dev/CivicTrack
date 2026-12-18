@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { ThemePreferencesProvider } from './context/ThemePreferencesContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -28,9 +29,9 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 
 function RouteLoadingFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4">
-      <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-medium text-[#64748B]">
-        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent" />
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 dark:bg-slate-950">
+      <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-medium text-[#64748B] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent dark:border-emerald-400" />
         <span>Loading CivicTrack India workspace...</span>
       </div>
     </div>
@@ -40,11 +41,12 @@ function RouteLoadingFallback() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <LanguageProvider>
-            <BrowserRouter>
-              <Suspense fallback={<RouteLoadingFallback />}>
+      <ThemePreferencesProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <LanguageProvider>
+              <BrowserRouter>
+                <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
                   {/* Public Routes */}
                   <Route path="/" element={<LandingPage />} />
@@ -142,6 +144,7 @@ export default function App() {
           </LanguageProvider>
         </AuthProvider>
       </ToastProvider>
+    </ThemePreferencesProvider>
     </ErrorBoundary>
   );
 }

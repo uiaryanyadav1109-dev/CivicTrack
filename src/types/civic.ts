@@ -1,17 +1,37 @@
 export type UserRole = 'citizen' | 'authority' | 'admin';
 
-export type AuthorityLevel = 'officer' | 'department_head';
+export type AuthorityLevel =
+  | 'field_officer'
+  | 'authority_officer'
+  | 'department_head'
+  | 'officer';
+
+export type OrganizationVerificationStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
 
 export type IssuePriority = 'Low' | 'Medium' | 'High' | 'Critical';
 
 export type IssueStatus =
   | 'Submitted'
+  | 'Awaiting Authority Routing'
   | 'Under Review'
+  | 'Accepted'
   | 'Assigned'
   | 'In Progress'
+  | 'Awaiting Citizen Information'
+  | 'Unable to Resolve'
+  | 'Duplicate'
+  | 'Rejected'
   | 'Resolved'
+  | 'Awaiting Citizen Confirmation'
   | 'Verified'
+  | 'Closed'
   | 'Reopened';
+
+export type IssueRoutingStatus =
+  | 'auto_routed'
+  | 'manually_routed'
+  | 'unmatched_awaiting_routing'
+  | 'reassigned_department';
 
 export type AiAnalysisStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'skipped';
 
@@ -19,21 +39,146 @@ export interface UserProfile {
   uid: string;
   fullName: string;
   role: UserRole;
+  organizationId?: string;
+  organizationName?: string;
   departmentId?: string;
+  authorityLevel?: AuthorityLevel;
+  acceptedTermsAt?: string;
+  isActive: boolean;
   profileImage?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Organization {
+  id: string;
+  name: string;
+  shortCode: string;
+  organizationType:
+    | 'Municipal Corporation'
+    | 'Municipal Council'
+    | 'Nagar Panchayat'
+    | 'Urban Local Body'
+    | 'State Utility Board'
+    | 'Public Works Authority'
+    | 'Sanitation Authority';
+  officialEmail: string;
+  contactPhone?: string;
+  stateUt: string;
+  district?: string;
+  cityTown: string;
+  address?: string;
+  verificationStatus: OrganizationVerificationStatus;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  rejectionReason?: string;
+  isActive: boolean;
+  headAdminUid?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthorityApplication {
+  id: string;
+  applicantUid: string;
+  applicantName: string;
+  applicantEmail: string;
+  organizationName: string;
+  shortCode: string;
+  organizationType: Organization['organizationType'];
+  officialEmail: string;
+  contactPhone?: string;
+  stateUt: string;
+  district?: string;
+  cityTown: string;
+  wardCoverage?: string;
+  pinCodes?: string[];
+  requestedCategoryIds: string[];
+  initialDepartmentName: string;
+  designationTitle: string;
+  justificationNote: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewedBy?: string;
+  reviewerName?: string;
+  reviewedAt?: string;
+  reviewRemarks?: string;
+  createdOrganizationId?: string;
+  createdDepartmentId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Jurisdiction {
+  id: string;
+  organizationId: string;
+  departmentId?: string;
+  name: string;
+  stateUt: string;
+  district?: string;
+  cityTown: string;
+  wardNames?: string[];
+  pinCodes?: string[];
+  boundaryPolygon?: Array<{ lat: number; lng: number }>;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
 }
 
+export interface RoutingRule {
+  id: string;
+  organizationId: string;
+  organizationName?: string;
+  departmentId: string;
+  departmentName?: string;
+  jurisdictionId?: string;
+  name: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  wardKeywords?: string[];
+  pinCodes?: string[];
+  categoryIds: string[];
+  priorityWeight: number;
+  isActive: boolean;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfficerInvitation {
+  id: string;
+  inviteCode: string;
+  organizationId: string;
+  organizationName: string;
+  departmentId: string;
+  departmentName: string;
+  invitedEmail: string;
+  invitedName: string;
+  targetAuthorityLevel: Exclude<AuthorityLevel, 'officer'>;
+  designationTitle: string;
+  supervisorUid?: string;
+  invitedByUid: string;
+  invitedByName: string;
+  status: 'pending' | 'accepted' | 'revoked' | 'expired';
+  expiresAt: string;
+  acceptedByUid?: string;
+  acceptedAt?: string;
+  createdAt: string;
+}
+
 export interface AuthorityMember {
   uid: string;
+  organizationId?: string;
+  organizationName?: string;
   departmentId: string;
   title: string;
   officerName?: string;
   authorityLevel: AuthorityLevel;
+  supervisorUid?: string;
   permissions: string[];
   isActive: boolean;
+  invitationId?: string;
+  grantedBy?: string;
   assignedAt: string;
 }
 
@@ -51,6 +196,8 @@ export interface UserPrivateInfo {
 
 export interface Department {
   id: string;
+  organizationId?: string;
+  organizationName?: string;
   departmentName: string;
   description: string;
   contactEmail: string;
@@ -107,15 +254,30 @@ export interface CivicIssue {
   houseNumber?: string;
   priority: IssuePriority;
   status: IssueStatus;
+  assignedOrganizationId?: string;
+  assignedOrganizationName?: string;
   assignedDepartmentId?: string;
   assignedDepartmentName?: string;
   assignedAuthorityId?: string;
   assignedOfficerName?: string;
+  routingStatus?: IssueRoutingStatus;
+  routingReason?: string;
+  matchedRuleId?: string;
+  acknowledgedByOfficerAt?: string;
   inspectionDeadline?: string;
   reopenCount?: number;
   escalated?: boolean;
   escalationLevel?: 1 | 2 | 3;
   officialRemarks?: string;
+  rejectionReason?: string;
+  unableToResolveReason?: string;
+  duplicateOfIssueId?: string;
+  infoRequestPrompt?: string;
+  citizenResponseText?: string;
+  closurePolicyApplied?: ClosurePolicy;
+  idempotencyKey?: string;
+  whenStarted?: string;
+  isOngoing?: boolean;
   supportCount: number;
   followerCount?: number;
   imageUrls: string[];
@@ -214,6 +376,7 @@ export interface AuditLogEntry {
 export interface IssueAssignmentRecord {
   id: string;
   issueId: string;
+  organizationId?: string;
   departmentId: string;
   departmentName: string;
   assignedOfficerId: string;
@@ -222,7 +385,9 @@ export interface IssueAssignmentRecord {
   assignedByName: string;
   inspectionDeadline?: string;
   assignmentNote?: string;
-  status: 'active' | 'reassigned' | 'completed';
+  status: 'active' | 'acknowledged' | 'reassigned' | 'unable_to_resolve' | 'completed';
+  acknowledgedAt?: string;
+  unableToResolveReason?: string;
   assignedAt: string;
 }
 
@@ -279,6 +444,7 @@ export interface EscalationRecord {
 }
 
 export type WorkingHoursPolicy = '24x7_calendar' | 'working_hours_ist';
+export type ClosurePolicy = 'citizen_or_head' | 'auto_after_grace' | 'authority_head_confirmed';
 
 export interface CategorySlaOverride {
   categoryId: string;
@@ -298,6 +464,8 @@ export interface PlatformSettings {
   repeatedReopenThreshold: number;
   autoEscalateCriticalAfterHours: number;
   workingHoursPolicy?: WorkingHoursPolicy;
+  closurePolicy?: ClosurePolicy;
+  citizenConfirmationWindowHours?: number;
   categorySlaOverrides?: CategorySlaOverride[];
   notifyOnAssignment: boolean;
   notifyOnEscalation: boolean;
@@ -753,3 +921,51 @@ export interface CivicHelpAssistantResponse {
   groundingNotice: string;
 }
 
+export interface NotificationPreferences {
+  uid: string;
+  issueStatusUpdates: boolean;
+  assignmentUpdates: boolean;
+  commentsAndReplies: boolean;
+  resolutionUpdates: boolean;
+  departmentAnnouncements: boolean;
+  systemNotifications: boolean;
+  emailNotifications: boolean;
+  updatedAt?: string;
+}
+
+export interface DepartmentRecommendationResponse {
+  recommendedDepartmentId: string;
+  recommendedDepartmentName: string;
+  confidence: number;
+  rationale: string;
+  advisoryNotice: string;
+  modelName?: string;
+}
+
+export interface FieldOfficerTasksResponse {
+  source: 'firestore' | 'demonstration';
+  actorUid: string;
+  authorityLevel: AuthorityLevel;
+  organizationId?: string | null;
+  departmentId: string | null;
+  assignedCount: number;
+  openTasksCount: number;
+  estimatedRouteDistanceKm: number;
+  stops: Array<{
+    stopNumber: number;
+    issue: CivicIssue;
+    distanceFromPrevKm: number;
+  }>;
+}
+
+export interface ComplaintRoutingDecision {
+  matched: boolean;
+  routingStatus: IssueRoutingStatus;
+  resultingStatus: IssueStatus;
+  organizationId?: string;
+  organizationName?: string;
+  departmentId?: string;
+  departmentName?: string;
+  matchedRuleId?: string;
+  reason: string;
+}

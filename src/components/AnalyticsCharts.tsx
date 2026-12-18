@@ -29,14 +29,14 @@ export function CategoryBreakdownChart({
         return (
           <div key={item.name} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#111827]">{item.name}</span>
-              <span className="font-mono text-[#64748B] tabular-nums">
+              <span className="font-medium text-[#0F172A] dark:text-slate-100">{item.name}</span>
+              <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
                 {item.resolvedCount}/{item.count} resolved ({resolvedPct}%)
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
               <div
-                className="relative h-full rounded-full bg-slate-300 transition-all duration-500"
+                className="relative h-full rounded-full bg-slate-300 transition-all duration-500 dark:bg-[#2F463F]"
                 style={{ width: `${totalPct}%` }}
               >
                 <div
@@ -66,14 +66,14 @@ export function AreaPerformanceChart({
         return (
           <div key={row.area} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#111827]">{row.area}</span>
-              <span className="font-mono text-[#64748B] tabular-nums">
+              <span className="font-medium text-[#0F172A] dark:text-slate-100">{row.area}</span>
+              <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
                 {row.total} total · {row.resolved} resolved
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
               <div
-                className="h-full rounded-full bg-[#14532D] transition-all duration-500"
+                className="h-full rounded-full bg-[#14532D] transition-all duration-500 dark:bg-emerald-800"
                 style={{ width: `${widthPct}%` }}
               >
                 <div
@@ -96,7 +96,7 @@ export function ResolutionTrendChart({
 }) {
   if (data.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-[#64748B]">
+      <p className="py-8 text-center text-sm text-[#64748B] dark:text-slate-400">
         No trend intervals available yet.
       </p>
     );
@@ -125,7 +125,8 @@ export function ResolutionTrendChart({
               y1={y}
               x2={svgWidth - 10}
               y2={y}
-              stroke="#E2E8F0"
+              stroke="#94A3B8"
+              strokeOpacity="0.35"
               strokeDasharray="3 3"
             />
           );
@@ -158,7 +159,7 @@ export function ResolutionTrendChart({
                 y={chartHeight + 20}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#64748B"
+                fill="#94A3B8"
               >
                 {d.label}
               </text>
@@ -166,7 +167,7 @@ export function ResolutionTrendChart({
           );
         })}
       </svg>
-      <div className="mt-2 flex items-center gap-5 text-xs text-[#64748B]">
+      <div className="mt-2 flex items-center gap-5 text-xs text-[#64748B] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#14532D]" />
           Reported Issues
@@ -180,7 +181,10 @@ export function ResolutionTrendChart({
   );
 }
 
-// --- Phase 10 Interactive Analytics Components ---
+// --- Interactive Analytics Components ---
+
+const filterSelectCls =
+  'h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500';
 
 export function CivicAnalyticsFilterBar({
   filters,
@@ -216,18 +220,18 @@ export function CivicAnalyticsFilterBar({
   return (
     <section
       aria-label="Analytics filters"
-      className="print:hidden rounded-xl border border-[#E2E8F0] bg-white p-4"
+      className="print:hidden rounded-xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
         <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-[#14532D]" />
-          <span className="text-xs font-semibold text-[#111827]">
+          <Filter className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+          <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
             Interactive Analytical Filters
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-[#F8FAFC] p-0.5 text-[11px]">
+          <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[11px] dark:border-[#243631] dark:bg-[#16211E]">
             {(
               [
                 { id: '7d', label: '7D' },
@@ -242,10 +246,10 @@ export function CivicAnalyticsFilterBar({
                 key={preset.id}
                 type="button"
                 onClick={() => update('datePreset', preset.id)}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
                   filters.datePreset === preset.id
-                    ? 'bg-[#14532D] text-white'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 {preset.label}
@@ -257,7 +261,7 @@ export function CivicAnalyticsFilterBar({
             aria-label="Trend time granularity"
             value={filters.granularity}
             onChange={(e) => update('granularity', e.target.value as TrendGranularity)}
-            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#111827]"
+            className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
           >
             <option value="daily">Daily Trend</option>
             <option value="weekly">Weekly Trend</option>
@@ -268,7 +272,7 @@ export function CivicAnalyticsFilterBar({
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-[#64748B] hover:bg-slate-50 hover:text-[#111827]"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] transition-colors hover:bg-slate-50 hover:text-[#0F172A] dark:border-[#243631] dark:text-slate-300 dark:hover:bg-[#16211E]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
@@ -276,7 +280,13 @@ export function CivicAnalyticsFilterBar({
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+      <div
+        className={`mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 ${
+          hideDepartmentFilter && !(officers && officers.length > 0)
+            ? 'lg:grid-cols-5'
+            : 'lg:grid-cols-6'
+        }`}
+      >
         {filters.datePreset === 'custom' && (
           <>
             <input
@@ -284,14 +294,14 @@ export function CivicAnalyticsFilterBar({
               aria-label="From date"
               value={filters.fromDate}
               onChange={(e) => update('fromDate', e.target.value)}
-              className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827]"
+              className={filterSelectCls}
             />
             <input
               type="date"
               aria-label="To date"
               value={filters.toDate}
               onChange={(e) => update('toDate', e.target.value)}
-              className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827]"
+              className={filterSelectCls}
             />
           </>
         )}
@@ -301,7 +311,7 @@ export function CivicAnalyticsFilterBar({
             aria-label="Filter by department"
             value={filters.departmentId}
             onChange={(e) => update('departmentId', e.target.value)}
-            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+            className={filterSelectCls}
           >
             <option value="all">All Departments</option>
             {departments.map((d) => (
@@ -316,7 +326,7 @@ export function CivicAnalyticsFilterBar({
           aria-label="Filter by category"
           value={filters.categoryId}
           onChange={(e) => update('categoryId', e.target.value)}
-          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          className={filterSelectCls}
         >
           <option value="all">All Categories</option>
           {categories.map((c) => (
@@ -330,7 +340,7 @@ export function CivicAnalyticsFilterBar({
           aria-label="Filter by status"
           value={filters.status}
           onChange={(e) => update('status', e.target.value)}
-          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          className={filterSelectCls}
         >
           <option value="all">All Statuses</option>
           {ISSUE_STATUS_PIPELINE.map((st) => (
@@ -344,7 +354,7 @@ export function CivicAnalyticsFilterBar({
           aria-label="Filter by priority"
           value={filters.priority}
           onChange={(e) => update('priority', e.target.value)}
-          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          className={filterSelectCls}
         >
           <option value="all">All Priorities</option>
           {ISSUE_PRIORITIES.map((p) => (
@@ -358,7 +368,7 @@ export function CivicAnalyticsFilterBar({
           aria-label="Filter by Indian State or UT"
           value={filters.stateUt}
           onChange={(e) => update('stateUt', e.target.value)}
-          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          className={filterSelectCls}
         >
           <option value="all">All States &amp; UTs (India)</option>
           {INDIA_STATES_AND_UTS.map((st) => (
@@ -372,7 +382,7 @@ export function CivicAnalyticsFilterBar({
           aria-label="Filter by area or ward"
           value={filters.areaWard}
           onChange={(e) => update('areaWard', e.target.value)}
-          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          className={filterSelectCls}
         >
           <option value="all">All Wards / Areas</option>
           {areas.map((a) => (
@@ -387,7 +397,7 @@ export function CivicAnalyticsFilterBar({
             aria-label="Filter by assigned officer"
             value={filters.officerId}
             onChange={(e) => update('officerId', e.target.value)}
-            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+            className={filterSelectCls}
           >
             <option value="all">All Officers</option>
             {officers.map((off) => (
@@ -411,7 +421,7 @@ export function ComplaintTrendChart({
 }) {
   if (data.length === 0) {
     return (
-      <p className="py-8 text-center text-sm text-[#64748B]">
+      <p className="py-8 text-center text-sm text-[#64748B] dark:text-slate-400">
         No complaint trend intervals match the active filters.
       </p>
     );
@@ -440,7 +450,8 @@ export function ComplaintTrendChart({
                 y1={y}
                 x2={svgWidth - 10}
                 y2={y}
-                stroke="#E2E8F0"
+                stroke="#94A3B8"
+                strokeOpacity="0.35"
                 strokeDasharray="3 3"
               />
               <text x="6" y={y + 4} fontSize="10" fill="#94A3B8">
@@ -494,7 +505,7 @@ export function ComplaintTrendChart({
                 y={chartHeight + 22}
                 textAnchor="middle"
                 fontSize="10.5"
-                fill="#64748B"
+                fill="#94A3B8"
               >
                 {d.label}
               </text>
@@ -503,7 +514,7 @@ export function ComplaintTrendChart({
         })}
       </svg>
 
-      <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-[#64748B]">
+      <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-[#64748B] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[#14532D]" />
           Submitted ({granularity})
@@ -547,12 +558,12 @@ export function StatusDistributionChart({
         return (
           <div key={row.status} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#111827]">{row.status}</span>
-              <span className="font-mono text-[#64748B] tabular-nums">
+              <span className="font-medium text-[#0F172A] dark:text-slate-100">{row.status}</span>
+              <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
                 {row.count} ({pct}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
               <div
                 className={`h-full rounded-full ${colorByStatus[row.status]} transition-all`}
                 style={{ width: `${pct}%` }}
@@ -585,13 +596,13 @@ export function PriorityDistributionChart({
         return (
           <div key={row.priority} className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-[#111827]">{row.priority}</span>
-              <span className="font-mono text-[#64748B] tabular-nums">
+              <span className="font-medium text-[#0F172A] dark:text-slate-100">{row.priority}</span>
+              <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
                 {row.count} total · {row.resolvedCount} resolved
                 {row.overdueCount > 0 ? ` · ${row.overdueCount} overdue` : ''}
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
               <div
                 className={`h-full rounded-full ${colorByPriority[row.priority]} transition-all`}
                 style={{ width: `${pct}%` }}
@@ -611,7 +622,7 @@ export function ResolutionPerformanceChart({
 }) {
   if (data.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-[#64748B]">
+      <p className="py-6 text-center text-sm text-[#475569] dark:text-slate-400">
         No category analytics records in current filter window.
       </p>
     );
@@ -622,13 +633,15 @@ export function ResolutionPerformanceChart({
       {data.map((row) => (
         <div key={row.categoryId} className="space-y-1">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-[#111827]">{row.categoryName}</span>
-            <span className="font-mono text-[#64748B] tabular-nums">
+            <span className="font-medium text-[#0F172A] dark:text-slate-100">
+              {row.categoryName}
+            </span>
+            <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
               {row.resolved}/{row.total} ({row.resolutionRatePercent}%) ·{' '}
               {row.avgResolutionHours > 0 ? `${row.avgResolutionHours}h avg` : 'Pending resolution'}
             </span>
           </div>
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
             <div
               className="h-full rounded-full bg-[#10B981] transition-all"
               style={{ width: `${row.resolutionRatePercent}%` }}
@@ -656,7 +669,7 @@ export function DepartmentComparisonChart({
 }) {
   if (data.length === 0) {
     return (
-      <p className="py-6 text-center text-sm text-[#64748B]">
+      <p className="py-6 text-center text-sm text-[#475569] dark:text-slate-400">
         No departmental activity in current filter window.
       </p>
     );
@@ -667,22 +680,26 @@ export function DepartmentComparisonChart({
       {data.map((dept) => (
         <div
           key={dept.departmentId}
-          className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3 text-xs"
+          className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-semibold text-[#111827]">{dept.departmentName}</span>
-            <span className="font-mono text-[#14532D] tabular-nums">
+            <span className="font-semibold text-[#0F172A] dark:text-slate-100">
+              {dept.departmentName}
+            </span>
+            <span className="font-mono text-[#14532D] tabular-nums dark:text-emerald-400">
               {dept.resolvedCount}/{dept.totalAssigned} resolved ({dept.resolutionRatePercent}%) ·
               Weighted load {dept.severityWeightedLoad}
             </span>
           </div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1F2E2A]">
             <div
-              className="h-full rounded-full bg-[#14532D]"
+              className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500"
               style={{ width: `${dept.resolutionRatePercent}%` }}
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-[#64748B]">{dept.contextNote}</p>
+          <p className="mt-1.5 text-[11px] text-[#475569] dark:text-slate-400">
+            {dept.contextNote}
+          </p>
         </div>
       ))}
     </div>
@@ -695,38 +712,40 @@ export function AiCivicBriefingPanel({
   briefing: CivicAiInsightsSummary;
 }) {
   return (
-    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[#F8FAFC] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[#F8FAFC] p-5 dark:border-emerald-900/60 dark:bg-[#16211E]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-[#1F2E2A]">
         <div className="flex items-center gap-2">
-          <Cpu className="h-4 w-4 text-[#14532D]" />
-          <span className="text-xs font-semibold text-[#14532D]">
+          <Cpu className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+          <span className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
             Period Analyzed: {briefing.periodAnalyzed}
           </span>
         </div>
-        <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#64748B] border border-slate-200">
+        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-300">
           {briefing.modelName}
         </span>
       </div>
 
-      <p className="text-sm leading-relaxed text-[#111827]">{briefing.executiveSummary}</p>
+      <p className="text-sm leading-relaxed text-[#0F172A] dark:text-slate-200">
+        {briefing.executiveSummary}
+      </p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <h4 className="text-xs font-semibold tracking-wide text-[#14532D] dark:text-emerald-400">
             Grounded Observations (Facts)
           </h4>
-          <ul className="mt-2 list-disc pl-4 space-y-1.5 text-xs text-[#111827]">
+          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs text-[#0F172A] dark:text-slate-200">
             {briefing.observations.map((obs) => (
               <li key={obs}>{obs}</li>
             ))}
           </ul>
         </div>
 
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <h4 className="text-xs font-semibold tracking-wide text-amber-800 dark:text-amber-400">
             Advisory Recommendations (Requires Review)
           </h4>
-          <ul className="mt-2 list-disc pl-4 space-y-1.5 text-xs text-[#111827]">
+          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs text-[#0F172A] dark:text-slate-200">
             {briefing.recommendations.map((rec) => (
               <li key={rec}>{rec}</li>
             ))}
@@ -734,7 +753,7 @@ export function AiCivicBriefingPanel({
         </div>
       </div>
 
-      <div className="space-y-1 border-t border-slate-200 pt-3 text-[11px] text-[#64748B]">
+      <div className="space-y-1 border-t border-slate-200 pt-3 text-[11px] text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
         <p>
           <strong>Data Limitations:</strong> {briefing.dataLimitationsNote}
         </p>

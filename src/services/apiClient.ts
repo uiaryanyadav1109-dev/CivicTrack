@@ -13,9 +13,12 @@ import type {
   CivicAiInsightsSummary,
   CivicHelpAssistantResponse,
   CivicIssue,
+  DepartmentRecommendationResponse,
+  FieldOfficerTasksResponse,
   GeocodeSuggestion,
   IssueCategory,
   IssuePriority,
+  NotificationPreferences,
   PublicTransparencyPayload,
   RecurringHotspotTrend,
   ReverseGeocodeResult,
@@ -60,6 +63,8 @@ export async function checkBackendHealth(): Promise<{
   status: string;
   firebaseProjectId: string | null;
   geminiConfigured: boolean;
+  emailConfigured?: boolean;
+  mapProviderMode?: 'maptiler_enhanced' | 'esri_opentopo';
 }> {
   const res = await fetch('/api/health');
   return parseJsonResponse(res);
@@ -70,6 +75,7 @@ export async function uploadIssueImage(file: File): Promise<{
   filename: string;
   mimeType: string;
   size: number;
+  metadataStripped?: boolean;
 }> {
   const headers = await getAuthHeaders();
   const formData = new FormData();
@@ -79,6 +85,16 @@ export async function uploadIssueImage(file: File): Promise<{
     method: 'POST',
     headers,
     body: formData,
+  });
+  return parseJsonResponse(res);
+}
+
+export async function deleteUploadedImage(filename: string): Promise<{ deleted: boolean }> {
+  const headers = await getAuthHeaders();
+  const cleanName = filename.split('/').pop() || filename;
+  const res = await fetch(`/api/uploads/${encodeURIComponent(cleanName)}`, {
+    method: 'DELETE',
+    headers,
   });
   return parseJsonResponse(res);
 }
@@ -99,6 +115,15 @@ export async function fetchMapIssues(params: {
   bounds?: { north: number; south: number; east: number; west: number };
   zoom?: number;
   myDepartment?: boolean;
+  openOnly?: boolean;
+  escalatedOnly?: boolean;
+  overdueOnly?: boolean;
+  unassignedOnly?: boolean;
+  assignedToUid?: string;
+  minSupport?: number;
+  dateFrom?: string;
+  dateTo?: string;
+  format?: 'json' | 'geojson';
   page?: number;
   limit?: number;
 }): Promise<{
@@ -112,6 +137,7 @@ export async function fetchMapIssues(params: {
   >;
   pagination: { total: number; page: number; limit: number; totalPages: number };
   heatmap: HeatmapPoint[];
+  geojson?: { type: 'FeatureCollection'; features: unknown[] };
   source: 'firestore' | 'demonstration';
   mode: 'public' | 'authority';
 }> {
@@ -136,11 +162,57 @@ export async function fetchMapIssues(params: {
   }
   if (params.zoom) qs.set('zoom', String(params.zoom));
   if (params.myDepartment) qs.set('myDepartment', 'true');
+  if (params.openOnly) qs.set('openOnly', 'true');
+  if (params.escalatedOnly) qs.set('escalatedOnly', 'true');
+  if (params.overdueOnly) qs.set('overdueOnly', 'true');
+  if (params.unassignedOnly) qs.set('unassignedOnly', 'true');
+  if (params.assignedToUid) qs.set('assignedToUid', params.assignedToUid);
+  if (typeof params.minSupport === 'number' && params.minSupport > 0) {
+    qs.set('minSupport', String(params.minSupport));
+  }
+  if (params.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params.dateTo) qs.set('dateTo', params.dateTo);
+  if (params.format) qs.set('format', params.format);
   if (params.page) qs.set('page', String(params.page));
   if (params.limit) qs.set('limit', String(params.limit));
 
   const headers = params.mode === 'authority' ? await getOptionalAuthHeaders() : {};
   const res = await fetch(`/api/map/issues?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchMapBoundaries(): Promise<{
+  country: string;
+  bounds: { north: number; south: number; east: number; west: number };
+  states: Array<{
+    code: string;
+    name: string;
+    nameHi: string;
+    center: { lat: number; lng: number };
+    zoom: number;
+  }>;
+}> {
+  const res = await fetch('/api/map/boundaries');
+  return parseJsonResponse(res);
+}
+
+export async function fetchMapPhotoEvidence(): Promise<{
+  source: 'firestore' | 'demonstration';
+  total: number;
+  points: Array<{
+    issueId: string;
+    complaintNumber: string;
+    title: string;
+    status: string;
+    url: string;
+    origin: string;
+    latitude: number;
+    longitude: number;
+    capturedAt: string;
+  }>;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/map/photo-evidence', { headers });
   return parseJsonResponse(res);
 }
 
@@ -600,3 +672,119 @@ export async function invalidateAnalyticsCacheClient(): Promise<void> {
   if (!headers.Authorization) return;
   await fetch('/api/analytics/cache/invalidate', { method: 'POST', headers }).catch(() => {});
 }
+
+// --- Issue Validation, Routing & Field Officer Operations ---
+
+export async function validateIssueDraftApi(params: {
+  title: string;
+  description: string;
+  categoryId: string;
+  areaWard: string;
+  pinCode?: string;
+  latitude: number;
+  longitude: number;
+  imageUrls: string[];
+  whenStarted?: string;
+  isOngoing?: boolean;
+}): Promise<{
+  valid: boolean;
+  errors?: string[];
+  normalized?: Record<string, unknown>;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/issues/validate', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function recommendDepartmentApi(params: {
+  issueId: string;
+  title?: string;
+  description?: string;
+  categoryName?: string;
+  areaWard?: string;
+}): Promise<DepartmentRecommendationResponse> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(
+    `/api/issues/${encodeURIComponent(params.issueId)}/recommend-department`,
+    {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: params.title,
+        description: params.description,
+        categoryName: params.categoryName,
+        areaWard: params.areaWard,
+      }),
+    }
+  );
+  return parseJsonResponse(res);
+}
+
+export async function fetchFieldOfficerTasksApi(origin?: {
+  latitude: number;
+  longitude: number;
+}): Promise<FieldOfficerTasksResponse> {
+  const headers = await getAuthHeaders();
+  const qs = new URLSearchParams();
+  if (origin) {
+    qs.set('lat', String(origin.latitude));
+    qs.set('lng', String(origin.longitude));
+  }
+  const suffix = qs.toString() ? `?${qs.toString()}` : '';
+  const res = await fetch(`/api/field-officer/tasks${suffix}`, { headers });
+  return parseJsonResponse(res);
+}
+
+// --- SSE Notification Tickets & Preferences API ---
+
+export async function requestNotificationStreamTicket(): Promise<{
+  ticket: string;
+  expiresInSeconds: number;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/notifications/stream-token', {
+    method: 'POST',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+
+export async function fetchNotificationSummaryApi(): Promise<{
+  uid: string;
+  realtimeMode: string;
+  preferences: NotificationPreferences;
+  checkedAt: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/notifications/summary', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchNotificationPreferencesApi(): Promise<{
+  preferences: NotificationPreferences;
+  source: 'firestore' | 'default';
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/notifications/preferences', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function saveNotificationPreferencesApi(
+  preferences: Partial<NotificationPreferences>
+): Promise<{
+  valid: boolean;
+  preferences: NotificationPreferences;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/notifications/preferences', {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(preferences),
+  });
+  return parseJsonResponse(res);
+}
+

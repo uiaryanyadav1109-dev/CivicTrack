@@ -2,8 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowUpRight,
+  Camera,
   Compass,
+  Download,
+  ExternalLink,
   Flame,
+  Focus,
   Layers,
   List,
   Loader2,
@@ -11,11 +15,16 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
+  Navigation,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RotateCcw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
-import { CivicMap } from '../components/CivicMap';
+import { CivicMap, type PhotoEvidencePin } from '../components/CivicMap';
 import { IssueCard } from '../components/IssueCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import { EmptyState } from '../components/UiPrimitives';
@@ -25,13 +34,21 @@ import {
   fetchAnalyticsTrends,
   fetchMapAreaSummaries,
   fetchMapIssues,
+  fetchMapPhotoEvidence,
   geocodeAddress,
 } from '../services/apiClient';
 import { fetchCategories } from '../services/civicService';
 import { DEFAULT_CATEGORIES, ISSUE_PRIORITIES, ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
 import { INDIA_DEFAULT_CENTER, INDIA_STATES_AND_UTS, findStateUtByName } from '../utils/indiaGeo';
 import { formatIstDate } from '../utils/indiaFormat';
-import type { GeoBounds, HeatmapPoint } from '../utils/geoLogic';
+import {
+  BASEMAP_PRESETS,
+  buildExternalDirectionsUrl,
+  buildNearestNeighborRoute,
+  type BasemapId,
+  type GeoBounds,
+  type HeatmapPoint,
+} from '../utils/geoLogic';
 import type {
   AreaSummaryStat,
   CivicIssue,
@@ -47,6 +64,7 @@ export default function InteractiveMapPage() {
   const isAuthorityOrAdmin = profile?.role === 'authority' || profile?.role === 'admin';
 
   const initialCategory = searchParams.get('category') || 'all';
+  const initialSearch = searchParams.get('q') || '';
   const initialMode =
     searchParams.get('mode') === 'authority' && isAuthorityOrAdmin ? 'authority' : 'public';
 
@@ -61,19 +79,28 @@ export default function InteractiveMapPage() {
   const [loading, setLoading] = useState(true);
 
   const [viewMode, setViewMode] = useState<'map' | 'list'>('map');
+  const [showFilterRail, setShowFilterRail] = useState(true);
   const [isFullscreenMap, setIsFullscreenMap] = useState(false);
   const [mapMode, setMapMode] = useState<'public' | 'authority'>(initialMode);
   const [markerMode, setMarkerMode] = useState<'status' | 'category'>('status');
+  const [basemap, setBasemap] = useState<BasemapId | 'auto'>('auto');
   const [enableClustering, setEnableClustering] = useState(true);
   const [showHeatmap, setShowHeatmap] = useState(false);
+  const [showPhotoEvidence, setShowPhotoEvidence] = useState(false);
+  const [photoEvidencePoints, setPhotoEvidencePoints] = useState<PhotoEvidencePin[]>([]);
+  const [showFieldRoute, setShowFieldRoute] = useState(false);
+  const [fitTrigger, setFitTrigger] = useState(0);
 
   // Filters
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [stateFilter, setStateFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [areaFilter, setAreaFilter] = useState('all');
+  const [openOnly, setOpenOnly] = useState(false);
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [escalatedOnly, setEscalatedOnly] = useState(false);
 
   // Location search & GPS
   const [placeQuery, setPlaceQuery] = useState('');
@@ -97,6 +124,13 @@ export default function InteractiveMapPage() {
   const [restrictToViewport, setRestrictToViewport] = useState(false);
 
   const [selectedIssue, setSelectedIssue] = useState<CivicIssue | null>(null);
+
+  useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null) setSearch(qParam);
+    const catParam = searchParams.get('category');
+    if (catParam !== null) setCategoryFilter(catParam || 'all');
+  }, [searchParams]);
 
   useEffect(() => {
     fetchCategories().then(setCategories);
@@ -128,6 +162,16 @@ export default function InteractiveMapPage() {
       });
   }, [categoryFilter, statusFilter, priorityFilter, areaFilter, stateFilter, mapMode, isAuthorityOrAdmin]);
 
+  useEffect(() => {
+    if (mapMode !== 'authority' || !isAuthorityOrAdmin || !showPhotoEvidence) {
+      setPhotoEvidencePoints([]);
+      return;
+    }
+    fetchMapPhotoEvidence()
+      .then((res) => setPhotoEvidencePoints(res.points))
+      .catch(() => setPhotoEvidencePoints([]));
+  }, [mapMode, isAuthorityOrAdmin, showPhotoEvidence]);
+
   const loadMapIssues = useCallback(async () => {
     setLoading(true);
     try {
@@ -139,6 +183,9 @@ export default function InteractiveMapPage() {
         area: areaFilter,
         stateUt: stateFilter,
         search,
+        openOnly,
+        overdueOnly,
+        escalatedOnly,
         lat: radiusKm > 0 && userLocation ? userLocation.lat : undefined,
         lng: radiusKm > 0 && userLocation ? userLocation.lng : undefined,
         radiusKm: radiusKm > 0 && userLocation ? radiusKm : undefined,
@@ -177,6 +224,9 @@ export default function InteractiveMapPage() {
     areaFilter,
     stateFilter,
     search,
+    openOnly,
+    overdueOnly,
+    escalatedOnly,
     radiusKm,
     userLocation,
     restrictToViewport,
@@ -189,6 +239,55 @@ export default function InteractiveMapPage() {
     }, 150);
     return () => clearTimeout(timer);
   }, [loadMapIssues]);
+
+  const routePlan = useMemo(() => {
+    if (!showFieldRoute || mapMode !== 'authority' || !isAuthorityOrAdmin) {
+      return { stops: [], totalDistanceKm: 0 };
+    }
+    return buildNearestNeighborRoute(
+      issues,
+      userLocation ? { latitude: userLocation.lat, longitude: userLocation.lng } : undefined,
+      8
+    );
+  }, [showFieldRoute, mapMode, isAuthorityOrAdmin, issues, userLocation]);
+
+  const routeDirectionsUrl = useMemo(
+    () => buildExternalDirectionsUrl(routePlan.stops),
+    [routePlan.stops]
+  );
+
+  const handleDownloadGeoJson = async () => {
+    try {
+      const res = await fetchMapIssues({
+        mode: mapMode === 'authority' && isAuthorityOrAdmin ? 'authority' : 'public',
+        category: categoryFilter,
+        status: statusFilter,
+        priority: priorityFilter,
+        area: areaFilter,
+        stateUt: stateFilter,
+        search,
+        openOnly,
+        overdueOnly,
+        escalatedOnly,
+        format: 'geojson',
+        limit: 200,
+      });
+      if (!res.geojson) return;
+      const blob = new Blob([JSON.stringify(res.geojson, null, 2)], {
+        type: 'application/geo+json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `civictrack-india-issues.geojson`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore transient download issue
+    }
+  };
 
   const handlePlaceSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -238,12 +337,12 @@ export default function InteractiveMapPage() {
         setFlyToTarget({ lat, lng, zoom: 14 });
         if (radiusKm === 0) setRadiusKm(5);
         setGeoStatusMessage(
-          `Located at ${lat.toFixed(4)}, ${lng.toFixed(4)} (filtering within ${radiusKm || 5} km).`
+          `Located at ${lat.toFixed(4)}, ${lng.toFixed(4)} (±${Math.round(pos.coords.accuracy)} m, filtering within ${radiusKm || 5} km).`
         );
       },
       () => {
         setGeoStatusMessage(
-          'Location access denied or unavailable. Search a city/PIN or filter by State/UT below.'
+          'Location access denied or unavailable. Search a city/PIN or filter by State/UT.'
         );
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
@@ -257,6 +356,9 @@ export default function InteractiveMapPage() {
     setStatusFilter('all');
     setPriorityFilter('all');
     setAreaFilter('all');
+    setOpenOnly(false);
+    setOverdueOnly(false);
+    setEscalatedOnly(false);
     setRadiusKm(0);
     setRestrictToViewport(false);
     setGeoStatusMessage(null);
@@ -269,48 +371,65 @@ export default function InteractiveMapPage() {
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
+    if (search.trim()) count++;
     if (stateFilter !== 'all') count++;
     if (categoryFilter !== 'all') count++;
     if (statusFilter !== 'all') count++;
     if (priorityFilter !== 'all') count++;
     if (areaFilter !== 'all') count++;
+    if (openOnly) count++;
+    if (overdueOnly) count++;
+    if (escalatedOnly) count++;
     if (radiusKm > 0 && userLocation) count++;
     if (restrictToViewport) count++;
     return count;
   }, [
+    search,
     stateFilter,
     categoryFilter,
     statusFilter,
     priorityFilter,
     areaFilter,
+    openOnly,
+    overdueOnly,
+    escalatedOnly,
     radiusKm,
     userLocation,
     restrictToViewport,
   ]);
 
+  const mapColSpanClass = useMemo(() => {
+    if (isFullscreenMap) return 'lg:col-span-12';
+    if (!showFilterRail) return 'lg:col-span-8';
+    return 'lg:col-span-6';
+  }, [isFullscreenMap, showFilterRail]);
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header & Mode Controls */}
+      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+        {/* Compact GIS Portal Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+              Live Spatial Portal · India
+            </p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-slate-100">
               {t.mapPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">{t.mapPageSubtitle}</p>
+            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.mapPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {isAuthorityOrAdmin && (
-              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[#243631] dark:bg-[#111917]">
                 <button
                   type="button"
                   onClick={() => setMapMode('public')}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     mapMode === 'public'
-                      ? 'bg-[#14532D] text-white'
-                      : 'text-[#64748B] hover:text-[#111827]'
+                      ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                      : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
                   Public Mode
@@ -320,8 +439,8 @@ export default function InteractiveMapPage() {
                   onClick={() => setMapMode('authority')}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     mapMode === 'authority'
-                      ? 'bg-[#14532D] text-white'
-                      : 'text-[#64748B] hover:text-[#111827]'
+                      ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                      : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
                   <ShieldCheck className="h-3.5 w-3.5" />
@@ -330,14 +449,28 @@ export default function InteractiveMapPage() {
               </div>
             )}
 
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1">
+            <button
+              type="button"
+              onClick={() => setShowFilterRail((v) => !v)}
+              aria-expanded={showFilterRail}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+            >
+              {showFilterRail ? (
+                <PanelLeftClose className="h-3.5 w-3.5 text-[#64748B]" />
+              ) : (
+                <PanelLeftOpen className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+              )}
+              <span>{showFilterRail ? 'Hide Filters' : `Filters${activeFilterCount ? ` (${activeFilterCount})` : ''}`}</span>
+            </button>
+
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[#243631] dark:bg-[#111917]">
               <button
                 type="button"
                 onClick={() => setViewMode('map')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'map'
-                    ? 'bg-[#14532D] text-white'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 <MapIcon className="h-3.5 w-3.5" />
@@ -348,8 +481,8 @@ export default function InteractiveMapPage() {
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-[#14532D] text-white'
-                    : 'text-[#64748B] hover:text-[#111827]'
+                    ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                    : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
@@ -359,46 +492,48 @@ export default function InteractiveMapPage() {
           </div>
         </div>
 
-        {/* Notices & Filter Controls */}
-        <div className="mt-5 space-y-3">
+        {/* Top GIS Search + Basemap Style Selector & Layer Controls */}
+        <div className="mt-4 space-y-3">
           <DataSourceNotice source={source} compact />
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
               <form onSubmit={handlePlaceSearch} className="relative flex flex-1 gap-2">
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B] dark:text-slate-400" />
                   <input
                     type="text"
                     value={placeQuery}
                     onChange={(e) => setPlaceQuery(e.target.value)}
                     placeholder={t.mapSearchPlaceholder}
                     aria-label="Search Indian geographic location"
-                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-xs text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none sm:text-sm"
+                    className="h-[38px] w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-9 pr-3 text-xs text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none sm:text-sm dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={geocoding}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-60"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600"
                 >
                   {geocoding && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   <span>Find Place</span>
                 </button>
 
                 {placeSuggestions.length > 0 && (
-                  <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg">
+                  <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg dark:divide-[#1F2E2A] dark:border-[#243631] dark:bg-[#111917]">
                     {placeSuggestions.map((s, idx) => (
                       <li key={`${s.latitude}-${s.longitude}-${idx}`}>
                         <button
                           type="button"
                           onClick={() => handleSelectSuggestion(s)}
-                          className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50"
+                          className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-[#16211E]"
                         >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D]" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
                           <div>
-                            <p className="font-semibold text-[#111827]">{s.shortLabel}</p>
-                            <p className="line-clamp-1 text-[11px] text-[#64748B]">
+                            <p className="font-semibold text-[#0F172A] dark:text-slate-100">
+                              {s.shortLabel}
+                            </p>
+                            <p className="line-clamp-1 text-[11px] text-[#64748B] dark:text-slate-400">
                               {s.displayName}
                             </p>
                           </div>
@@ -410,48 +545,56 @@ export default function InteractiveMapPage() {
               </form>
 
               <div className="flex flex-wrap items-center gap-2">
+                {/* Multi-style Basemap Segmented Switcher */}
+                <div
+                  role="group"
+                  aria-label="Basemap style selector"
+                  className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFC] p-1 dark:border-[#243631] dark:bg-[#0B1110]"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setBasemap('auto')}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                      basemap === 'auto'
+                        ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                        : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
+                    }`}
+                  >
+                    Auto
+                  </button>
+                  {Object.values(BASEMAP_PRESETS).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setBasemap(preset.id)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                        basemap === preset.id
+                          ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                          : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
+                      }`}
+                    >
+                      {preset.shortLabel}
+                    </button>
+                  ))}
+                </div>
+
                 <button
                   type="button"
                   onClick={handleLocateMe}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1E2D29]"
                 >
-                  <Compass className="h-3.5 w-3.5 text-[#0284C7]" />
+                  <Compass className="h-3.5 w-3.5 text-[#0284C7] dark:text-sky-400" />
                   <span>Locate Me</span>
                 </button>
-
-                <select
-                  aria-label="Radius filter"
-                  value={radiusKm}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setRadiusKm(val);
-                    if (val > 0 && !userLocation) {
-                      setUserLocation({
-                        lat: INDIA_DEFAULT_CENTER[0],
-                        lng: INDIA_DEFAULT_CENTER[1],
-                      });
-                      setGeoStatusMessage(
-                        `Filtering within ${val} km of map center (click Locate Me for your GPS).`
-                      );
-                    }
-                  }}
-                  className="min-h-[38px] rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-                >
-                  <option value={0}>Any Distance</option>
-                  <option value={2}>Within 2 km</option>
-                  <option value={5}>Within 5 km</option>
-                  <option value={10}>Within 10 km</option>
-                  <option value={25}>Within 25 km</option>
-                </select>
 
                 <button
                   type="button"
                   onClick={() => setEnableClustering((v) => !v)}
                   aria-pressed={enableClustering}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     enableClustering
-                      ? 'border-[#14532D] bg-emerald-50 text-[#14532D]'
-                      : 'border-slate-200 bg-white text-[#64748B]'
+                      ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'border-slate-200 bg-white text-[#475569] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
@@ -462,14 +605,23 @@ export default function InteractiveMapPage() {
                   type="button"
                   onClick={() => setShowHeatmap((v) => !v)}
                   aria-pressed={showHeatmap}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                  className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     showHeatmap
-                      ? 'border-amber-600 bg-amber-50 text-amber-800'
-                      : 'border-slate-200 bg-white text-[#64748B]'
+                      ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-300'
+                      : 'border-slate-200 bg-white text-[#475569] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
                   }`}
                 >
                   <Flame className="h-3.5 w-3.5" />
                   <span>{t.mapHeatmapToggle}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleDownloadGeoJson}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200 dark:hover:bg-[#1E2D29]"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
+                  <span>GeoJSON</span>
                 </button>
               </div>
             </div>
@@ -477,318 +629,543 @@ export default function InteractiveMapPage() {
             {(geocodeError || geoStatusMessage) && (
               <p
                 className={`mt-2 text-xs ${
-                  geocodeError ? 'text-[#DC2626]' : 'text-[#0369A1]'
+                  geocodeError
+                    ? 'text-[#DC2626] dark:text-red-400'
+                    : 'text-[#0369A1] dark:text-sky-400'
                 }`}
               >
                 {geocodeError || geoStatusMessage}
               </p>
             )}
+          </div>
+        </div>
 
-            {/* Attribute Filters */}
-            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-7">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="ID, PIN, ward or title..."
-                aria-label="Filter complaints by ID, PIN, ward or keyword"
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
-              />
-
-              <select
-                aria-label={t.mapFilterState}
-                value={stateFilter}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setStateFilter(next);
-                  const stObj = findStateUtByName(next);
-                  if (stObj) {
-                    setFlyToTarget({ ...stObj.center, zoom: stObj.zoom });
-                  }
-                }}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        {/* Field Route Planner Summary Bar when active */}
+        {showFieldRoute && mapMode === 'authority' && isAuthorityOrAdmin && routePlan.stops.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs dark:border-sky-900 dark:bg-sky-950/40">
+            <div className="flex flex-wrap items-center gap-2 text-sky-950 dark:text-sky-100">
+              <Navigation className="h-4 w-4 text-[#0284C7] dark:text-sky-400" />
+              <span className="font-semibold">
+                Nearest-Neighbor Field Route ({routePlan.stops.length} stops ·{' '}
+                <span className="font-mono tabular-nums">{routePlan.totalDistanceKm} km</span>)
+              </span>
+              <span className="text-sky-800 dark:text-sky-300">
+                Starting from {routePlan.stops[0].complaintNumber} ({routePlan.stops[0].areaWard})
+              </span>
+            </div>
+            {routeDirectionsUrl && (
+              <a
+                href={routeDirectionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0284C7] px-3 py-1.5 font-semibold text-white hover:bg-sky-700"
               >
-                <option value="all">All States / UTs</option>
-                {INDIA_STATES_AND_UTS.map((s) => (
-                  <option key={s.code} value={s.name}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                <span>Open Turn-by-Turn Route</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            )}
+          </div>
+        )}
 
-              <select
-                aria-label={t.mapFilterCategory}
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-              >
-                <option value="all">All Categories</option>
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {translateCategoryName(cat.id, cat.name)}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label={t.mapFilterStatus}
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-              >
-                <option value="all">All Statuses</option>
-                {ISSUE_STATUS_PIPELINE.map((st) => (
-                  <option key={st} value={st}>
-                    {st}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label={t.mapFilterPriority}
-                value={priorityFilter}
-                onChange={(e) => setPriorityFilter(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-              >
-                <option value="all">All Priorities</option>
-                {ISSUE_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label="Marker color coding"
-                value={markerMode}
-                onChange={(e) => setMarkerMode(e.target.value as 'status' | 'category')}
-                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
-              >
-                <option value="status">Color by Status</option>
-                <option value="category">Color by Category</option>
-              </select>
-
-              <div className="flex items-center justify-between gap-2">
-                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-[#64748B]">
-                  <input
-                    type="checkbox"
-                    checked={restrictToViewport}
-                    onChange={(e) => setRestrictToViewport(e.target.checked)}
-                    className="rounded border-slate-300 text-[#14532D] focus:ring-[#14532D]"
-                  />
-                  <span>Visible bounds</span>
-                </label>
+        {/* 3-Panel GIS Workspace */}
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+          {/* Left Filter Rail */}
+          {showFilterRail && !isFullscreenMap && (
+            <aside
+              aria-label="Map attribute and spatial filters"
+              className="order-3 rounded-xl border border-[#E2E8F0] bg-white p-4 lg:order-1 lg:col-span-3 dark:border-[#1F2E2A] dark:bg-[#111917]"
+            >
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <h2 className="font-display text-sm font-semibold text-[#0F172A] dark:text-slate-100">
+                    Spatial &amp; Issue Filters
+                  </h2>
+                </div>
                 {activeFilterCount > 0 && (
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="text-xs font-semibold text-[#14532D] hover:underline"
+                    className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
                   >
-                    Reset
+                    Reset ({activeFilterCount})
                   </button>
                 )}
               </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Map or List Content */}
-        {loading && issues.length === 0 ? (
-          <div className="mt-6 h-[500px] animate-pulse rounded-xl border border-slate-200 bg-white" />
-        ) : issues.length === 0 ? (
-          <div className="mt-6">
-            <EmptyState
-              icon={MapPin}
-              title="No matching civic issues in this view"
-              description="Adjust your State/UT, PIN, category, status, priority, or radius filters."
-              action={
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white"
-                >
-                  Reset All Filters
-                </button>
-              }
-            />
-          </div>
-        ) : viewMode === 'map' ? (
-          <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div
-              className={`min-w-0 ${
-                isFullscreenMap ? 'lg:col-span-12' : 'lg:col-span-8'
-              }`}
-            >
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => setIsFullscreenMap((v) => !v)}
-                  className="absolute right-3 top-3 z-[450] inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#111827] shadow-sm hover:bg-white"
-                >
-                  {isFullscreenMap ? (
-                    <>
-                      <Minimize2 className="h-3.5 w-3.5" />
-                      <span>Show Inspector</span>
-                    </>
-                  ) : (
-                    <>
-                      <Maximize2 className="h-3.5 w-3.5" />
-                      <span>Expand Map</span>
-                    </>
-                  )}
-                </button>
-
-                <CivicMap
-                  issues={issues}
-                  selectedIssueId={selectedIssue?.id}
-                  onSelectIssue={setSelectedIssue}
-                  markerColorMode={markerMode}
-                  enableClustering={enableClustering}
-                  showHeatmap={showHeatmap}
-                  heatmapPoints={heatmapPoints}
-                  userLocation={userLocation}
-                  radiusKm={radiusKm > 0 ? radiusKm : null}
-                  flyToTarget={flyToTarget}
-                  authorityMode={mapMode === 'authority'}
-                  onViewportChange={(bounds) => {
-                    if (restrictToViewport) setViewportBounds(bounds);
-                  }}
-                  heightClass={isFullscreenMap ? 'h-[72vh] min-h-[520px]' : 'h-[540px]'}
-                />
-              </div>
-
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-[#64748B]">
-                <div className="flex flex-wrap items-center gap-4">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> Critical / Reopened
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#0284C7]" /> In Progress / GPS
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Resolved
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#14532D]" /> Verified / Cluster
-                  </span>
+              <div className="mt-3.5 space-y-3 text-xs">
+                <div>
+                  <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                    Keyword, ID, PIN or Ward
+                  </label>
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="CT-2026, 560034, Koramangala..."
+                    aria-label="Filter complaints by ID, PIN, ward or keyword"
+                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+                  />
                 </div>
-                <span className="font-mono tabular-nums text-[#111827]">
-                  {issues.length} issue{issues.length === 1 ? '' : 's'} plotted
-                </span>
-              </div>
-            </div>
 
-            {!isFullscreenMap && (
-              <aside className="flex min-w-0 flex-col gap-4 lg:col-span-4">
-                {selectedIssue ? (
-                  <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#64748B]">
-                        {selectedIssue.complaintNumber}
-                      </span>
-                      <StatusBadge status={selectedIssue.status} />
-                    </div>
+                <div>
+                  <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                    {t.mapFilterState}
+                  </label>
+                  <select
+                    aria-label={t.mapFilterState}
+                    value={stateFilter}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setStateFilter(next);
+                      const stObj = findStateUtByName(next);
+                      if (stObj) {
+                        setFlyToTarget({ ...stObj.center, zoom: stObj.zoom });
+                      }
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                  >
+                    <option value="all">All States / UTs</option>
+                    {INDIA_STATES_AND_UTS.map((s) => (
+                      <option key={s.code} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                    {selectedIssue.imageUrls?.[0] && (
-                      <img
-                        src={selectedIssue.imageUrls[0]}
-                        alt={selectedIssue.title}
-                        className="mt-3 h-36 w-full rounded-lg border border-slate-100 object-cover"
-                      />
-                    )}
+                <div>
+                  <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                    {t.mapFilterCategory}
+                  </label>
+                  <select
+                    aria-label={t.mapFilterCategory}
+                    value={categoryFilter}
+                    onChange={(e) => setCategoryFilter(e.target.value)}
+                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                  >
+                    <option value="all">All Categories</option>
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {translateCategoryName(cat.id, cat.name)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-                    <h2 className="mt-3 font-display text-lg font-semibold text-[#111827]">
-                      {selectedIssue.title}
-                    </h2>
-                    <p className="mt-1 text-xs text-[#64748B]">
-                      {translateCategoryName(selectedIssue.categoryId, selectedIssue.categoryName)}{' '}
-                      · {selectedIssue.cityTown || selectedIssue.areaWard}
-                    </p>
-                    <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#64748B]">
-                      {selectedIssue.description}
-                    </p>
-
-                    <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-[#64748B]">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate">{selectedIssue.locationAddress}</span>
-                        <PriorityIndicator priority={selectedIssue.priority} />
-                      </div>
-                      <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
-                        <span>Submitted {formatIstDate(selectedIssue.createdAt)}</span>
-                        <span>{selectedIssue.supportCount} supporters</span>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 flex flex-col gap-2">
-                      <Link
-                        to={`/issues/${selectedIssue.id}`}
-                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#166534]"
-                      >
-                        <span>View Details</span>
-                        <ArrowUpRight className="h-4 w-4" />
-                      </Link>
-                      {mapMode === 'authority' && isAuthorityOrAdmin && (
-                        <Link
-                          to="/authority/issues"
-                          className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
-                        >
-                          Open Authority Dispatch Queue
-                        </Link>
-                      )}
-                    </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                      {t.mapFilterStatus}
+                    </label>
+                    <select
+                      aria-label={t.mapFilterStatus}
+                      value={statusFilter}
+                      onChange={(e) => setStatusFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    >
+                      <option value="all">All</option>
+                      {ISSUE_STATUS_PIPELINE.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                ) : null}
+                  <div>
+                    <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                      {t.mapFilterPriority}
+                    </label>
+                    <select
+                      aria-label={t.mapFilterPriority}
+                      value={priorityFilter}
+                      onChange={(e) => setPriorityFilter(e.target.value)}
+                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    >
+                      <option value="all">All</option>
+                      {ISSUE_PRIORITIES.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
 
-                <div className="max-h-[290px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white">
-                  {issues.map((issue) => (
-                    <button
-                      key={issue.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedIssue(issue);
-                        setFlyToTarget({ lat: issue.latitude, lng: issue.longitude, zoom: 15 });
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                      Radius
+                    </label>
+                    <select
+                      aria-label="Radius filter"
+                      value={radiusKm}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        setRadiusKm(val);
+                        if (val > 0 && !userLocation) {
+                          setUserLocation({
+                            lat: INDIA_DEFAULT_CENTER[0],
+                            lng: INDIA_DEFAULT_CENTER[1],
+                          });
+                          setGeoStatusMessage(
+                            `Filtering within ${val} km of map center (click Locate Me for your GPS).`
+                          );
+                        }
                       }}
-                      className={`flex w-full flex-col items-start gap-1 px-4 py-3 text-left transition-colors hover:bg-slate-50 ${
-                        selectedIssue?.id === issue.id ? 'bg-emerald-50/60' : ''
+                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    >
+                      <option value={0}>Any</option>
+                      <option value={2}>2 km</option>
+                      <option value={5}>5 km</option>
+                      <option value={10}>10 km</option>
+                      <option value={25}>25 km</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-medium text-[#475569] dark:text-slate-300">
+                      Pin Color
+                    </label>
+                    <select
+                      aria-label="Marker color coding"
+                      value={markerMode}
+                      onChange={(e) => setMarkerMode(e.target.value as 'status' | 'category')}
+                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    >
+                      <option value="status">By Status</option>
+                      <option value="category">By Category</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Quick Status & Operational Switches */}
+                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[#1F2E2A]">
+                  <p className="font-medium text-[#475569] dark:text-slate-300">Quick Filters</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpenOnly((v) => !v)}
+                      aria-pressed={openOnly}
+                      className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                        openOnly
+                          ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
                       }`}
                     >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="font-mono text-xs text-[#64748B]">
-                          {issue.complaintNumber}
-                        </span>
-                        <span className="text-xs font-medium text-[#14532D]">{issue.status}</span>
-                      </div>
-                      <span className="line-clamp-1 text-sm font-medium text-[#111827]">
-                        {issue.title}
-                      </span>
+                      Open Only
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setOverdueOnly((v) => !v)}
+                      aria-pressed={overdueOnly}
+                      className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                        overdueOnly
+                          ? 'border-red-600 bg-red-50 text-red-700 dark:border-red-500 dark:bg-red-950/60 dark:text-red-300'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                      }`}
+                    >
+                      Overdue SLA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEscalatedOnly((v) => !v)}
+                      aria-pressed={escalatedOnly}
+                      className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                        escalatedOnly
+                          ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                      }`}
+                    >
+                      Escalated
+                    </button>
+                  </div>
+
+                  <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs text-[#475569] dark:text-slate-400">
+                    <input
+                      type="checkbox"
+                      checked={restrictToViewport}
+                      onChange={(e) => setRestrictToViewport(e.target.checked)}
+                      className="rounded border-slate-300 text-[#14532D] focus:ring-[#14532D] dark:border-slate-600 dark:bg-[#0B1110]"
+                    />
+                    <span>Filter strictly to visible map bounds</span>
+                  </label>
                 </div>
-              </aside>
+
+                {mapMode === 'authority' && isAuthorityOrAdmin && (
+                  <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[#1F2E2A]">
+                    <p className="font-medium text-[#0F172A] dark:text-slate-200">
+                      Authority Dispatch Overlays
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowPhotoEvidence((v) => !v)}
+                        aria-pressed={showPhotoEvidence}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                          showPhotoEvidence
+                            ? 'border-violet-600 bg-violet-50 text-violet-800 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-300'
+                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                        }`}
+                      >
+                        <Camera className="h-3.5 w-3.5" />
+                        <span>Photo Pins</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowFieldRoute((v) => !v)}
+                        aria-pressed={showFieldRoute}
+                        className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors ${
+                          showFieldRoute
+                            ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-300'
+                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                        }`}
+                      >
+                        <Navigation className="h-3.5 w-3.5" />
+                        <span>Field Route</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          )}
+
+          {/* Central Map Canvas or Grid List View */}
+          <div className={`order-1 min-w-0 lg:order-2 ${viewMode === 'list' ? (showFilterRail ? 'lg:col-span-9' : 'lg:col-span-12') : mapColSpanClass}`}>
+            {loading && issues.length === 0 ? (
+              <div className="h-[560px] animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]" />
+            ) : issues.length === 0 ? (
+              <EmptyState
+                icon={MapPin}
+                title="No matching civic issues in this view"
+                description="Adjust your State/UT, PIN, category, status, priority, or radius filters."
+                action={
+                  <button
+                    type="button"
+                    onClick={resetAllFilters}
+                    className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-700"
+                  >
+                    Reset All Filters
+                  </button>
+                }
+              />
+            ) : viewMode === 'list' ? (
+              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {issues.map((issue) => (
+                  <IssueCard key={issue.id} issue={issue} />
+                ))}
+              </div>
+            ) : (
+              <div>
+                <div className="relative">
+                  {/* Floating Map Controls (Top-Right) */}
+                  <div className="absolute right-3 top-3 z-[450] flex flex-wrap items-center gap-1.5">
+                    {issues.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFitTrigger((c) => c + 1)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                      >
+                        <Focus className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                        <span>Fit Results</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFlyToTarget({
+                          lat: INDIA_DEFAULT_CENTER[0],
+                          lng: INDIA_DEFAULT_CENTER[1],
+                          zoom: 5,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
+                      <span>India View</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsFullscreenMap((v) => !v)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                    >
+                      {isFullscreenMap ? (
+                        <>
+                          <Minimize2 className="h-3.5 w-3.5" />
+                          <span>Exit Expand</span>
+                        </>
+                      ) : (
+                        <>
+                          <Maximize2 className="h-3.5 w-3.5" />
+                          <span>Expand</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <CivicMap
+                    issues={issues}
+                    selectedIssueId={selectedIssue?.id}
+                    onSelectIssue={setSelectedIssue}
+                    markerColorMode={markerMode}
+                    basemap={basemap}
+                    enableClustering={enableClustering}
+                    showHeatmap={showHeatmap}
+                    heatmapPoints={heatmapPoints}
+                    routeStops={routePlan.stops}
+                    photoEvidencePoints={photoEvidencePoints}
+                    userLocation={userLocation}
+                    radiusKm={radiusKm > 0 ? radiusKm : null}
+                    flyToTarget={flyToTarget}
+                    fitTrigger={fitTrigger}
+                    authorityMode={mapMode === 'authority'}
+                    onViewportChange={(bounds) => {
+                      if (restrictToViewport) setViewportBounds(bounds);
+                    }}
+                    heightClass={isFullscreenMap ? 'h-[74vh] min-h-[540px]' : 'h-[580px]'}
+                  />
+                </div>
+
+                {/* Legend Bar */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-4">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> Critical / Reopened
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#0284C7]" /> In Progress / Route
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Resolved
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#14532D]" /> Verified / Cluster
+                    </span>
+                    <span className="text-[11px] opacity-85">
+                      Click empty map space to report an issue at exact coordinates
+                    </span>
+                  </div>
+                  <span className="font-mono font-semibold tabular-nums text-[#0F172A] dark:text-slate-100">
+                    {issues.length} issue{issues.length === 1 ? '' : 's'} plotted
+                  </span>
+                </div>
+              </div>
             )}
           </div>
-        ) : (
-          <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {issues.map((issue) => (
-              <IssueCard key={issue.id} issue={issue} />
-            ))}
-          </div>
-        )}
+
+          {/* Right Complaint Inspector & Synchronized Issue Feed */}
+          {viewMode === 'map' && !isFullscreenMap && issues.length > 0 && (
+            <aside
+              aria-label="Selected civic complaint inspector"
+              className={`order-2 flex min-w-0 flex-col gap-4 lg:order-3 ${showFilterRail ? 'lg:col-span-3' : 'lg:col-span-4'}`}
+            >
+              {selectedIssue && (
+                <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#64748B] dark:text-slate-400">
+                      {selectedIssue.complaintNumber}
+                    </span>
+                    <StatusBadge status={selectedIssue.status} />
+                  </div>
+
+                  {selectedIssue.imageUrls?.[0] && (
+                    <img
+                      src={selectedIssue.imageUrls[0]}
+                      alt={selectedIssue.title}
+                      className="mt-3 h-32 w-full rounded-lg border border-slate-100 object-cover dark:border-[#1F2E2A]"
+                    />
+                  )}
+
+                  <h2 className="mt-3 font-display text-base font-semibold leading-snug text-[#0F172A] dark:text-slate-100">
+                    {selectedIssue.title}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#64748B] dark:text-slate-400">
+                    {translateCategoryName(selectedIssue.categoryId, selectedIssue.categoryName)} ·{' '}
+                    {selectedIssue.cityTown || selectedIssue.areaWard}
+                  </p>
+                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
+                    {selectedIssue.description}
+                  </p>
+
+                  <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:text-slate-400">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate">{selectedIssue.locationAddress}</span>
+                      <PriorityIndicator priority={selectedIssue.priority} />
+                    </div>
+                    <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
+                      <span>{formatIstDate(selectedIssue.createdAt)}</span>
+                      <span>{selectedIssue.supportCount} supporters</span>
+                    </div>
+                  </div>
+
+                  <div className="mt-3.5 flex flex-col gap-2">
+                    <Link
+                      to={`/issues/${selectedIssue.id}`}
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                    >
+                      <span>View Details</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </Link>
+                    {mapMode === 'authority' && isAuthorityOrAdmin && (
+                      <Link
+                        to={`/authority/issues?q=${encodeURIComponent(selectedIssue.complaintNumber)}`}
+                        className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1E2D29]"
+                      >
+                        Open in Dispatch Queue
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white dark:divide-[#1F2E2A] dark:border-[#1F2E2A] dark:bg-[#111917]">
+                {issues.map((issue) => (
+                  <button
+                    key={issue.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedIssue(issue);
+                      setFlyToTarget({ lat: issue.latitude, lng: issue.longitude, zoom: 15 });
+                    }}
+                    className={`flex w-full flex-col items-start gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#16211E] ${
+                      selectedIssue?.id === issue.id
+                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30'
+                        : ''
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-[#64748B] dark:text-slate-400">
+                        {issue.complaintNumber}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#14532D] dark:text-emerald-400">
+                        {issue.status}
+                      </span>
+                    </div>
+                    <span className="line-clamp-1 text-xs font-medium text-[#0F172A] dark:text-slate-100">
+                      {issue.title}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </aside>
+          )}
+        </div>
 
         {/* Privacy Notice on Public Maps */}
-        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-[#64748B]">
-          <strong className="text-[#111827]">{t.dpdpNoticeTitle}:</strong> {t.dpdpNoticeBody}
+        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+          <strong className="text-[#0F172A] dark:text-slate-100">{t.dpdpNoticeTitle}:</strong>{' '}
+          {t.dpdpNoticeBody}
         </p>
 
         {/* Area-Wise Civic Insights */}
         {areaSummaries.length > 0 && (
-          <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
+          <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="font-display text-lg font-semibold text-[#111827]">
+                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                   Ward &amp; City Civic Density Insights
                 </h2>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                   Click any ward card to filter and center the map on that locality.
                 </p>
               </div>
@@ -796,7 +1173,7 @@ export default function InteractiveMapPage() {
                 <button
                   type="button"
                   onClick={() => setAreaFilter('all')}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:text-slate-100 dark:hover:bg-[#16211E]"
                 >
                   Show All Wards
                 </button>
@@ -819,20 +1196,24 @@ export default function InteractiveMapPage() {
                   }}
                   className={`rounded-xl border p-4 text-left transition-colors ${
                     areaFilter === area.areaWard
-                      ? 'border-[#14532D] bg-emerald-50/50'
-                      : 'border-slate-200 bg-[#F8FAFC] hover:bg-white'
+                      ? 'border-[#14532D] bg-emerald-50/50 dark:border-emerald-600 dark:bg-emerald-950/30'
+                      : 'border-slate-200 bg-[#F8FAFC] hover:bg-white dark:border-[#1F2E2A] dark:bg-[#0B1110] dark:hover:bg-[#16211E]'
                   }`}
                 >
-                  <p className="truncate text-sm font-semibold text-[#111827]">{area.areaWard}</p>
+                  <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-slate-100">
+                    {area.areaWard}
+                  </p>
                   <div className="mt-2 flex items-baseline justify-between font-mono text-xs tabular-nums">
-                    <span className="text-[#111827]">{area.total} reports</span>
-                    <span className="text-[#14532D]">{area.resolutionRatePercent}% resolved</span>
+                    <span className="text-[#0F172A] dark:text-slate-200">{area.total} reports</span>
+                    <span className="text-[#14532D] dark:text-emerald-400">
+                      {area.resolutionRatePercent}% resolved
+                    </span>
                   </div>
-                  <p className="mt-1.5 truncate text-[11px] text-[#64748B]">
+                  <p className="mt-1.5 truncate text-[11px] text-[#64748B] dark:text-slate-400">
                     Top category: {area.topCategory}
                   </p>
                   {(area.criticalOrHigh > 0 || area.overdue > 0) && (
-                    <p className="mt-1 text-[11px] font-medium text-amber-700">
+                    <p className="mt-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
                       {area.criticalOrHigh} high/critical · {area.overdue} overdue
                     </p>
                   )}
@@ -841,7 +1222,7 @@ export default function InteractiveMapPage() {
             </div>
 
             {reportingBiasNotice && (
-              <p className="mt-4 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#64748B]">
+              <p className="mt-4 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#0B1110] dark:text-slate-400">
                 {reportingBiasNotice}
               </p>
             )}
@@ -850,23 +1231,23 @@ export default function InteractiveMapPage() {
 
         {/* Recurring Civic Hotspots */}
         {recurringHotspots.length > 0 && (
-          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6">
+          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6 dark:border-amber-900/60 dark:bg-[#111917]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <Flame className="h-4 w-4 text-amber-600" />
-                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                  <Flame className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                  <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                     Recurring Civic Hotspots ({recurringHotspots.length})
                   </h2>
                 </div>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                   {hotspotMethodNote ||
                     'Detects repeated infrastructure defects by ward & category over time.'}
                 </p>
               </div>
               <Link
                 to="/analytics"
-                className="text-xs font-semibold text-[#14532D] hover:underline"
+                className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
               >
                 Open Full Analytics →
               </Link>
@@ -887,16 +1268,20 @@ export default function InteractiveMapPage() {
                     });
                     setViewMode('map');
                   }}
-                  className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-left transition-colors hover:bg-amber-50"
+                  className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-left transition-colors hover:bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/20 dark:hover:bg-amber-950/40"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#111827]">{spot.areaWard}</span>
-                    <span className="font-mono text-[11px] font-semibold text-amber-900">
+                    <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
+                      {spot.areaWard}
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-amber-900 tabular-nums dark:text-amber-300">
                       {spot.incidentCount} incidents
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-[#14532D]">{spot.categoryName}</p>
-                  <p className="mt-1.5 line-clamp-2 text-[11px] text-[#64748B]">
+                  <p className="mt-1 text-xs font-medium text-[#14532D] dark:text-emerald-400">
+                    {spot.categoryName}
+                  </p>
+                  <p className="mt-1.5 line-clamp-2 text-[11px] text-[#475569] dark:text-slate-400">
                     {spot.observation}
                   </p>
                 </button>

@@ -1,4 +1,5 @@
 import type { CivicIssue, IssuePriority, IssueStatus } from '../types/civic';
+import { isIssueOverdue } from './civicLogic';
 
 export interface GeoPoint {
   latitude: number;
@@ -41,6 +42,14 @@ export interface SpatialFilterParams {
   center?: GeoPoint;
   radiusKm?: number;
   departmentId?: string;
+  openOnly?: boolean;
+  escalatedOnly?: boolean;
+  overdueOnly?: boolean;
+  unassignedOnly?: boolean;
+  assignedToUid?: string;
+  minSupport?: number;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 const EARTH_RADIUS_METERS = 6371000;
@@ -97,6 +106,8 @@ export function filterIssuesSpatial(
 ): CivicIssue[] {
   const searchLower = filters.search?.trim().toLowerCase() ?? '';
   const areaLower = filters.area?.trim().toLowerCase() ?? '';
+  const fromMs = filters.dateFrom ? Date.parse(filters.dateFrom) : NaN;
+  const toMs = filters.dateTo ? Date.parse(filters.dateTo) : NaN;
 
   return issues.filter((issue) => {
     if (!isValidCoordinatePair(issue.latitude, issue.longitude)) return false;
@@ -112,6 +123,41 @@ export function filterIssuesSpatial(
 
     if (filters.status && filters.status !== 'All' && issue.status !== filters.status) {
       return false;
+    }
+
+    if (filters.openOnly && (issue.status === 'Resolved' || issue.status === 'Verified')) {
+      return false;
+    }
+
+    if (filters.escalatedOnly && !issue.escalated) {
+      return false;
+    }
+
+    if (filters.overdueOnly && !isIssueOverdue(issue)) {
+      return false;
+    }
+
+    if (filters.unassignedOnly && issue.assignedAuthorityId) {
+      return false;
+    }
+
+    if (filters.assignedToUid && issue.assignedAuthorityId !== filters.assignedToUid) {
+      return false;
+    }
+
+    if (
+      typeof filters.minSupport === 'number' &&
+      Number.isFinite(filters.minSupport) &&
+      filters.minSupport > 0 &&
+      issue.supportCount < filters.minSupport
+    ) {
+      return false;
+    }
+
+    if (Number.isFinite(fromMs) || Number.isFinite(toMs)) {
+      const createdMs = Date.parse(issue.createdAt);
+      if (Number.isFinite(fromMs) && createdMs < fromMs) return false;
+      if (Number.isFinite(toMs) && createdMs > toMs) return false;
     }
 
     if (filters.priority && filters.priority !== 'All' && issue.priority !== filters.priority) {
@@ -428,3 +474,234 @@ export function getPriorityMarkerStyle(priority: IssuePriority): {
       return { dotHex: '#64748B', borderHex: '#334155', label: 'Low' };
   }
 }
+
+export type BasemapId = 'street' | 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
+
+export interface BasemapPreset {
+  id: BasemapId;
+  label: string;
+  shortLabel: string;
+  url: string;
+  attribution: string;
+  maxZoom: number;
+  overlayUrl?: string;
+  overlayAttribution?: string;
+  isNativeDark: boolean;
+}
+
+function readViteEnv(key: string): string | undefined {
+  try {
+    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const val = metaEnv?.[key];
+    return typeof val === 'string' && val.trim() ? val.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const mapTilerKey = readViteEnv('VITE_MAPTILER_KEY');
+
+export const BASEMAP_PRESETS: Record<BasemapId, BasemapPreset> = {
+  street: {
+    id: 'street',
+    label: 'Street Map (Esri)',
+    shortLabel: 'Street',
+    url:
+      readViteEnv('VITE_MAP_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=${mapTilerKey}`
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'),
+    attribution:
+      readViteEnv('VITE_MAP_TILE_ATTRIBUTION') ||
+      (mapTilerKey
+        ? '&copy; MapTiler &copy; OpenStreetMap contributors'
+        : 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, TomTom'),
+    maxZoom: 19,
+    isNativeDark: false,
+  },
+  light: {
+    id: 'light',
+    label: 'Minimal Light Canvas',
+    shortLabel: 'Light',
+    url:
+      readViteEnv('VITE_MAP_LIGHT_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/dataviz-light/{z}/{x}/{y}.png?key=${mapTilerKey}`
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}'),
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    maxZoom: 16,
+    overlayUrl: mapTilerKey
+      ? undefined
+      : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    overlayAttribution: '&copy; Esri',
+    isNativeDark: false,
+  },
+  dark: {
+    id: 'dark',
+    label: 'Dark Operational',
+    shortLabel: 'Dark',
+    url:
+      readViteEnv('VITE_MAP_DARK_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/dataviz-dark/{z}/{x}/{y}.png?key=${mapTilerKey}`
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'),
+    attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+    maxZoom: 16,
+    overlayUrl: mapTilerKey
+      ? undefined
+      : 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+    overlayAttribution: '&copy; Esri',
+    isNativeDark: true,
+  },
+  terrain: {
+    id: 'terrain',
+    label: 'Terrain & Contours',
+    shortLabel: 'Terrain',
+    url:
+      readViteEnv('VITE_MAP_TERRAIN_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/outdoor-v2/{z}/{x}/{y}.png?key=${mapTilerKey}`
+        : 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png'),
+    attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Style: &copy; OpenTopoMap',
+    maxZoom: 17,
+    isNativeDark: false,
+  },
+  satellite: {
+    id: 'satellite',
+    label: 'Satellite Imagery',
+    shortLabel: 'Satellite',
+    url:
+      readViteEnv('VITE_MAP_SATELLITE_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=${mapTilerKey}`
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+    maxZoom: 18,
+    isNativeDark: false,
+  },
+  hybrid: {
+    id: 'hybrid',
+    label: 'Hybrid (Satellite + Labels)',
+    shortLabel: 'Hybrid',
+    url:
+      readViteEnv('VITE_MAP_HYBRID_TILE_URL') ||
+      readViteEnv('VITE_MAP_SATELLITE_TILE_URL') ||
+      (mapTilerKey
+        ? `https://api.maptiler.com/maps/hybrid/{z}/{x}/{y}.jpg?key=${mapTilerKey}`
+        : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),
+    attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+    maxZoom: 18,
+    overlayUrl: mapTilerKey
+      ? undefined
+      : readViteEnv('VITE_MAP_HYBRID_LABELS_URL') ||
+        'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    overlayAttribution: 'Labels &copy; Esri',
+    isNativeDark: false,
+  },
+};
+
+export function resolveBasemapPreset(
+  requested: BasemapId | 'auto',
+  resolvedTheme: 'light' | 'dark'
+): BasemapPreset {
+  if (requested === 'auto') {
+    return resolvedTheme === 'dark' ? BASEMAP_PRESETS.dark : BASEMAP_PRESETS.street;
+  }
+  return BASEMAP_PRESETS[requested] ?? BASEMAP_PRESETS.street;
+}
+
+export interface FieldRoutePlan {
+  stops: CivicIssue[];
+  totalDistanceKm: number;
+}
+
+/**
+ * Greedy nearest-neighbor itinerary across open/pending geo-tagged issues for field inspection routing.
+ */
+export function buildNearestNeighborRoute(
+  issues: CivicIssue[],
+  origin?: { latitude: number; longitude: number },
+  maxStops = 10
+): FieldRoutePlan {
+  const candidates = issues.filter(
+    (i) =>
+      i.status !== 'Verified' &&
+      i.status !== 'Resolved' &&
+      isValidCoordinatePair(i.latitude, i.longitude)
+  );
+  if (candidates.length === 0) {
+    return { stops: [], totalDistanceKm: 0 };
+  }
+
+  const remaining = [...candidates];
+  const ordered: CivicIssue[] = [];
+  let totalDistanceMeters = 0;
+
+  let currentLat: number;
+  let currentLng: number;
+
+  if (origin && isValidCoordinatePair(origin.latitude, origin.longitude)) {
+    currentLat = origin.latitude;
+    currentLng = origin.longitude;
+  } else {
+    // Seed at highest severity pending issue
+    remaining.sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority]);
+    const first = remaining.shift()!;
+    ordered.push(first);
+    currentLat = first.latitude;
+    currentLng = first.longitude;
+  }
+
+  while (remaining.length > 0 && ordered.length < maxStops) {
+    let bestIdx = 0;
+    let bestDist = Infinity;
+    for (let idx = 0; idx < remaining.length; idx++) {
+      const candidate = remaining[idx];
+      const dist = haversineDistanceMeters(
+        currentLat,
+        currentLng,
+        candidate.latitude,
+        candidate.longitude
+      );
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    }
+    const next = remaining.splice(bestIdx, 1)[0];
+    if (ordered.length > 0 || (origin && isValidCoordinatePair(origin.latitude, origin.longitude))) {
+      totalDistanceMeters += Number.isFinite(bestDist) ? bestDist : 0;
+    }
+    ordered.push(next);
+    currentLat = next.latitude;
+    currentLng = next.longitude;
+  }
+
+  return {
+    stops: ordered,
+    totalDistanceKm: Number((totalDistanceMeters / 1000).toFixed(2)),
+  };
+}
+
+export function buildExternalDirectionsUrl(
+  stops: Array<{ latitude: number; longitude: number }>
+): string | null {
+  const valid = stops.filter((s) => isValidCoordinatePair(s.latitude, s.longitude));
+  if (valid.length === 0) return null;
+  const dest = valid[valid.length - 1];
+  const url = new URL('https://www.google.com/maps/dir/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('destination', `${dest.latitude.toFixed(6)},${dest.longitude.toFixed(6)}`);
+  if (valid.length > 1) {
+    const waypoints = valid
+      .slice(0, -1)
+      .slice(0, 8)
+      .map((s) => `${s.latitude.toFixed(6)},${s.longitude.toFixed(6)}`)
+      .join('|');
+    if (waypoints) {
+      url.searchParams.set('waypoints', waypoints);
+    }
+  }
+  return url.toString();
+}
+

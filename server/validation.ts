@@ -559,6 +559,83 @@ export function buildOpenApiSpec(serverUrl: string) {
           },
         },
       },
+      '/api/uploads/{filename}': {
+        delete: {
+          summary: 'Delete an uploaded image asset (original uploader or administrator only)',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Upload removed cleanly' },
+            '403': { description: 'Forbidden — non-owner non-admin caller' },
+            '404': { description: 'Image not found' },
+          },
+        },
+      },
+      '/api/map/boundaries': {
+        get: {
+          summary: 'Reference centroids and metadata for India States and Union Territories',
+          responses: { '200': { description: 'India state/UT GIS reference list' } },
+        },
+      },
+      '/api/map/photo-evidence': {
+        get: {
+          summary: 'Geo-located complaint evidence feed for authority/admin inspection',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Photo evidence coordinates' } },
+        },
+      },
+      '/api/issues/validate': {
+        post: {
+          summary: 'Pre-validate complaint draft fields and media URLs before Firestore submission',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Draft validated cleanly' } },
+        },
+      },
+      '/api/issues/{id}/recommend-department': {
+        post: {
+          summary: 'Recommend municipal department for a specific complaint using Gemini AI',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Advisory department recommendation' } },
+        },
+      },
+      '/api/field-officer/tasks': {
+        get: {
+          summary: 'Fetch assigned active tasks and nearest-neighbor inspection route for the authenticated field officer',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Field officer active task queue and suggested route' } },
+        },
+      },
+      '/api/notifications/stream-token': {
+        post: {
+          summary: 'Exchange verified Firebase ID token for a single-use short-lived SSE stream ticket',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Opaque 60-second SSE stream ticket' } },
+        },
+      },
+      '/api/notifications/stream': {
+        get: {
+          summary: 'Server-Sent Events (SSE) live notification stream using short-lived ticket',
+          responses: { '200': { description: 'text/event-stream connection with heartbeat' } },
+        },
+      },
+      '/api/notifications/summary': {
+        get: {
+          summary: 'Unread count and latest notifications summary for the authenticated user',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Notification inbox summary' } },
+        },
+      },
+      '/api/notifications/preferences': {
+        get: {
+          summary: 'Read saved notification delivery preferences',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Notification preference booleans' } },
+        },
+        put: {
+          summary: 'Validate and update notification delivery preferences',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: { '200': { description: 'Updated notification preference booleans' } },
+        },
+      },
     },
   };
 }

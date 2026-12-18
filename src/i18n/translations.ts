@@ -81,6 +81,7 @@ export interface TranslationDictionary {
   navHome: string;
   navHowItWorks: string;
   navExploreIssues: string;
+  navAuthorities: string;
   navNearbyIssues: string;
   navPublicDashboard: string;
   navHelpCenter: string;
@@ -156,11 +157,12 @@ const EN_DICT: TranslationDictionary = {
   navHome: 'Home',
   navHowItWorks: 'How It Works',
   navExploreIssues: 'Explore Map',
+  navAuthorities: 'Authorities',
   navNearbyIssues: 'Nearby Issues',
   navPublicDashboard: 'Transparency',
   navHelpCenter: 'Help Center',
   navAbout: 'About',
-  navLogin: 'Login',
+  navLogin: 'Sign In',
   navRegister: 'Register',
   navDashboard: 'Dashboard',
   navReportIssue: 'Report an Issue',
@@ -172,12 +174,12 @@ const EN_DICT: TranslationDictionary = {
   navSignOut: 'Sign Out',
 
   heroEyebrow: 'CivicTrack India · Public Issue Tracking Portal',
-  heroHeadline: 'Your City. Your Voice. Better Communities.',
+  heroHeadline: 'Your City. Your Voice. Real Change.',
   heroSubtitle:
-    'Report everyday urban issues across Indian cities and wards, track each stage of municipal review in real time, and verify completed work with open location records.',
+    'Report civic problems, track their progress and help build cleaner, safer and better-connected communities across India.',
   heroCtaPrimary: 'Report an Issue',
-  heroCtaSecondary: 'Explore Live Map',
-  heroMapPreviewCaption: 'Interactive OpenStreetMap tracking across Indian cities and wards',
+  heroCtaSecondary: 'Explore Civic Map',
+  heroMapPreviewCaption: 'Multi-layer CARTO, Satellite & Hybrid GIS tracking across Indian cities and wards',
 
   trustPillarsTitle: 'Built for Indian cities, wards, and local governance',
   trustPillarsSubtitle:
@@ -239,8 +241,9 @@ const HI_DICT: TranslationDictionary = {
   brandCountry: 'भारत',
   tagline: 'रिपोर्ट करें। ट्रैक करें। समाधान पाएं।',
   navHome: 'होम',
-  navHowItWorks: 'यह कैसे काम करता है',
+  navHowItWorks: 'कैसे काम करता है',
   navExploreIssues: 'लाइव मैप',
+  navAuthorities: 'अधिकारी',
   navNearbyIssues: 'आसपास के मुद्दे',
   navPublicDashboard: 'पारदर्शिता',
   navHelpCenter: 'सहायता केंद्र',
@@ -257,12 +260,12 @@ const HI_DICT: TranslationDictionary = {
   navSignOut: 'साइन आउट',
 
   heroEyebrow: 'CivicTrack भारत · नागरिक समस्या ट्रैकिंग पोर्टल',
-  heroHeadline: 'आपका शहर। आपकी आवाज़। बेहतर समुदाय।',
+  heroHeadline: 'आपका शहर। आपकी आवाज़। वास्तविक बदलाव।',
   heroSubtitle:
-    'भारतीय शहरों और वार्डों की स्थानीय नागरिक समस्याओं की रिपोर्ट करें, विभागीय कार्रवाई को हर चरण पर ट्रैक करें और पूर्ण हुए कार्य की पुष्टि करें।',
+    'नागरिक समस्याओं की रिपोर्ट करें, विभागीय कार्रवाई को हर चरण पर ट्रैक करें और पूरे भारत में स्वच्छ, सुरक्षित व बेहतर समुदाय बनाने में सहयोग करें।',
   heroCtaPrimary: 'समस्या दर्ज करें',
   heroCtaSecondary: 'लाइव मैप देखें',
-  heroMapPreviewCaption: 'भारतीय शहरों और वार्डों में ओपनस्ट्रीटमैप आधारित लाइव ट्रैकिंग',
+  heroMapPreviewCaption: 'भारतीय शहरों और वार्डों में बहु-स्तरीय GIS मानचित्र ट्रैकिंग',
 
   trustPillarsTitle: 'भारतीय शहरों, वार्डों और स्थानीय निकायों के लिए निर्मित',
   trustPillarsSubtitle:

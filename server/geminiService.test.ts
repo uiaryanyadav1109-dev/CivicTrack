@@ -261,3 +261,61 @@ test('answerCivicKnowledgeWithAI filters out unknown route hallucinations', asyn
   assert.equal(res.relatedRoutes[0].path, '/report');
 });
 
+test('assistComplaintWritingWithAI uses gemini-3.5-flash-lite with minimal thinking and does not retry 504 timeouts', async () => {
+  let calls = 0;
+  let capturedParams: Record<string, unknown> | null = null;
+  const client: AiClientLike = {
+    interactions: {
+      async create(params) {
+        calls += 1;
+        capturedParams = params;
+        return {
+          output_text: JSON.stringify({
+            suggestedTitle: 'Leaking municipal pipeline near Sector 14 market',
+            improvedDescription: 'Clean drinking water has been leaking from the main valve near Sector 14 market since morning.',
+            translatedText: 'Clean drinking water has been leaking from the main valve near Sector 14 market since morning.',
+            targetLanguage: 'en',
+            suggestedCategoryId: 'water-supply',
+            suggestedCategoryName: 'Water Supply',
+            recommendedPriority: 'High',
+            missingDetailsChecklist: [],
+            clarifyingSummary: 'Clarified complaint without inventing unsupported claims.',
+          }),
+        };
+      },
+    },
+  };
+  const svc = createGeminiService(() => client);
+  const res = await svc.assistComplaintWritingWithAI({
+    title: 'Water pipe broken',
+    description: 'Clean water leaking near Sector 14 market since morning',
+    targetLanguage: 'en',
+    categories: DEFAULT_CATEGORIES,
+  });
+
+  assert.equal(calls, 1);
+  assert.equal(capturedParams?.['model'], 'gemini-3.5-flash-lite');
+  assert.deepEqual(capturedParams?.['generation_config'], { thinking_level: 'minimal' });
+  assert.equal(res.modelName, 'gemini-3.5-flash-lite');
+
+  let timeoutCalls = 0;
+  const timeoutSvc = createGeminiService(() => ({
+    interactions: {
+      async create() {
+        timeoutCalls += 1;
+        throw new GeminiUpstreamError('AI service timed out. Please try again.', 504);
+      },
+    },
+  }));
+  await assert.rejects(
+    () =>
+      timeoutSvc.assistComplaintWritingWithAI({
+        title: 'Water pipe broken',
+        description: 'Clean water leaking near Sector 14 market since morning',
+        targetLanguage: 'en',
+        categories: DEFAULT_CATEGORIES,
+      }),
+    (err: unknown) => err instanceof GeminiUpstreamError && err.statusCode === 504
+  );
+  assert.equal(timeoutCalls, 1);
+});

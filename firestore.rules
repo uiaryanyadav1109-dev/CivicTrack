@@ -33,7 +33,9 @@ service cloud.firestore {
     }
 
     function isBootstrapAdmin() {
-      return isVerifiedUser() && request.auth.token.email == 'uiaryanyadav1109@gmail.com';
+      return isVerifiedUser() &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() == 'uiaryanyadav1109@gmail.com';
     }
 
     function isAdmin() {
@@ -53,8 +55,27 @@ service cloud.firestore {
         myAuthorityDoc().isActive == true;
     }
 
+    function isOrganizationVerified(orgId) {
+      return isValidId(orgId) &&
+        exists(/databases/$(database)/documents/organizations/$(orgId)) &&
+        get(/databases/$(database)/documents/organizations/$(orgId)).data.verificationStatus == 'verified' &&
+        get(/databases/$(database)/documents/organizations/$(orgId)).data.isActive == true;
+    }
+
     function isAuthorityInDept(deptId) {
       return isAuthority() && deptId is string && myAuthorityDoc().departmentId == deptId;
+    }
+
+    function isAuthorityInOrg(orgId) {
+      return isAuthority() && orgId is string &&
+        (!('organizationId' in myAuthorityDoc()) || myAuthorityDoc().organizationId == orgId) &&
+        (!('organizationId' in myAuthorityDoc()) || isOrganizationVerified(myAuthorityDoc().organizationId));
+    }
+
+    function isAuthorityInOrgAndDept(orgId, deptId) {
+      return isAuthorityInDept(deptId) && (
+        !(orgId is string) || orgId == '' || isAuthorityInOrg(orgId)
+      );
     }
 
     function isDepartmentHeadInDept(deptId) {
@@ -62,6 +83,35 @@ service cloud.firestore {
         !('authorityLevel' in myAuthorityDoc()) ||
         myAuthorityDoc().authorityLevel == 'department_head'
       );
+    }
+
+    function isDepartmentHeadInOrgAndDept(orgId, deptId) {
+      return isDepartmentHeadInDept(deptId) && isAuthorityInOrg(orgId);
+    }
+
+    function isDepartmentHeadInOrg(orgId) {
+      return isAuthority() &&
+        (!('authorityLevel' in myAuthorityDoc()) || myAuthorityDoc().authorityLevel == 'department_head') &&
+        'organizationId' in myAuthorityDoc() &&
+        myAuthorityDoc().organizationId == orgId &&
+        isOrganizationVerified(orgId);
+    }
+
+    function isValidAuthorityInviteAcceptance(userId, inviteId, orgId, deptId, authLevel) {
+      return isVerifiedUser() &&
+        isOwner(userId) &&
+        isValidId(inviteId) &&
+        exists(/databases/$(database)/documents/officer_invitations/$(inviteId)) &&
+        get(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.status == 'pending' &&
+        request.auth.token.email is string &&
+        get(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.invitedEmail.lower() == request.auth.token.email.lower() &&
+        get(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.organizationId == orgId &&
+        get(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.departmentId == deptId &&
+        get(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.targetAuthorityLevel == authLevel &&
+        isOrganizationVerified(orgId) &&
+        existsAfter(/databases/$(database)/documents/officer_invitations/$(inviteId)) &&
+        getAfter(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.status == 'accepted' &&
+        getAfter(/databases/$(database)/documents/officer_invitations/$(inviteId)).data.acceptedByUid == userId;
     }
 
     function isIssueCitizenOwner(issueId) {
@@ -84,14 +134,22 @@ service cloud.firestore {
     // --- Entity Validation Blueprints ---
     function isValidUserProfile(data) {
       return data.keys().hasAll(['uid', 'fullName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['uid', 'fullName', 'role', 'departmentId', 'profileImage', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'fullName', 'role', 'organizationId', 'organizationName',
+          'departmentId', 'authorityLevel', 'acceptedTermsAt', 'profileImage',
+          'isActive', 'createdAt', 'updatedAt'
+        ]) &&
         isValidId(data.uid) &&
         data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
         data.role in ['citizen', 'authority', 'admin'] &&
         data.isActive is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
+        (!('organizationId' in data) || (data.organizationId is string && data.organizationId.size() <= 128)) &&
+        (!('organizationName' in data) || (data.organizationName is string && data.organizationName.size() <= 160)) &&
         (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('authorityLevel' in data) || data.authorityLevel in ['field_officer', 'authority_officer', 'department_head', 'officer']) &&
+        (!('acceptedTermsAt' in data) || data.acceptedTermsAt is timestamp) &&
         (!('profileImage' in data) || (data.profileImage is string && data.profileImage.size() <= 512));
     }
 
@@ -119,27 +177,200 @@ service cloud.firestore {
         (!('grantedBy' in data) || (data.grantedBy is string && data.grantedBy.size() <= 128));
     }
 
+    function isValidOrganization(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'shortCode', 'organizationType', 'officialEmail',
+          'stateUt', 'cityTown', 'verificationStatus', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'shortCode', 'organizationType', 'officialEmail', 'contactPhone',
+          'stateUt', 'district', 'cityTown', 'address', 'verificationStatus',
+          'verifiedBy', 'verifiedAt', 'rejectionReason', 'isActive', 'headAdminUid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 160 &&
+        data.shortCode is string && data.shortCode.size() >= 2 && data.shortCode.size() <= 24 &&
+        data.organizationType in [
+          'Municipal Corporation', 'Municipal Council', 'Nagar Panchayat',
+          'Urban Local Body', 'State Utility Board', 'Public Works Authority', 'Sanitation Authority'
+        ] &&
+        data.officialEmail is string && data.officialEmail.size() >= 3 && data.officialEmail.size() <= 254 &&
+        data.stateUt is string && data.stateUt.size() >= 2 && data.stateUt.size() <= 80 &&
+        data.cityTown is string && data.cityTown.size() >= 2 && data.cityTown.size() <= 100 &&
+        data.verificationStatus in ['pending', 'verified', 'rejected', 'suspended'] &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 32)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 100)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+        (!('verifiedBy' in data) || (data.verifiedBy is string && data.verifiedBy.size() <= 128)) &&
+        (!('verifiedAt' in data) || data.verifiedAt is timestamp) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 500)) &&
+        (!('headAdminUid' in data) || (data.headAdminUid is string && data.headAdminUid.size() <= 128));
+    }
+
+    function isValidAuthorityApplication(data) {
+      return data.keys().hasAll([
+          'id', 'applicantUid', 'applicantName', 'applicantEmail', 'organizationName',
+          'shortCode', 'organizationType', 'officialEmail', 'stateUt', 'cityTown',
+          'requestedCategoryIds', 'initialDepartmentName', 'designationTitle',
+          'justificationNote', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'applicantUid', 'applicantName', 'applicantEmail', 'organizationName',
+          'shortCode', 'organizationType', 'officialEmail', 'contactPhone', 'stateUt',
+          'district', 'cityTown', 'wardCoverage', 'pinCodes', 'requestedCategoryIds',
+          'initialDepartmentName', 'designationTitle', 'justificationNote', 'status',
+          'reviewedBy', 'reviewerName', 'reviewedAt', 'reviewRemarks',
+          'createdOrganizationId', 'createdDepartmentId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.applicantUid) &&
+        data.applicantName is string && data.applicantName.size() >= 1 && data.applicantName.size() <= 120 &&
+        data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 254 &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160 &&
+        data.shortCode is string && data.shortCode.size() >= 2 && data.shortCode.size() <= 24 &&
+        data.organizationType in [
+          'Municipal Corporation', 'Municipal Council', 'Nagar Panchayat',
+          'Urban Local Body', 'State Utility Board', 'Public Works Authority', 'Sanitation Authority'
+        ] &&
+        data.officialEmail is string && data.officialEmail.size() >= 3 && data.officialEmail.size() <= 254 &&
+        data.stateUt is string && data.stateUt.size() >= 2 && data.stateUt.size() <= 80 &&
+        data.cityTown is string && data.cityTown.size() >= 2 && data.cityTown.size() <= 100 &&
+        data.requestedCategoryIds is list && data.requestedCategoryIds.size() <= 20 &&
+        data.initialDepartmentName is string && data.initialDepartmentName.size() >= 2 && data.initialDepartmentName.size() <= 120 &&
+        data.designationTitle is string && data.designationTitle.size() >= 2 && data.designationTitle.size() <= 120 &&
+        data.justificationNote is string && data.justificationNote.size() >= 10 && data.justificationNote.size() <= 1500 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('contactPhone' in data) || (data.contactPhone is string && data.contactPhone.size() <= 32)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 100)) &&
+        (!('wardCoverage' in data) || (data.wardCoverage is string && data.wardCoverage.size() <= 300)) &&
+        (!('pinCodes' in data) || (data.pinCodes is list && data.pinCodes.size() <= 50)) &&
+        (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128)) &&
+        (!('reviewerName' in data) || (data.reviewerName is string && data.reviewerName.size() <= 120)) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp) &&
+        (!('reviewRemarks' in data) || (data.reviewRemarks is string && data.reviewRemarks.size() <= 600)) &&
+        (!('createdOrganizationId' in data) || (data.createdOrganizationId is string && data.createdOrganizationId.size() <= 128)) &&
+        (!('createdDepartmentId' in data) || (data.createdDepartmentId is string && data.createdDepartmentId.size() <= 128));
+    }
+
+    function isValidJurisdiction(data) {
+      return data.keys().hasAll([
+          'id', 'organizationId', 'name', 'stateUt', 'cityTown', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'organizationId', 'departmentId', 'name', 'stateUt', 'district',
+          'cityTown', 'wardNames', 'pinCodes', 'boundaryPolygon', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.organizationId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.stateUt is string && data.stateUt.size() >= 2 && data.stateUt.size() <= 80 &&
+        data.cityTown is string && data.cityTown.size() >= 2 && data.cityTown.size() <= 100 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 100)) &&
+        (!('wardNames' in data) || (data.wardNames is list && data.wardNames.size() <= 60)) &&
+        (!('pinCodes' in data) || (data.pinCodes is list && data.pinCodes.size() <= 80)) &&
+        (!('boundaryPolygon' in data) || (data.boundaryPolygon is list && data.boundaryPolygon.size() <= 100));
+    }
+
+    function isValidRoutingRule(data) {
+      return data.keys().hasAll([
+          'id', 'organizationId', 'departmentId', 'name', 'categoryIds',
+          'priorityWeight', 'isActive', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'organizationId', 'organizationName', 'departmentId', 'departmentName',
+          'jurisdictionId', 'name', 'stateUt', 'district', 'cityTown',
+          'wardKeywords', 'pinCodes', 'categoryIds', 'priorityWeight', 'isActive',
+          'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.organizationId) &&
+        isValidId(data.departmentId) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.categoryIds is list && data.categoryIds.size() <= 20 &&
+        data.priorityWeight is int && data.priorityWeight >= 0 && data.priorityWeight <= 1000 &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('organizationName' in data) || (data.organizationName is string && data.organizationName.size() <= 160)) &&
+        (!('departmentName' in data) || (data.departmentName is string && data.departmentName.size() <= 120)) &&
+        (!('jurisdictionId' in data) || (data.jurisdictionId is string && data.jurisdictionId.size() <= 128)) &&
+        (!('stateUt' in data) || (data.stateUt is string && data.stateUt.size() <= 80)) &&
+        (!('district' in data) || (data.district is string && data.district.size() <= 100)) &&
+        (!('cityTown' in data) || (data.cityTown is string && data.cityTown.size() <= 100)) &&
+        (!('wardKeywords' in data) || (data.wardKeywords is list && data.wardKeywords.size() <= 60)) &&
+        (!('pinCodes' in data) || (data.pinCodes is list && data.pinCodes.size() <= 80)) &&
+        (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 128));
+    }
+
+    function isValidOfficerInvitation(data) {
+      return data.keys().hasAll([
+          'id', 'inviteCode', 'organizationId', 'organizationName', 'departmentId',
+          'departmentName', 'invitedEmail', 'invitedName', 'targetAuthorityLevel',
+          'designationTitle', 'invitedByUid', 'invitedByName', 'status', 'expiresAt', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'inviteCode', 'organizationId', 'organizationName', 'departmentId',
+          'departmentName', 'invitedEmail', 'invitedName', 'targetAuthorityLevel',
+          'designationTitle', 'supervisorUid', 'invitedByUid', 'invitedByName',
+          'status', 'expiresAt', 'acceptedByUid', 'acceptedAt', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.inviteCode is string && data.inviteCode.size() >= 6 && data.inviteCode.size() <= 64 &&
+        isValidId(data.organizationId) &&
+        data.organizationName is string && data.organizationName.size() >= 2 && data.organizationName.size() <= 160 &&
+        isValidId(data.departmentId) &&
+        data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120 &&
+        data.invitedEmail is string && data.invitedEmail.size() >= 3 && data.invitedEmail.size() <= 254 &&
+        data.invitedName is string && data.invitedName.size() >= 1 && data.invitedName.size() <= 120 &&
+        data.targetAuthorityLevel in ['field_officer', 'authority_officer', 'department_head'] &&
+        data.designationTitle is string && data.designationTitle.size() >= 2 && data.designationTitle.size() <= 120 &&
+        isValidId(data.invitedByUid) &&
+        data.invitedByName is string && data.invitedByName.size() >= 1 && data.invitedByName.size() <= 120 &&
+        data.status in ['pending', 'accepted', 'revoked', 'expired'] &&
+        data.expiresAt is timestamp &&
+        data.createdAt is timestamp &&
+        (!('supervisorUid' in data) || (data.supervisorUid is string && data.supervisorUid.size() <= 128)) &&
+        (!('acceptedByUid' in data) || (data.acceptedByUid is string && data.acceptedByUid.size() <= 128)) &&
+        (!('acceptedAt' in data) || data.acceptedAt is timestamp);
+    }
+
     function isValidAuthority(data) {
       return data.keys().hasAll(['uid', 'departmentId', 'title', 'isActive', 'assignedAt']) &&
         data.keys().hasOnly([
-          'uid', 'departmentId', 'title', 'officerName', 'authorityLevel',
-          'permissions', 'isActive', 'assignedAt'
+          'uid', 'organizationId', 'organizationName', 'departmentId', 'title', 'officerName',
+          'authorityLevel', 'supervisorUid', 'permissions', 'isActive', 'invitationId',
+          'grantedBy', 'assignedAt'
         ]) &&
         isValidId(data.uid) &&
         isValidId(data.departmentId) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
         data.isActive is bool &&
         data.assignedAt is timestamp &&
+        (!('organizationId' in data) || (data.organizationId is string && data.organizationId.size() <= 128)) &&
+        (!('organizationName' in data) || (data.organizationName is string && data.organizationName.size() <= 160)) &&
         (!('officerName' in data) || (data.officerName is string && data.officerName.size() <= 120)) &&
-        (!('authorityLevel' in data) || data.authorityLevel in ['officer', 'department_head']) &&
-        (!('permissions' in data) || (data.permissions is list && data.permissions.size() <= 10 &&
+        (!('authorityLevel' in data) || data.authorityLevel in ['field_officer', 'authority_officer', 'department_head', 'officer']) &&
+        (!('supervisorUid' in data) || (data.supervisorUid is string && data.supervisorUid.size() <= 128)) &&
+        (!('invitationId' in data) || (data.invitationId is string && data.invitationId.size() <= 128)) &&
+        (!('grantedBy' in data) || (data.grantedBy is string && data.grantedBy.size() <= 128)) &&
+        (!('permissions' in data) || (data.permissions is list && data.permissions.size() <= 20 &&
           (data.permissions.size() == 0 || (data.permissions[0] is string && data.permissions[0].size() <= 60))));
     }
 
     function isValidDepartment(data) {
       return data.keys().hasAll(['id', 'departmentName', 'description', 'contactEmail', 'createdAt']) &&
         data.keys().hasOnly([
-          'id', 'departmentName', 'description', 'contactEmail',
+          'id', 'organizationId', 'organizationName', 'departmentName', 'description', 'contactEmail',
           'municipalityType', 'stateUt', 'cityTown', 'wardCoverage',
           'isActive', 'headOfficerId', 'headOfficerName', 'authorizedCategoryIds', 'createdAt'
         ]) &&
@@ -148,6 +379,8 @@ service cloud.firestore {
         data.description is string && data.description.size() <= 500 &&
         data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 254 &&
         data.createdAt is timestamp &&
+        (!('organizationId' in data) || (data.organizationId is string && data.organizationId.size() <= 128)) &&
+        (!('organizationName' in data) || (data.organizationName is string && data.organizationName.size() <= 160)) &&
         (!('municipalityType' in data) || data.municipalityType in [
           'Municipal Corporation', 'Municipal Council', 'Nagar Panchayat', 'Urban Local Body'
         ]) &&
@@ -185,9 +418,14 @@ service cloud.firestore {
           'id', 'complaintNumber', 'title', 'description', 'categoryId', 'categoryName', 'subcategory',
           'citizenId', 'citizenName', 'latitude', 'longitude', 'locationAddress', 'areaWard',
           'country', 'stateUt', 'district', 'cityTown', 'municipalityType', 'pinCode', 'landmark', 'houseNumber',
-          'priority', 'status', 'assignedDepartmentId', 'assignedDepartmentName',
-          'assignedAuthorityId', 'assignedOfficerName', 'inspectionDeadline',
-          'reopenCount', 'escalated', 'escalationLevel', 'officialRemarks', 'supportCount', 'followerCount',
+          'priority', 'status', 'assignedOrganizationId', 'assignedOrganizationName',
+          'assignedDepartmentId', 'assignedDepartmentName',
+          'assignedAuthorityId', 'assignedOfficerName', 'routingStatus', 'routingReason', 'matchedRuleId',
+          'acknowledgedByOfficerAt', 'inspectionDeadline',
+          'reopenCount', 'escalated', 'escalationLevel', 'officialRemarks',
+          'rejectionReason', 'unableToResolveReason', 'duplicateOfIssueId',
+          'infoRequestPrompt', 'citizenResponseText', 'closurePolicyApplied', 'idempotencyKey',
+          'supportCount', 'followerCount',
           'imageUrls', 'photoEvidence', 'locationSource', 'beforeImageUrl', 'afterImageUrl',
           'resolutionDescription', 'resolvedBy', 'resolvedAt', 'citizenVerified', 'verificationDate',
           'resolutionRating', 'resolutionFeedback', 'fieldCheckInAt',
@@ -219,7 +457,12 @@ service cloud.firestore {
         (!('landmark' in data) || (data.landmark is string && data.landmark.size() <= 160)) &&
         (!('houseNumber' in data) || (data.houseNumber is string && data.houseNumber.size() <= 80)) &&
         data.priority in ['Low', 'Medium', 'High', 'Critical'] &&
-        data.status in ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Verified', 'Reopened'] &&
+        data.status in [
+          'Submitted', 'Awaiting Authority Routing', 'Under Review', 'Accepted',
+          'Assigned', 'In Progress', 'Awaiting Citizen Information', 'Unable to Resolve',
+          'Duplicate', 'Rejected', 'Resolved', 'Awaiting Citizen Confirmation',
+          'Verified', 'Closed', 'Reopened'
+        ] &&
         data.supportCount is int && data.supportCount >= 0 &&
         (!('followerCount' in data) || (data.followerCount is int && data.followerCount >= 0)) &&
         data.imageUrls is list && data.imageUrls.size() <= 5 &&
@@ -230,15 +473,28 @@ service cloud.firestore {
         data.isDemoSeed is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
+        (!('assignedOrganizationId' in data) || (data.assignedOrganizationId is string && data.assignedOrganizationId.size() <= 128)) &&
+        (!('assignedOrganizationName' in data) || (data.assignedOrganizationName is string && data.assignedOrganizationName.size() <= 160)) &&
         (!('assignedDepartmentId' in data) || (data.assignedDepartmentId is string && data.assignedDepartmentId.size() <= 128)) &&
         (!('assignedDepartmentName' in data) || (data.assignedDepartmentName is string && data.assignedDepartmentName.size() <= 120)) &&
         (!('assignedAuthorityId' in data) || (data.assignedAuthorityId is string && data.assignedAuthorityId.size() <= 128)) &&
         (!('assignedOfficerName' in data) || (data.assignedOfficerName is string && data.assignedOfficerName.size() <= 120)) &&
+        (!('routingStatus' in data) || data.routingStatus in ['auto_routed', 'manually_routed', 'unmatched_awaiting_routing', 'reassigned_department']) &&
+        (!('routingReason' in data) || (data.routingReason is string && data.routingReason.size() <= 500)) &&
+        (!('matchedRuleId' in data) || (data.matchedRuleId is string && data.matchedRuleId.size() <= 128)) &&
+        (!('acknowledgedByOfficerAt' in data) || data.acknowledgedByOfficerAt is timestamp) &&
         (!('inspectionDeadline' in data) || (data.inspectionDeadline is string && data.inspectionDeadline.size() <= 64)) &&
         (!('reopenCount' in data) || (data.reopenCount is int && data.reopenCount >= 0)) &&
         (!('escalated' in data) || data.escalated is bool) &&
         (!('escalationLevel' in data) || (data.escalationLevel is int && data.escalationLevel >= 1 && data.escalationLevel <= 3)) &&
         (!('officialRemarks' in data) || (data.officialRemarks is string && data.officialRemarks.size() <= 2000)) &&
+        (!('rejectionReason' in data) || (data.rejectionReason is string && data.rejectionReason.size() <= 1000)) &&
+        (!('unableToResolveReason' in data) || (data.unableToResolveReason is string && data.unableToResolveReason.size() <= 1000)) &&
+        (!('duplicateOfIssueId' in data) || (data.duplicateOfIssueId is string && data.duplicateOfIssueId.size() <= 128)) &&
+        (!('infoRequestPrompt' in data) || (data.infoRequestPrompt is string && data.infoRequestPrompt.size() <= 1000)) &&
+        (!('citizenResponseText' in data) || (data.citizenResponseText is string && data.citizenResponseText.size() <= 1500)) &&
+        (!('closurePolicyApplied' in data) || data.closurePolicyApplied in ['citizen_or_head', 'auto_after_grace', 'authority_head_confirmed']) &&
+        (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 160)) &&
         (!('beforeImageUrl' in data) || (data.beforeImageUrl is string && data.beforeImageUrl.size() <= 512)) &&
         (!('afterImageUrl' in data) || (data.afterImageUrl is string && data.afterImageUrl.size() <= 512)) &&
         (!('resolutionDescription' in data) || (data.resolutionDescription is string && data.resolutionDescription.size() <= 2000)) &&
@@ -261,7 +517,12 @@ service cloud.firestore {
         data.keys().hasOnly(['issueId', 'previousStatus', 'newStatus', 'changedBy', 'changedByName', 'changedByRole', 'remarks', 'createdAt']) &&
         isValidId(data.issueId) &&
         data.previousStatus is string && data.previousStatus.size() >= 1 && data.previousStatus.size() <= 40 &&
-        data.newStatus in ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved', 'Verified', 'Reopened'] &&
+        data.newStatus in [
+          'Submitted', 'Awaiting Authority Routing', 'Under Review', 'Accepted',
+          'Assigned', 'In Progress', 'Awaiting Citizen Information', 'Unable to Resolve',
+          'Duplicate', 'Rejected', 'Resolved', 'Awaiting Citizen Confirmation',
+          'Verified', 'Closed', 'Reopened'
+        ] &&
         isValidId(data.changedBy) &&
         data.changedByName is string && data.changedByName.size() >= 1 && data.changedByName.size() <= 120 &&
         data.changedByRole in ['citizen', 'authority', 'admin'] &&
@@ -303,20 +564,23 @@ service cloud.firestore {
           'assignedOfficerName', 'assignedByUid', 'assignedByName', 'status', 'assignedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'issueId', 'departmentId', 'departmentName', 'assignedOfficerId',
+          'id', 'issueId', 'organizationId', 'departmentId', 'departmentName', 'assignedOfficerId',
           'assignedOfficerName', 'assignedByUid', 'assignedByName', 'inspectionDeadline',
-          'assignmentNote', 'status', 'assignedAt'
+          'assignmentNote', 'status', 'acknowledgedAt', 'unableToResolveReason', 'assignedAt'
         ]) &&
         isValidId(data.id) &&
         isValidId(data.issueId) &&
+        (!('organizationId' in data) || (data.organizationId is string && data.organizationId.size() <= 128)) &&
         isValidId(data.departmentId) &&
         data.departmentName is string && data.departmentName.size() >= 2 && data.departmentName.size() <= 120 &&
         isValidId(data.assignedOfficerId) &&
         data.assignedOfficerName is string && data.assignedOfficerName.size() >= 1 && data.assignedOfficerName.size() <= 120 &&
         isValidId(data.assignedByUid) &&
         data.assignedByName is string && data.assignedByName.size() >= 1 && data.assignedByName.size() <= 120 &&
-        data.status in ['active', 'reassigned', 'completed'] &&
+        data.status in ['active', 'acknowledged', 'reassigned', 'unable_to_resolve', 'completed'] &&
         data.assignedAt is timestamp &&
+        (!('acknowledgedAt' in data) || data.acknowledgedAt is timestamp) &&
+        (!('unableToResolveReason' in data) || (data.unableToResolveReason is string && data.unableToResolveReason.size() <= 800)) &&
         (!('inspectionDeadline' in data) || (data.inspectionDeadline is string && data.inspectionDeadline.size() <= 64)) &&
         (!('assignmentNote' in data) || (data.assignmentNote is string && data.assignmentNote.size() <= 800));
     }
@@ -404,7 +668,7 @@ service cloud.firestore {
         data.keys().hasOnly([
           'id', 'criticalSlaHours', 'highSlaHours', 'mediumSlaHours', 'lowSlaHours',
           'inactivityEscalationHours', 'repeatedReopenThreshold', 'autoEscalateCriticalAfterHours',
-          'workingHoursPolicy', 'categorySlaOverrides',
+          'workingHoursPolicy', 'closurePolicy', 'citizenConfirmationWindowHours', 'categorySlaOverrides',
           'notifyOnAssignment', 'notifyOnEscalation', 'notifyOnResolution', 'notifyOnReopen',
           'updatedBy', 'updatedAt'
         ]) &&
@@ -417,6 +681,8 @@ service cloud.firestore {
         data.repeatedReopenThreshold is int && data.repeatedReopenThreshold >= 1 && data.repeatedReopenThreshold <= 20 &&
         data.autoEscalateCriticalAfterHours is int && data.autoEscalateCriticalAfterHours >= 1 && data.autoEscalateCriticalAfterHours <= 168 &&
         (!('workingHoursPolicy' in data) || data.workingHoursPolicy in ['24x7_calendar', 'working_hours_ist']) &&
+        (!('closurePolicy' in data) || data.closurePolicy in ['citizen_or_head', 'auto_after_grace', 'authority_head_confirmed']) &&
+        (!('citizenConfirmationWindowHours' in data) || (data.citizenConfirmationWindowHours is int && data.citizenConfirmationWindowHours >= 12 && data.citizenConfirmationWindowHours <= 720)) &&
         (!('categorySlaOverrides' in data) || (data.categorySlaOverrides is list && data.categorySlaOverrides.size() <= 15)) &&
         data.notifyOnAssignment is bool &&
         data.notifyOnEscalation is bool &&
@@ -697,7 +963,12 @@ service cloud.firestore {
           isAdmin() ||
           (isOwner(userId) &&
             incoming().role == existing().role &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'profileImage', 'isActive', 'updatedAt']))
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'profileImage', 'isActive', 'updatedAt'])) ||
+          (isOwner(userId) &&
+            incoming().role == 'authority' &&
+            existsAfter(/databases/$(database)/documents/authorities/$(userId)) &&
+            getAfter(/databases/$(database)/documents/authorities/$(userId)).data.organizationId == incoming().organizationId &&
+            getAfter(/databases/$(database)/documents/authorities/$(userId)).data.departmentId == incoming().departmentId)
         );
       allow delete: if isValidId(userId) && isAdmin();
 
@@ -728,19 +999,173 @@ service cloud.firestore {
       allow update, delete: if isValidId(userId) && isAdmin();
     }
 
+    match /organizations/{organizationId} {
+      allow get: if isValidId(organizationId);
+      allow list: if true;
+      allow create: if isValidId(organizationId) && isAdmin() &&
+        isValidOrganization(incoming()) &&
+        incoming().id == organizationId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(organizationId) && isAdmin() &&
+        isValidOrganization(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(organizationId) && isAdmin();
+    }
+
+    match /authority_applications/{applicationId} {
+      allow get: if isValidId(applicationId) && isSignedIn() && (
+        existing().applicantUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.applicantUid == request.auth.uid);
+      allow create: if isValidId(applicationId) && isVerifiedUser() &&
+        isValidAuthorityApplication(incoming()) &&
+        incoming().id == applicationId &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(applicationId) && isAdmin() &&
+        isValidAuthorityApplication(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().applicantUid == existing().applicantUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(applicationId) && isAdmin();
+    }
+
+    match /jurisdictions/{jurisdictionId} {
+      allow get: if isValidId(jurisdictionId);
+      allow list: if true;
+      allow create: if isValidId(jurisdictionId) && (
+        isAdmin() || isDepartmentHeadInOrg(incoming().organizationId)
+      ) &&
+        isValidJurisdiction(incoming()) &&
+        incoming().id == jurisdictionId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/organizations/$(incoming().organizationId));
+      allow update: if isValidId(jurisdictionId) && (
+        isAdmin() || isDepartmentHeadInOrg(existing().organizationId)
+      ) &&
+        isValidJurisdiction(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().organizationId == existing().organizationId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(jurisdictionId) && isAdmin();
+    }
+
+    match /routing_rules/{ruleId} {
+      allow get: if isValidId(ruleId);
+      allow list: if true;
+      allow create: if isValidId(ruleId) && (
+        isAdmin() || isDepartmentHeadInOrgAndDept(incoming().organizationId, incoming().departmentId)
+      ) &&
+        isValidRoutingRule(incoming()) &&
+        incoming().id == ruleId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/organizations/$(incoming().organizationId)) &&
+        exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
+      allow update: if isValidId(ruleId) && (
+        isAdmin() || isDepartmentHeadInOrgAndDept(existing().organizationId, existing().departmentId)
+      ) &&
+        isValidRoutingRule(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().organizationId == existing().organizationId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(ruleId) && isAdmin();
+    }
+
+    match /officer_invitations/{invitationId} {
+      allow get: if isValidId(invitationId) && isSignedIn() && (
+        isAdmin() ||
+        isAuthorityInOrgAndDept(existing().organizationId, existing().departmentId) ||
+        (request.auth.token.email is string &&
+          existing().invitedEmail.lower() == request.auth.token.email.lower())
+      );
+      allow list: if isAdmin() ||
+        (isAuthority() && resource.data.departmentId == myAuthorityDoc().departmentId) ||
+        (isVerifiedUser() && request.auth.token.email is string &&
+          resource.data.invitedEmail == request.auth.token.email.lower());
+      allow create: if isValidId(invitationId) && (
+        isAdmin() ||
+        (isDepartmentHeadInOrgAndDept(incoming().organizationId, incoming().departmentId) &&
+         incoming().targetAuthorityLevel != 'department_head')
+      ) &&
+        isValidOfficerInvitation(incoming()) &&
+        incoming().id == invitationId &&
+        incoming().invitedByUid == request.auth.uid &&
+        incoming().status == 'pending' &&
+        incoming().createdAt == request.time &&
+        isOrganizationVerified(incoming().organizationId) &&
+        exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
+      allow update: if isValidId(invitationId) && isVerifiedUser() &&
+        isValidOfficerInvitation(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().organizationId == existing().organizationId &&
+        incoming().departmentId == existing().departmentId &&
+        incoming().invitedEmail == existing().invitedEmail &&
+        incoming().targetAuthorityLevel == existing().targetAuthorityLevel &&
+        incoming().createdAt == existing().createdAt && (
+          ((isAdmin() || isDepartmentHeadInOrgAndDept(existing().organizationId, existing().departmentId)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status']) &&
+            incoming().status in ['revoked', 'expired']) ||
+          (existing().status == 'pending' &&
+            incoming().status == 'accepted' &&
+            request.auth.token.email is string &&
+            existing().invitedEmail.lower() == request.auth.token.email.lower() &&
+            incoming().acceptedByUid == request.auth.uid &&
+            incoming().acceptedAt == request.time &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acceptedByUid', 'acceptedAt']))
+        );
+      allow delete: if isValidId(invitationId) && isAdmin();
+    }
+
     match /authorities/{userId} {
       allow get: if isValidId(userId) && (
         isOwner(userId) ||
         isAdmin() ||
-        isAuthorityInDept(existing().departmentId)
+        isAuthorityInOrgAndDept(
+          'organizationId' in existing() ? existing().organizationId : '',
+          existing().departmentId
+        )
       );
       allow list: if isAdmin() || (isAuthority() && resource.data.departmentId == myAuthorityDoc().departmentId);
-      allow create: if isValidId(userId) && isAdmin() &&
+      allow create: if isValidId(userId) && (
+        isAdmin() ||
+        (('invitationId' in incoming()) &&
+         ('organizationId' in incoming()) &&
+         ('authorityLevel' in incoming()) &&
+         isValidAuthorityInviteAcceptance(
+           userId,
+           incoming().invitationId,
+           incoming().organizationId,
+           incoming().departmentId,
+           incoming().authorityLevel
+         ))
+      ) &&
         isValidAuthority(incoming()) &&
         incoming().uid == userId &&
         incoming().assignedAt == request.time &&
         exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
-      allow update: if isValidId(userId) && isAdmin() &&
+      allow update: if isValidId(userId) && (
+        isAdmin() ||
+        (('invitationId' in incoming()) &&
+         ('organizationId' in incoming()) &&
+         ('authorityLevel' in incoming()) &&
+         isValidAuthorityInviteAcceptance(
+           userId,
+           incoming().invitationId,
+           incoming().organizationId,
+           incoming().departmentId,
+           incoming().authorityLevel
+         ))
+      ) &&
         isValidAuthority(incoming()) &&
         incoming().uid == existing().uid &&
         exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
@@ -750,11 +1175,17 @@ service cloud.firestore {
     match /departments/{departmentId} {
       allow get: if isValidId(departmentId);
       allow list: if true;
-      allow create: if isValidId(departmentId) && isAdmin() &&
+      allow create: if isValidId(departmentId) && (
+        isAdmin() ||
+        ('organizationId' in incoming() && isDepartmentHeadInOrg(incoming().organizationId))
+      ) &&
         isValidDepartment(incoming()) &&
         incoming().id == departmentId &&
         incoming().createdAt == request.time;
-      allow update: if isValidId(departmentId) && isAdmin() &&
+      allow update: if isValidId(departmentId) && (
+        isAdmin() ||
+        ('organizationId' in existing() && isDepartmentHeadInOrg(existing().organizationId))
+      ) &&
         isValidDepartment(incoming()) &&
         incoming().id == existing().id &&
         incoming().createdAt == existing().createdAt;
@@ -784,9 +1215,12 @@ service cloud.firestore {
         incoming().updatedAt == request.time &&
         incoming().supportCount == 0 &&
         incoming().citizenVerified == false &&
-        isValidCategoryRef(incoming().categoryId) && (
+        isValidCategoryRef(incoming().categoryId) &&
+        (!('assignedOrganizationId' in incoming()) ||
+         incoming().assignedOrganizationId == '' ||
+         isOrganizationVerified(incoming().assignedOrganizationId)) && (
           (incoming().citizenId == request.auth.uid &&
-           incoming().status == 'Submitted' &&
+           incoming().status in ['Submitted', 'Awaiting Authority Routing', 'Under Review'] &&
            incoming().isDemoSeed == false) ||
           (isAdmin() && incoming().isDemoSeed == true)
         );
@@ -799,9 +1233,18 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
           isAdmin() ||
-          (existing().status != 'Verified' && (
-            // Action 1: Department-isolated authority assignment, status, escalation, resolution, or AI enrichment
+          (existing().status != 'Verified' && existing().status != 'Closed' && (
+            // Action 1: Organization & department-isolated authority assignment, triage, status, escalation, resolution, or AI enrichment
             (isAuthority() &&
+              (!('organizationId' in myAuthorityDoc()) || isOrganizationVerified(myAuthorityDoc().organizationId)) &&
+              (!('assignedOrganizationId' in existing()) ||
+               existing().assignedOrganizationId == '' ||
+               !('organizationId' in myAuthorityDoc()) ||
+               existing().assignedOrganizationId == myAuthorityDoc().organizationId) &&
+              (!('assignedOrganizationId' in incoming()) ||
+               incoming().assignedOrganizationId == '' ||
+               !('organizationId' in myAuthorityDoc()) ||
+               incoming().assignedOrganizationId == myAuthorityDoc().organizationId) &&
               (!('assignedDepartmentId' in existing()) ||
                existing().assignedDepartmentId == '' ||
                existing().assignedDepartmentId == myAuthorityDoc().departmentId) &&
@@ -809,32 +1252,45 @@ service cloud.firestore {
                incoming().assignedDepartmentId == '' ||
                incoming().assignedDepartmentId == myAuthorityDoc().departmentId) &&
               incoming().diff(existing()).affectedKeys().hasOnly([
-                'status', 'priority', 'assignedDepartmentId', 'assignedDepartmentName',
-                'assignedAuthorityId', 'assignedOfficerName', 'inspectionDeadline',
-                'escalated', 'escalationLevel', 'officialRemarks', 'beforeImageUrl', 'afterImageUrl',
+                'status', 'priority', 'assignedOrganizationId', 'assignedOrganizationName',
+                'assignedDepartmentId', 'assignedDepartmentName',
+                'assignedAuthorityId', 'assignedOfficerName', 'routingStatus', 'routingReason', 'matchedRuleId',
+                'acknowledgedByOfficerAt', 'inspectionDeadline',
+                'escalated', 'escalationLevel', 'officialRemarks', 'rejectionReason',
+                'unableToResolveReason', 'duplicateOfIssueId', 'infoRequestPrompt',
+                'closurePolicyApplied', 'beforeImageUrl', 'afterImageUrl',
                 'resolutionDescription', 'resolvedBy', 'resolvedAt', 'fieldCheckInAt',
+                'citizenVerified', 'verificationDate',
                 'aiExplainabilitySummary', 'aiAnalysisStatus', 'aiRecommendedCategory',
                 'aiRecommendedPriority', 'aiConfidence', 'aiSummary', 'updatedAt'
               ])) ||
-            // Action 2: Reporting citizen verifies (with rating/feedback) or reopens a Resolved issue
+            // Action 2: Reporting citizen verifies/closes (with rating/feedback) or reopens a Resolved / Awaiting Confirmation issue
             (existing().citizenId == request.auth.uid &&
-              existing().status == 'Resolved' && (
+              existing().status in ['Resolved', 'Awaiting Citizen Confirmation'] && (
                 (incoming().status == 'Verified' && incoming().citizenVerified == true) ||
+                (incoming().status == 'Closed' && incoming().citizenVerified == true) ||
                 (incoming().status == 'Reopened' && incoming().citizenVerified == false)
               ) &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'status', 'citizenVerified', 'verificationDate', 'reopenCount',
-                'resolutionRating', 'resolutionFeedback', 'updatedAt'
+                'resolutionRating', 'resolutionFeedback', 'closurePolicyApplied', 'updatedAt'
               ])) ||
-            // Action 3: Citizen updates description/title while Submitted, or appends follow-up evidence while open
+            // Action 2B: Reporting citizen responds when Authority requested clarification (Awaiting Citizen Information -> Under Review)
             (existing().citizenId == request.auth.uid &&
-              existing().status == 'Submitted' &&
-              incoming().status == 'Submitted' &&
+              existing().status == 'Awaiting Citizen Information' &&
+              incoming().status == 'Under Review' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'citizenResponseText', 'imageUrls', 'photoEvidence', 'updatedAt'
+              ])) ||
+            // Action 3: Citizen updates description/title while Submitted/Awaiting Routing, or appends follow-up evidence while open
+            (existing().citizenId == request.auth.uid &&
+              existing().status in ['Submitted', 'Awaiting Authority Routing'] &&
+              incoming().status == existing().status &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'title', 'description', 'imageUrls', 'photoEvidence', 'updatedAt'
               ])) ||
             (existing().citizenId == request.auth.uid &&
-              existing().status in ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Reopened'] &&
+              existing().status in ['Submitted', 'Awaiting Authority Routing', 'Under Review', 'Accepted', 'Assigned', 'In Progress', 'Awaiting Citizen Information', 'Reopened'] &&
               incoming().diff(existing()).affectedKeys().hasOnly([
                 'imageUrls', 'photoEvidence', 'updatedAt'
               ])) ||
@@ -864,7 +1320,7 @@ service cloud.firestore {
 
       allow delete: if isValidId(issueId) && (
         isAdmin() ||
-        (isVerifiedUser() && existing().citizenId == request.auth.uid && existing().status == 'Submitted')
+        (isVerifiedUser() && existing().citizenId == request.auth.uid && existing().status in ['Submitted', 'Awaiting Authority Routing'])
       );
 
       match /history/{historyId} {
@@ -874,9 +1330,16 @@ service cloud.firestore {
           isValidHistoryEntry(incoming()) &&
           incoming().issueId == issueId &&
           incoming().changedBy == request.auth.uid &&
-          incoming().createdAt == request.time &&
-          exists(/databases/$(database)/documents/issues/$(issueId)) &&
-          (isAdmin() || isAuthority() || isIssueCitizenOwner(issueId));
+          incoming().createdAt == request.time && (
+            (exists(/databases/$(database)/documents/issues/$(issueId)) &&
+              (isAdmin() || isAuthority() || isIssueCitizenOwner(issueId))) ||
+            (existsAfter(/databases/$(database)/documents/issues/$(issueId)) &&
+              (incoming().newStatus == 'Submitted' ||
+               incoming().newStatus == 'Awaiting Authority Routing' ||
+               incoming().newStatus == 'Under Review') &&
+              (isAdmin() || isAuthority() ||
+                getAfter(/databases/$(database)/documents/issues/$(issueId)).data.citizenId == request.auth.uid))
+          );
         allow update, delete: if false;
       }
 
@@ -931,21 +1394,34 @@ service cloud.firestore {
     match /issue_assignments/{assignmentId} {
       allow get: if isValidId(assignmentId) && (isAdmin() || isAuthorityInDept(existing().departmentId));
       allow list: if isAdmin() || isAuthorityInDept(resource.data.departmentId);
-      allow create: if isValidId(assignmentId) && (isAdmin() || isDepartmentHeadInDept(incoming().departmentId)) &&
+      allow create: if isValidId(assignmentId) && (
+        isAdmin() ||
+        (isAuthorityInDept(incoming().departmentId) &&
+         (!('authorityLevel' in myAuthorityDoc()) || myAuthorityDoc().authorityLevel in ['authority_officer', 'department_head']))
+      ) &&
         isValidIssueAssignment(incoming()) &&
         incoming().id == assignmentId &&
         incoming().assignedByUid == request.auth.uid &&
         incoming().assignedAt == request.time &&
         exists(/databases/$(database)/documents/issues/$(incoming().issueId)) &&
         exists(/databases/$(database)/documents/departments/$(incoming().departmentId));
-      allow update: if isValidId(assignmentId) && (isAdmin() || isDepartmentHeadInDept(existing().departmentId)) &&
+      allow update: if isValidId(assignmentId) && (
+        isAdmin() ||
+        (isAuthorityInDept(existing().departmentId) && (
+          !('authorityLevel' in myAuthorityDoc()) ||
+          myAuthorityDoc().authorityLevel in ['authority_officer', 'department_head'] ||
+          (existing().assignedOfficerId == request.auth.uid &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'acknowledgedAt', 'unableToResolveReason']))
+        ))
+      ) &&
         isValidIssueAssignment(incoming()) &&
         incoming().id == existing().id &&
         incoming().issueId == existing().issueId &&
         incoming().departmentId == existing().departmentId &&
         incoming().assignedAt == existing().assignedAt &&
         incoming().diff(existing()).affectedKeys().hasOnly([
-          'status', 'assignedOfficerId', 'assignedOfficerName', 'inspectionDeadline', 'assignmentNote'
+          'status', 'assignedOfficerId', 'assignedOfficerName', 'inspectionDeadline',
+          'assignmentNote', 'acknowledgedAt', 'unableToResolveReason'
         ]);
       allow delete: if isValidId(assignmentId) && isAdmin();
     }
@@ -1114,7 +1590,8 @@ service cloud.firestore {
         isValidAiAnalysis(incoming()) &&
         incoming().id == analysisId &&
         incoming().createdAt == request.time &&
-        exists(/databases/$(database)/documents/issues/$(incoming().issueId)) && (
+        (exists(/databases/$(database)/documents/issues/$(incoming().issueId)) ||
+         existsAfter(/databases/$(database)/documents/issues/$(incoming().issueId))) && (
           isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            incoming().reviewStatus == 'pending_review' &&
@@ -1140,7 +1617,8 @@ service cloud.firestore {
         isValidDuplicateCandidate(incoming()) &&
         incoming().id == candidateId &&
         incoming().createdAt == request.time &&
-        exists(/databases/$(database)/documents/issues/$(incoming().sourceIssueId)) && (
+        (exists(/databases/$(database)/documents/issues/$(incoming().sourceIssueId)) ||
+         existsAfter(/databases/$(database)/documents/issues/$(incoming().sourceIssueId))) && (
           isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            incoming().reviewStatus == 'pending_review' &&
@@ -1165,7 +1643,8 @@ service cloud.firestore {
         isValidAiPriorityRecommendation(incoming()) &&
         incoming().id == recId &&
         incoming().createdAt == request.time &&
-        exists(/databases/$(database)/documents/issues/$(incoming().issueId)) && (
+        (exists(/databases/$(database)/documents/issues/$(incoming().issueId)) ||
+         existsAfter(/databases/$(database)/documents/issues/$(incoming().issueId))) && (
           isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            !('reviewedBy' in incoming()) &&

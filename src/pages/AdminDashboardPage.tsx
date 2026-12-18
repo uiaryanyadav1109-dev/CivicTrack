@@ -144,6 +144,8 @@ export default function AdminDashboardPage({
     status: string;
     firebaseProjectId: string | null;
     geminiConfigured: boolean;
+    emailConfigured?: boolean;
+    mapProviderMode?: 'maptiler_enhanced' | 'esri_opentopo';
   } | null>(null);
   const [loading, setLoading] = useState(true);
   const [seeding, setSeeding] = useState(false);
@@ -306,6 +308,14 @@ export default function AdminDashboardPage({
   const handleSaveUserRole = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firebaseUser || !profile || !editingUser) return;
+    if (editUserRole === 'authority' && !editUserDept) {
+      pushToast({
+        title: 'Department required',
+        message: 'Select a municipal department before assigning a Municipal Authority role.',
+        variant: 'error',
+      });
+      return;
+    }
     try {
       await adminUpdateUserRole({
         targetUser: editingUser,
@@ -787,14 +797,21 @@ export default function AdminDashboardPage({
         </div>
 
         {/* 9-Section Governance Navigation */}
-        <div className="print:hidden flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
+        <div className="print:hidden flex flex-wrap gap-1 rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-1.5">
           {[
             { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
             { id: 'analytics' as const, label: 'Executive Analytics', icon: BarChart3 },
             { id: 'users' as const, label: 'Users & Authorities', icon: Users },
             { id: 'departments' as const, label: 'Departments (ULB)', icon: Building2 },
             { id: 'oversight' as const, label: 'Complaint Oversight', icon: ClipboardList },
-            { id: 'moderation' as const, label: `Moderation & Appeals (${abuseReports.filter((r) => r.status === 'open').length + appeals.filter((a) => a.status === 'submitted').length})`, icon: ShieldAlert },
+            {
+              id: 'moderation' as const,
+              label: `Moderation & Appeals (${
+                abuseReports.filter((r) => r.status === 'open').length +
+                appeals.filter((a) => a.status === 'submitted').length
+              })`,
+              icon: ShieldAlert,
+            },
             { id: 'categories' as const, label: 'Issue Categories', icon: Tag },
             { id: 'audit' as const, label: 'Audit Logs', icon: FileText },
             { id: 'settings' as const, label: 'SLA Settings & Seed', icon: Settings },
@@ -808,7 +825,7 @@ export default function AdminDashboardPage({
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
                   tab === item.id
                     ? 'bg-[#14532D] text-white'
-                    : 'text-[#64748B] hover:bg-slate-50 hover:text-[#111827]'
+                    : 'text-[#475569] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#16211E] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -827,10 +844,10 @@ export default function AdminDashboardPage({
               <div className="space-y-6">
                 <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Executive Civic Intelligence &amp; Performance Analytics
                     </h2>
-                    <p className="text-xs text-[#64748B]">
+                    <p className="text-xs text-[#475569] dark:text-slate-400">
                       Severity-weighted departmental accountability, officer workload balance, and
                       recurring hotspot trends.
                     </p>
@@ -840,9 +857,9 @@ export default function AdminDashboardPage({
                       type="button"
                       disabled={exportingCsv}
                       onClick={handleExportExecutiveCsv}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1C2A26] disabled:opacity-50"
                     >
-                      <Download className="h-3.5 w-3.5 text-[#14532D]" />
+                      <Download className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
                       <span>{exportingCsv ? 'Exporting...' : 'Export Executive CSV'}</span>
                     </button>
                     <CivicPrintReportButton label="Print Executive Report" />
@@ -908,8 +925,8 @@ export default function AdminDashboardPage({
                       </div>
 
                       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-8">
-                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 lg:col-span-8">
+                          <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                             Complaint Lifecycle Trend ({analyticsFilters.granularity})
                           </h3>
                           <div className="mt-4">
@@ -920,17 +937,17 @@ export default function AdminDashboardPage({
                           </div>
                         </section>
 
-                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-4 space-y-5">
+                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 lg:col-span-4 space-y-5">
                           <div>
-                            <h3 className="font-display text-sm font-semibold text-[#111827]">
+                            <h3 className="font-display text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               Status Pipeline
                             </h3>
                             <div className="mt-3">
                               <StatusDistributionChart data={adminAnalytics.byStatus} />
                             </div>
                           </div>
-                          <div className="border-t border-slate-100 pt-4">
-                            <h3 className="font-display text-sm font-semibold text-[#111827]">
+                          <div className="border-t border-slate-100 dark:border-[#1F2E2A] pt-4">
+                            <h3 className="font-display text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               Priority Load
                             </h3>
                             <div className="mt-3">
@@ -941,20 +958,20 @@ export default function AdminDashboardPage({
                       </div>
 
                       {/* Severity-Weighted Department Performance Table */}
-                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                        <div className="border-b border-slate-200 px-5 py-4">
-                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
+                        <div className="border-b border-slate-200 dark:border-[#1F2E2A] px-5 py-4">
+                          <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                             Department Performance &amp; Severity-Weighted Workload
                           </h3>
-                          <p className="mt-0.5 text-xs text-[#64748B]">
-                            Complexity-adjusted load ensures departments handling severe emergencies are
-                            evaluated fairly alongside turnaround speed.
+                          <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
+                            Complexity-adjusted load ensures departments handling severe emergencies
+                            are evaluated fairly alongside turnaround speed.
                           </p>
                         </div>
                         <div className="overflow-x-auto">
                           <table className="w-full text-left text-xs">
                             <thead>
-                              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[#64748B]">
+                              <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-[#475569] dark:text-slate-400">
                                 <th className="px-4 py-3">Department</th>
                                 <th className="px-4 py-3 text-right">Assigned</th>
                                 <th className="px-4 py-3 text-right">Resolved</th>
@@ -964,27 +981,36 @@ export default function AdminDashboardPage({
                                 <th className="px-4 py-3 text-right">Rate</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                               {adminAnalytics.departmentPerformance.map((row) => (
-                                <tr key={row.departmentId}>
+                                <tr
+                                  key={row.departmentId}
+                                  className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                                >
                                   <td className="px-4 py-3">
-                                    <p className="font-semibold text-[#111827]">{row.departmentName}</p>
-                                    <p className="text-[11px] text-[#64748B]">{row.contextNote}</p>
+                                    <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                      {row.departmentName}
+                                    </p>
+                                    <p className="text-[11px] text-[#475569] dark:text-slate-400">
+                                      {row.contextNote}
+                                    </p>
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono">{row.totalAssigned}</td>
-                                  <td className="px-4 py-3 text-right font-mono text-[#14532D]">
+                                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
+                                    {row.totalAssigned}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#14532D] dark:text-emerald-400">
                                     {row.resolvedCount}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono text-[#DC2626]">
+                                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#DC2626] dark:text-red-400">
                                     {row.overdueCount}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono">
+                                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
                                     {row.avgResolutionHours > 0 ? `${row.avgResolutionHours}h` : '—'}
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono">
+                                  <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
                                     {row.severityWeightedLoad} ({row.workloadSharePercent}%)
                                   </td>
-                                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#14532D]">
+                                  <td className="px-4 py-3 text-right font-mono font-semibold tabular-nums text-[#14532D] dark:text-emerald-400">
                                     {row.resolutionRatePercent}%
                                   </td>
                                 </tr>
@@ -995,24 +1021,25 @@ export default function AdminDashboardPage({
                       </section>
 
                       {/* Officer Workload Insights (Operational Metrics Only) */}
-                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                        <div className="border-b border-slate-200 px-5 py-4">
-                          <h3 className="font-display text-base font-semibold text-[#111827]">
-                            Officer Workload &amp; Handling Insights ({adminAnalytics.officerPerformance.length})
+                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
+                        <div className="border-b border-slate-200 dark:border-[#1F2E2A] px-5 py-4">
+                          <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                            Officer Workload &amp; Handling Insights (
+                            {adminAnalytics.officerPerformance.length})
                           </h3>
-                          <p className="mt-0.5 text-xs text-[#64748B]">
+                          <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
                             {adminAnalytics.officerScopeNotice}
                           </p>
                         </div>
                         {adminAnalytics.officerPerformance.length === 0 ? (
-                          <p className="p-5 text-xs text-[#64748B]">
+                          <p className="p-5 text-xs text-[#475569] dark:text-slate-400">
                             No officer assignments recorded in the active filter scope.
                           </p>
                         ) : (
                           <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs">
                               <thead>
-                                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[#64748B]">
+                                <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-[#475569] dark:text-slate-400">
                                   <th className="px-4 py-3">Officer</th>
                                   <th className="px-4 py-3">Department</th>
                                   <th className="px-4 py-3 text-right">Assigned</th>
@@ -1023,28 +1050,39 @@ export default function AdminDashboardPage({
                                   <th className="px-4 py-3 text-right">Workload Share</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-slate-100">
+                              <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                                 {adminAnalytics.officerPerformance.map((off) => (
-                                  <tr key={off.officerId}>
+                                  <tr
+                                    key={off.officerId}
+                                    className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                                  >
                                     <td className="px-4 py-3">
-                                      <p className="font-semibold text-[#111827]">{off.officerName}</p>
-                                      <p className="text-[11px] capitalize text-[#64748B]">
+                                      <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                        {off.officerName}
+                                      </p>
+                                      <p className="text-[11px] capitalize text-[#475569] dark:text-slate-400">
                                         {off.authorityLevel.replace('_', ' ')}
                                       </p>
                                     </td>
-                                    <td className="px-4 py-3 text-[#64748B]">{off.departmentName}</td>
-                                    <td className="px-4 py-3 text-right font-mono">{off.assignedCount}</td>
-                                    <td className="px-4 py-3 text-right font-mono text-[#14532D]">
+                                    <td className="px-4 py-3 text-[#475569] dark:text-slate-400">
+                                      {off.departmentName}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
+                                      {off.assignedCount}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#14532D] dark:text-emerald-400">
                                       {off.completedCount}
                                     </td>
-                                    <td className="px-4 py-3 text-right font-mono">{off.pendingCount}</td>
-                                    <td className="px-4 py-3 text-right font-mono text-[#DC2626]">
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
+                                      {off.pendingCount}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#DC2626] dark:text-red-400">
                                       {off.overdueCount}
                                     </td>
-                                    <td className="px-4 py-3 text-right font-mono">
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
                                       {off.avgHandlingHours > 0 ? `${off.avgHandlingHours}h` : '—'}
                                     </td>
-                                    <td className="px-4 py-3 text-right font-mono">
+                                    <td className="px-4 py-3 text-right font-mono tabular-nums text-[#0F172A] dark:text-slate-200">
                                       {off.workloadPercent}%
                                     </td>
                                   </tr>
@@ -1057,8 +1095,8 @@ export default function AdminDashboardPage({
 
                       {/* Category Speed + Recurring Hotspots */}
                       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                        <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6">
+                          <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                             Category Resolution &amp; Turnaround
                           </h3>
                           <div className="mt-4">
@@ -1066,33 +1104,35 @@ export default function AdminDashboardPage({
                           </div>
                         </section>
 
-                        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                        <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6">
                           <div className="flex items-center gap-2">
-                            <Flame className="h-4 w-4 text-amber-600" />
-                            <h3 className="font-display text-base font-semibold text-[#111827]">
+                            <Flame className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                            <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               Recurring Civic Hotspots ({adminAnalytics.recurringHotspots.length})
                             </h3>
                           </div>
                           <div className="mt-4 space-y-2.5">
                             {adminAnalytics.recurringHotspots.length === 0 ? (
-                              <p className="text-xs text-[#64748B]">
+                              <p className="text-xs text-[#475569] dark:text-slate-400">
                                 No recurring multi-incident hotspots under current filters.
                               </p>
                             ) : (
                               adminAnalytics.recurringHotspots.map((spot) => (
                                 <div
                                   key={spot.id}
-                                  className="rounded-lg border border-amber-200 bg-amber-50/40 p-3 text-xs"
+                                  className="rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/40 dark:bg-amber-950/20 p-3 text-xs"
                                 >
-                                  <div className="flex items-center justify-between gap-2 font-semibold text-[#111827]">
+                                  <div className="flex items-center justify-between gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                                     <span>
                                       {spot.areaWard} · {spot.categoryName}
                                     </span>
-                                    <span className="font-mono text-amber-900">
+                                    <span className="font-mono text-amber-900 dark:text-amber-300 tabular-nums">
                                       {spot.incidentCount} cases ({spot.unresolvedCount} open)
                                     </span>
                                   </div>
-                                  <p className="mt-1 text-[#64748B]">{spot.observation}</p>
+                                  <p className="mt-1 text-[#475569] dark:text-slate-400">
+                                    {spot.observation}
+                                  </p>
                                 </div>
                               ))
                             )}
@@ -1101,15 +1141,15 @@ export default function AdminDashboardPage({
                       </div>
 
                       {/* Gemini Analytical Briefing */}
-                      <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                      <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-2">
-                            <Cpu className="h-5 w-5 text-[#14532D]" />
+                            <Cpu className="h-5 w-5 text-[#14532D] dark:text-emerald-400" />
                             <div>
-                              <h3 className="font-display text-base font-semibold text-[#111827]">
+                              <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                                 Gemini Analytical Executive Briefing
                               </h3>
-                              <p className="text-xs text-[#64748B]">
+                              <p className="text-xs text-[#475569] dark:text-slate-400">
                                 Synthesized strictly from aggregated dashboard KPIs, hotspots, and
                                 severity-weighted department summaries (zero PII transmitted).
                               </p>
@@ -1140,16 +1180,16 @@ export default function AdminDashboardPage({
             {/* 1. Overview Section */}
             {tab === 'overview' && (
               <div className="space-y-6">
-                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                  <div className="border-b border-slate-200 px-5 py-4">
-                    <h2 className="font-display text-base font-semibold text-[#111827]">
-                      Departmental Resolution & SLA Performance
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
+                  <div className="border-b border-slate-200 dark:border-[#1F2E2A] px-5 py-4">
+                    <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Departmental Resolution &amp; SLA Performance
                     </h2>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                        <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-xs font-medium text-[#475569] dark:text-slate-400">
                           <th className="px-4 py-3">Department</th>
                           <th className="px-4 py-3">Head Officer</th>
                           <th className="px-4 py-3">Officers</th>
@@ -1158,7 +1198,7 @@ export default function AdminDashboardPage({
                           <th className="px-4 py-3">Resolved</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                         {departments.map((d) => {
                           const dIssues = issues.filter((i) => i.assignedDepartmentId === d.id);
                           const dResolved = dIssues.filter(
@@ -1171,22 +1211,31 @@ export default function AdminDashboardPage({
                             (a) => a.departmentId === d.id && a.isActive
                           ).length;
                           return (
-                            <tr key={d.id}>
+                            <tr
+                              key={d.id}
+                              className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                            >
                               <td className="px-4 py-3">
-                                <p className="font-medium text-[#111827]">{d.departmentName}</p>
-                                <p className="text-xs text-[#64748B]">
+                                <p className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {d.departmentName}
+                                </p>
+                                <p className="text-xs text-[#475569] dark:text-slate-400">
                                   {d.isActive === false ? 'Deactivated' : 'Active'}
                                 </p>
                               </td>
-                              <td className="px-4 py-3 text-xs text-[#64748B]">
+                              <td className="px-4 py-3 text-xs text-[#475569] dark:text-slate-400">
                                 {d.headOfficerName || 'Unassigned'}
                               </td>
-                              <td className="px-4 py-3 font-mono text-xs">{dOfficers}</td>
-                              <td className="px-4 py-3 font-mono text-xs">{dIssues.length}</td>
-                              <td className="px-4 py-3 font-mono text-xs text-[#DC2626]">
+                              <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#0F172A] dark:text-slate-200">
+                                {dOfficers}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#0F172A] dark:text-slate-200">
+                                {dIssues.length}
+                              </td>
+                              <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#DC2626] dark:text-red-400">
                                 {dOverdue}
                               </td>
-                              <td className="px-4 py-3 font-mono text-xs text-[#14532D]">
+                              <td className="px-4 py-3 font-mono text-xs tabular-nums text-[#14532D] dark:text-emerald-400">
                                 {dResolved}
                               </td>
                             </tr>
@@ -1202,10 +1251,13 @@ export default function AdminDashboardPage({
             {/* 2. Users & Authorities Management */}
             {tab === 'users' && (
               <div className="space-y-4">
-                <div className="rounded-xl border border-emerald-200 bg-white px-4 py-3 text-xs text-[#64748B]">
-                  <strong className="text-[#14532D]">RBAC Enforcement:</strong> Citizens cannot
-                  self-register as municipal authorities or admins. Only verified administrators may
-                  promote accounts, assign department membership, or designate Department Heads.
+                <div className="rounded-xl border border-emerald-200 dark:border-[#243631] bg-white dark:bg-[#111917] px-4 py-3 text-xs text-[#475569] dark:text-slate-400">
+                  <strong className="text-[#14532D] dark:text-emerald-400">
+                    RBAC Enforcement:
+                  </strong>{' '}
+                  Citizens cannot self-register as municipal authorities or admins. Only verified
+                  administrators may promote accounts, assign department membership, or designate
+                  Department Heads.
                 </div>
 
                 <SearchFilterBar
@@ -1214,42 +1266,54 @@ export default function AdminDashboardPage({
                   placeholder="Search by user name, role, or UID..."
                 />
 
-                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                        <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-xs font-medium text-[#475569] dark:text-slate-400">
                           <th className="px-4 py-3">User</th>
-                          <th className="px-4 py-3">Role & Level</th>
+                          <th className="px-4 py-3">Role &amp; Level</th>
                           <th className="px-4 py-3">Department</th>
                           <th className="px-4 py-3">Account</th>
                           <th className="px-4 py-3 text-right">Governance</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                         {filteredUsers.map((u) => {
                           const authInfo = authorities.find((a) => a.uid === u.uid);
                           return (
-                            <tr key={u.uid}>
+                            <tr
+                              key={u.uid}
+                              className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                            >
                               <td className="px-4 py-3">
-                                <p className="font-medium text-[#111827]">{u.fullName}</p>
-                                <p className="font-mono text-xs text-[#64748B]">{u.uid.slice(0, 16)}...</p>
+                                <p className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {u.fullName}
+                                </p>
+                                <p className="font-mono text-xs text-[#475569] dark:text-slate-400">
+                                  {u.uid.slice(0, 16)}...
+                                </p>
                               </td>
                               <td className="px-4 py-3 text-xs">
-                                <span className="font-semibold capitalize text-[#14532D]">{u.role}</span>
+                                <span className="font-semibold capitalize text-[#14532D] dark:text-emerald-400">
+                                  {u.role}
+                                </span>
                                 {u.role === 'authority' && authInfo && (
-                                  <p className="text-[#64748B]">
+                                  <p className="text-[#475569] dark:text-slate-400">
                                     {authInfo.authorityLevel.replace('_', ' ')} · {authInfo.title}
                                   </p>
                                 )}
                               </td>
-                              <td className="px-4 py-3 text-xs text-[#64748B]">
-                                {departments.find((d) => d.id === u.departmentId)?.departmentName || '—'}
+                              <td className="px-4 py-3 text-xs text-[#475569] dark:text-slate-400">
+                                {departments.find((d) => d.id === u.departmentId)?.departmentName ||
+                                  '—'}
                               </td>
                               <td className="px-4 py-3 text-xs">
                                 <span
                                   className={
-                                    u.isActive ? 'font-semibold text-[#10B981]' : 'font-semibold text-[#DC2626]'
+                                    u.isActive
+                                      ? 'font-semibold text-[#10B981] dark:text-emerald-400'
+                                      : 'font-semibold text-[#DC2626] dark:text-red-400'
                                   }
                                 >
                                   {u.isActive ? 'Active' : 'Deactivated'}
@@ -1259,14 +1323,14 @@ export default function AdminDashboardPage({
                                 <button
                                   type="button"
                                   onClick={() => openUserRoleModal(u)}
-                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                                  className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-2.5 py-1 text-xs font-semibold text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#16211E]"
                                 >
                                   Role / Dept
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => handleToggleUserStatus(u)}
-                                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#64748B] hover:bg-slate-50"
+                                  className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-2.5 py-1 text-xs font-medium text-[#475569] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[#16211E]"
                                 >
                                   {u.isActive ? 'Deactivate' : 'Activate'}
                                 </button>
@@ -1280,20 +1344,20 @@ export default function AdminDashboardPage({
                 </section>
 
                 {editingUser && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4">
+                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
                     <form
                       onSubmit={handleSaveUserRole}
-                      className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl"
+                      className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 shadow-xl"
                     >
-                      <h3 className="font-display text-lg font-semibold text-[#111827]">
-                        Assign Role & Authority Scope: {editingUser.fullName}
+                      <h3 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        Assign Role &amp; Authority Scope: {editingUser.fullName}
                       </h3>
                       <FormField label="System Role" htmlFor="edit-user-role">
                         <select
                           id="edit-user-role"
                           value={editUserRole}
                           onChange={(e) => setEditUserRole(e.target.value as UserRole)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           <option value="citizen">Citizen</option>
                           <option value="authority">Municipal Authority</option>
@@ -1308,7 +1372,7 @@ export default function AdminDashboardPage({
                               id="edit-user-dept"
                               value={editUserDept}
                               onChange={(e) => setEditUserDept(e.target.value)}
-                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                              className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                             >
                               {departments.map((d) => (
                                 <option key={d.id} value={d.id}>
@@ -1323,11 +1387,11 @@ export default function AdminDashboardPage({
                               id="edit-user-level"
                               value={editUserLevel}
                               onChange={(e) => setEditUserLevel(e.target.value as AuthorityLevel)}
-                              className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                              className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                             >
-                              <option value="officer">Field Officer (Inspect & Resolve)</option>
+                              <option value="officer">Field Officer (Inspect &amp; Resolve)</option>
                               <option value="department_head">
-                                Department Head (Assign Officers & Override Priority)
+                                Department Head (Assign Officers &amp; Override Priority)
                               </option>
                             </select>
                           </FormField>
@@ -1337,7 +1401,7 @@ export default function AdminDashboardPage({
                               id="edit-user-title"
                               value={editUserTitle}
                               onChange={(e) => setEditUserTitle(e.target.value)}
-                              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                              className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                             />
                           </FormField>
                         </>
@@ -1347,13 +1411,13 @@ export default function AdminDashboardPage({
                         <button
                           type="button"
                           onClick={() => setEditingUser(null)}
-                          className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium"
+                          className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-4 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#16211E]"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white"
+                          className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
                         >
                           Save Authority Assignment
                         </button>
@@ -1367,9 +1431,11 @@ export default function AdminDashboardPage({
             {/* 3. Departments Governance */}
             {tab === 'departments' && (
               <div className="grid gap-6 lg:grid-cols-12">
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
-                    {editingDept ? `Edit ${editingDept.departmentName}` : 'Create Municipal Department'}
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5 lg:col-span-5">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    {editingDept
+                      ? `Edit ${editingDept.departmentName}`
+                      : 'Create Municipal Department'}
                   </h2>
                   <form onSubmit={handleSaveDept} className="mt-4 space-y-3.5">
                     <FormField label="Department Name" htmlFor="dept-name" required>
@@ -1378,7 +1444,7 @@ export default function AdminDashboardPage({
                         value={deptName}
                         onChange={(e) => setDeptName(e.target.value)}
                         required
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Contact Email" htmlFor="dept-email" required>
@@ -1389,7 +1455,7 @@ export default function AdminDashboardPage({
                         onChange={(e) => setDeptEmail(e.target.value)}
                         required
                         placeholder="roads@bbmp.civictrack.in"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -1400,7 +1466,7 @@ export default function AdminDashboardPage({
                           onChange={(e) =>
                             setDeptMunicipalityType(e.target.value as IndianMunicipalityType)
                           }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                          className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           {INDIA_MUNICIPALITY_TYPES.map((t) => (
                             <option key={t} value={t}>
@@ -1414,7 +1480,7 @@ export default function AdminDashboardPage({
                           id="dept-state"
                           value={deptStateUt}
                           onChange={(e) => setDeptStateUt(e.target.value)}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                          className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           <option value="">All India / Pan-City</option>
                           {INDIA_STATES_AND_UTS.map((st) => (
@@ -1432,7 +1498,7 @@ export default function AdminDashboardPage({
                           value={deptCityTown}
                           onChange={(e) => setDeptCityTown(e.target.value)}
                           placeholder="e.g. Bengaluru (BBMP)"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                          className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                         />
                       </FormField>
                       <FormField label="Ward Coverage" htmlFor="dept-wards">
@@ -1441,7 +1507,7 @@ export default function AdminDashboardPage({
                           value={deptWardCoverage}
                           onChange={(e) => setDeptWardCoverage(e.target.value)}
                           placeholder="e.g. Zones East & South"
-                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                          className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                         />
                       </FormField>
                     </div>
@@ -1450,7 +1516,7 @@ export default function AdminDashboardPage({
                         id="dept-head"
                         value={editDeptHeadId}
                         onChange={(e) => setEditDeptHeadId(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       >
                         <option value="">Unassigned</option>
                         {authorities.map((a) => (
@@ -1461,7 +1527,7 @@ export default function AdminDashboardPage({
                       </select>
                     </FormField>
                     <FormField label="Authorized Categories" htmlFor="dept-cats">
-                      <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-slate-200 p-2.5 text-xs">
+                      <div className="grid max-h-36 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-slate-200 dark:border-[#243631] bg-white dark:bg-[#16211E] p-2.5 text-xs text-[#0F172A] dark:text-slate-200">
                         {categories.map((cat) => (
                           <label key={cat.id} className="flex items-center gap-2">
                             <input
@@ -1486,7 +1552,7 @@ export default function AdminDashboardPage({
                         rows={2}
                         value={deptDesc}
                         onChange={(e) => setDeptDesc(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <div className="flex gap-2">
@@ -1500,7 +1566,7 @@ export default function AdminDashboardPage({
                         <button
                           type="button"
                           onClick={resetDeptForm}
-                          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
+                          className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           Cancel
                         </button>
@@ -1509,11 +1575,11 @@ export default function AdminDashboardPage({
                   </form>
                 </section>
 
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5 lg:col-span-7">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Municipal Departments ({departments.length})
                   </h2>
-                  <div className="mt-4 divide-y divide-slate-100">
+                  <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                     {departments.map((d) => {
                       const delCheck = canDepartmentBeDeleted(d.id, issues);
                       return (
@@ -1521,18 +1587,20 @@ export default function AdminDashboardPage({
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
                               <div className="flex items-center gap-2">
-                                <p className="font-semibold text-[#111827]">{d.departmentName}</p>
+                                <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                                  {d.departmentName}
+                                </p>
                                 <span
                                   className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                                     d.isActive === false
-                                      ? 'bg-slate-100 text-[#64748B]'
-                                      : 'bg-emerald-50 text-[#14532D]'
+                                      ? 'bg-slate-100 dark:bg-[#16211E] text-[#475569] dark:text-slate-400'
+                                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-[#14532D] dark:text-emerald-400'
                                   }`}
                                 >
                                   {d.isActive === false ? 'Inactive' : 'Active'}
                                 </span>
                               </div>
-                              <p className="text-xs text-[#64748B]">
+                              <p className="text-xs text-[#475569] dark:text-slate-400">
                                 {d.contactEmail} · Head: {d.headOfficerName || 'Unassigned'} ·{' '}
                                 {delCheck.referencedCount} linked issues
                               </p>
@@ -1542,7 +1610,7 @@ export default function AdminDashboardPage({
                                 type="button"
                                 onClick={() => startEditDept(d)}
                                 title="Edit department"
-                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#14532D]"
+                                className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#14532D] dark:hover:text-emerald-400"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                               </button>
@@ -1550,7 +1618,7 @@ export default function AdminDashboardPage({
                                 type="button"
                                 onClick={() => handleToggleDeptActive(d)}
                                 title={d.isActive === false ? 'Activate' : 'Deactivate'}
-                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-amber-600"
+                                className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] p-1.5 text-[#475569] dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-400"
                               >
                                 <Power className="h-3.5 w-3.5" />
                               </button>
@@ -1558,17 +1626,17 @@ export default function AdminDashboardPage({
                                 type="button"
                                 onClick={() => handleDeleteDeptSafe(d)}
                                 title={
-                                  delCheck.allowed
-                                    ? 'Delete empty department'
-                                    : delCheck.reason
+                                  delCheck.allowed ? 'Delete empty department' : delCheck.reason
                                 }
-                                className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#DC2626]"
+                                className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#DC2626] dark:hover:text-red-400"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </div>
-                          <p className="mt-1 text-xs text-[#64748B]">{d.description}</p>
+                          <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                            {d.description}
+                          </p>
                         </div>
                       );
                     })}
@@ -1581,26 +1649,31 @@ export default function AdminDashboardPage({
             {tab === 'oversight' && (
               <div className="space-y-6">
                 {openEscalations.length > 0 && (
-                  <section className="rounded-xl border border-red-200 bg-white p-5">
-                    <h2 className="font-display text-base font-semibold text-[#DC2626]">
+                  <section className="rounded-xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-[#111917] p-5">
+                    <h2 className="font-display text-base font-semibold text-[#DC2626] dark:text-red-400">
                       Active Escalations Requiring Oversight ({openEscalations.length})
                     </h2>
-                    <div className="mt-3 divide-y divide-slate-100">
+                    <div className="mt-3 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                       {openEscalations.map((esc) => (
-                        <div key={esc.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                        <div
+                          key={esc.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                        >
                           <div>
-                            <p className="font-semibold text-[#111827]">
-                              <span className="font-mono text-[#DC2626]">{esc.complaintNumber}</span> · Level{' '}
-                              {esc.level} · {esc.departmentId}
+                            <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                              <span className="font-mono text-[#DC2626] dark:text-red-400">
+                                {esc.complaintNumber}
+                              </span>{' '}
+                              · Level {esc.level} · {esc.departmentId}
                             </p>
-                            <p className="text-[#64748B]">{esc.reason}</p>
+                            <p className="text-[#475569] dark:text-slate-400">{esc.reason}</p>
                           </div>
                           <div className="flex items-center gap-2">
                             {esc.status === 'open' && (
                               <button
                                 type="button"
                                 onClick={() => handleEscalationAction(esc, 'acknowledged')}
-                                className="rounded-lg border border-slate-200 px-3 py-1.5 font-semibold text-[#111827]"
+                                className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-3 py-1.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#16211E]"
                               >
                                 Acknowledge
                               </button>
@@ -1608,7 +1681,7 @@ export default function AdminDashboardPage({
                             <button
                               type="button"
                               onClick={() => handleEscalationAction(esc, 'resolved')}
-                              className="rounded-lg bg-[#14532D] px-3 py-1.5 font-semibold text-white"
+                              className="rounded-lg bg-[#14532D] px-3 py-1.5 font-semibold text-white hover:bg-[#166534]"
                             >
                               Mark Escalation Resolved
                             </button>
@@ -1630,7 +1703,7 @@ export default function AdminDashboardPage({
                     onChange={(e) =>
                       setOversightFilter(e.target.value as 'all' | 'overdue' | 'escalated')
                     }
-                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium"
+                    className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
                   >
                     <option value="all">All Complaints ({issues.length})</option>
                     <option value="overdue">Overdue SLA ({overdueIssues.length})</option>
@@ -1640,31 +1713,38 @@ export default function AdminDashboardPage({
                   </select>
                 </SearchFilterBar>
 
-                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                        <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-xs font-medium text-[#475569] dark:text-slate-400">
                           <th className="px-4 py-3">Complaint ID</th>
-                          <th className="px-4 py-3">Issue & Department</th>
+                          <th className="px-4 py-3">Issue &amp; Department</th>
                           <th className="px-4 py-3">Priority</th>
                           <th className="px-4 py-3">Status</th>
                           <th className="px-4 py-3 text-right">Action</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                         {filteredOversightIssues.slice(0, 25).map((item) => (
-                          <tr key={item.id}>
-                            <td className="px-4 py-3 font-mono text-xs font-semibold text-[#111827]">
+                          <tr
+                            key={item.id}
+                            className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                          >
+                            <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               <Link to={`/issues/${item.id}`} className="hover:underline">
                                 {item.complaintNumber}
                               </Link>
                             </td>
                             <td className="px-4 py-3">
-                              <p className="font-medium text-[#111827]">{item.title}</p>
-                              <p className="text-xs text-[#64748B]">
+                              <p className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                                {item.title}
+                              </p>
+                              <p className="text-xs text-[#475569] dark:text-slate-400">
                                 {item.assignedDepartmentName || 'Unassigned'}
-                                {item.assignedOfficerName ? ` · Officer: ${item.assignedOfficerName}` : ''}
+                                {item.assignedOfficerName
+                                  ? ` · Officer: ${item.assignedOfficerName}`
+                                  : ''}
                               </p>
                             </td>
                             <td className="px-4 py-3">
@@ -1675,8 +1755,8 @@ export default function AdminDashboardPage({
                             </td>
                             <td className="px-4 py-3 text-right">
                               <Link
-                                to="/authority/issues"
-                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                                to={`/authority/issues?issueId=${encodeURIComponent(item.id)}`}
+                                className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-3 py-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#16211E]"
                               >
                                 Reassign / Manage
                               </Link>
@@ -1693,32 +1773,34 @@ export default function AdminDashboardPage({
             {/* 5. Moderation & Citizen Appeals */}
             {tab === 'moderation' && (
               <div className="grid gap-6 lg:grid-cols-2">
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Abuse &amp; Spam Reports Queue ({abuseReports.length})
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                     Flagged issues or public comments submitted by community members for review.
                   </p>
                   {abuseReports.length === 0 ? (
-                    <p className="mt-4 text-xs text-[#64748B]">No abuse reports submitted.</p>
+                    <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
+                      No abuse reports submitted.
+                    </p>
                   ) : (
-                    <div className="mt-4 divide-y divide-slate-100">
+                    <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                       {abuseReports.map((rep) => (
                         <div key={rep.id} className="py-3 text-xs space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <Link
                               to={`/issues/${rep.issueId}`}
-                              className="font-mono font-semibold text-[#14532D] hover:underline"
+                              className="font-mono font-semibold text-[#14532D] dark:text-emerald-400 hover:underline"
                             >
                               {rep.complaintNumber || rep.issueId} · {rep.reason.replace('_', ' ')}
                             </Link>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-[#111827]">
+                            <span className="rounded-md bg-slate-100 dark:bg-[#16211E] px-2 py-0.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {rep.status.replace('_', ' ')}
                             </span>
                           </div>
-                          <p className="text-[#111827]">{rep.details}</p>
-                          <p className="text-[#64748B]">
+                          <p className="text-[#0F172A] dark:text-slate-200">{rep.details}</p>
+                          <p className="text-[#475569] dark:text-slate-400">
                             Reported by {rep.reporterName} · {formatIstDate(rep.createdAt, true)}
                           </p>
                           {rep.status === 'open' && (
@@ -1733,7 +1815,7 @@ export default function AdminDashboardPage({
                               <button
                                 type="button"
                                 onClick={() => handleReviewAbuse(rep, 'dismissed')}
-                                className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-[#64748B] hover:bg-slate-50"
+                                className="rounded-md border border-slate-200 dark:border-[#1F2E2A] px-2.5 py-1 font-medium text-[#475569] dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-[#16211E]"
                               >
                                 Dismiss
                               </button>
@@ -1745,32 +1827,34 @@ export default function AdminDashboardPage({
                   )}
                 </section>
 
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Citizen Appeals Oversight ({appeals.length})
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
                     Formal re-review escalations when citizens dispute a closed/resolved ticket.
                   </p>
                   {appeals.length === 0 ? (
-                    <p className="mt-4 text-xs text-[#64748B]">No citizen appeals submitted.</p>
+                    <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
+                      No citizen appeals submitted.
+                    </p>
                   ) : (
-                    <div className="mt-4 divide-y divide-slate-100">
+                    <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                       {appeals.map((apl) => (
                         <div key={apl.id} className="py-3 text-xs space-y-1.5">
                           <div className="flex items-center justify-between gap-2">
                             <Link
                               to={`/issues/${apl.issueId}`}
-                              className="font-mono font-semibold text-[#14532D] hover:underline"
+                              className="font-mono font-semibold text-[#14532D] dark:text-emerald-400 hover:underline"
                             >
                               {apl.complaintNumber}
                             </Link>
-                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-[#111827]">
+                            <span className="rounded-md bg-slate-100 dark:bg-[#16211E] px-2 py-0.5 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                               {apl.status.replace('_', ' ')}
                             </span>
                           </div>
-                          <p className="text-[#111827]">{apl.reason}</p>
-                          <p className="text-[#64748B]">
+                          <p className="text-[#0F172A] dark:text-slate-200">{apl.reason}</p>
+                          <p className="text-[#475569] dark:text-slate-400">
                             Citizen: {apl.citizenName} · {formatIstDate(apl.createdAt, true)}
                           </p>
                           {(apl.status === 'submitted' || apl.status === 'under_review') && (
@@ -1785,7 +1869,7 @@ export default function AdminDashboardPage({
                               <button
                                 type="button"
                                 onClick={() => handleAdminReviewAppeal(apl, 'rejected')}
-                                className="rounded-md border border-red-200 px-2.5 py-1 font-semibold text-[#DC2626] hover:bg-red-50"
+                                className="rounded-md border border-red-200 dark:border-red-900/60 px-2.5 py-1 font-semibold text-[#DC2626] dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                               >
                                 Reject Appeal
                               </button>
@@ -1802,8 +1886,8 @@ export default function AdminDashboardPage({
             {/* 6. Category Management */}
             {tab === 'categories' && (
               <div className="grid gap-6 lg:grid-cols-12">
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5 lg:col-span-5">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     {editingCat ? `Edit ${editingCat.name}` : 'Add Issue Category'}
                   </h2>
                   <form onSubmit={handleSaveCategory} className="mt-4 space-y-3.5">
@@ -1813,7 +1897,7 @@ export default function AdminDashboardPage({
                         value={catName}
                         onChange={(e) => setCatName(e.target.value)}
                         required
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Default Department" htmlFor="cat-dept">
@@ -1821,7 +1905,7 @@ export default function AdminDashboardPage({
                         id="cat-dept"
                         value={catDeptId}
                         onChange={(e) => setCatDeptId(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       >
                         <option value="">None</option>
                         {departments.map((d) => (
@@ -1837,7 +1921,7 @@ export default function AdminDashboardPage({
                         rows={2}
                         value={catDesc}
                         onChange={(e) => setCatDesc(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <div className="flex gap-2">
@@ -1856,7 +1940,7 @@ export default function AdminDashboardPage({
                             setCatDesc('');
                             setCatDeptId('');
                           }}
-                          className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium"
+                          className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
                         >
                           Cancel
                         </button>
@@ -1865,27 +1949,31 @@ export default function AdminDashboardPage({
                   </form>
                 </section>
 
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-7">
-                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-5 lg:col-span-7">
+                  <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Issue Taxonomy ({categories.length})
                   </h2>
-                  <div className="mt-4 divide-y divide-slate-100">
+                  <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                     {categories.map((c) => (
                       <div key={c.id} className="flex items-start justify-between gap-3 py-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <p className="font-semibold text-[#111827]">{c.name}</p>
+                            <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                              {c.name}
+                            </p>
                             <span
                               className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
                                 c.isActive
-                                  ? 'bg-emerald-50 text-[#14532D]'
-                                  : 'bg-slate-100 text-[#64748B]'
+                                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#14532D] dark:text-emerald-400'
+                                  : 'bg-slate-100 dark:bg-[#16211E] text-[#475569] dark:text-slate-400'
                               }`}
                             >
                               {c.isActive ? 'Active' : 'Disabled'}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-xs text-[#64748B]">{c.description}</p>
+                          <p className="mt-0.5 text-xs text-[#475569] dark:text-slate-400">
+                            {c.description}
+                          </p>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <button
@@ -1896,14 +1984,14 @@ export default function AdminDashboardPage({
                               setCatDesc(c.description);
                               setCatDeptId(c.defaultDepartmentId || '');
                             }}
-                            className="rounded-lg border border-slate-200 p-1.5 text-[#64748B] hover:text-[#14532D]"
+                            className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] p-1.5 text-[#475569] dark:text-slate-400 hover:text-[#14532D] dark:hover:text-emerald-400"
                           >
                             <Edit3 className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleToggleCategoryActive(c)}
-                            className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-[#64748B] hover:text-[#111827]"
+                            className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-2.5 py-1 text-xs font-medium text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
                           >
                             {c.isActive ? 'Disable' : 'Enable'}
                           </button>
@@ -1915,7 +2003,7 @@ export default function AdminDashboardPage({
               </div>
             )}
 
-            {/* 6. Audit Logs */}
+            {/* 7. Audit Logs */}
             {tab === 'audit' && (
               <div className="space-y-4">
                 <SearchFilterBar
@@ -1927,7 +2015,7 @@ export default function AdminDashboardPage({
                     aria-label="Filter by audit action"
                     value={auditActionFilter}
                     onChange={(e) => setAuditActionFilter(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium"
+                    className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
                   >
                     <option value="all">All Actions</option>
                     {uniqueAuditActions.map((act) => (
@@ -1941,35 +2029,42 @@ export default function AdminDashboardPage({
                     aria-label="From date"
                     value={auditFromDate}
                     onChange={(e) => setAuditFromDate(e.target.value)}
-                    className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                 </SearchFilterBar>
 
-                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-                  <div className="border-b border-slate-200 px-5 py-4">
-                    <h2 className="font-display text-base font-semibold text-[#111827]">
-                      Immutable Security & Governance Audit Trail ({filteredAuditLogs.length})
+                <section className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
+                  <div className="border-b border-slate-200 dark:border-[#1F2E2A] px-5 py-4">
+                    <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Immutable Security &amp; Governance Audit Trail ({filteredAuditLogs.length})
                     </h2>
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-xs font-medium text-[#64748B]">
+                        <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-xs font-medium text-[#475569] dark:text-slate-400">
                           <th className="px-4 py-3">Timestamp</th>
                           <th className="px-4 py-3">Actor</th>
                           <th className="px-4 py-3">Action</th>
                           <th className="px-4 py-3">Details</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
                         {filteredAuditLogs.map((log) => (
-                          <tr key={log.id}>
-                            <td className="px-4 py-3 font-mono text-xs text-[#64748B] tabular-nums">
+                          <tr
+                            key={log.id}
+                            className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60"
+                          >
+                            <td className="px-4 py-3 font-mono text-xs text-[#475569] dark:text-slate-400 tabular-nums">
                               {formatIstDate(log.createdAt, true)}
                             </td>
-                            <td className="px-4 py-3 font-medium text-[#111827]">{log.actorName}</td>
-                            <td className="px-4 py-3 font-mono text-xs text-[#14532D]">{log.action}</td>
-                            <td className="px-4 py-3 text-xs text-[#64748B]">
+                            <td className="px-4 py-3 font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                              {log.actorName}
+                            </td>
+                            <td className="px-4 py-3 font-mono text-xs text-[#14532D] dark:text-emerald-400">
+                              {log.action}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-[#475569] dark:text-slate-400">
                               {log.details || `${log.entityType} (${log.entityId})`}
                             </td>
                           </tr>
@@ -1981,20 +2076,20 @@ export default function AdminDashboardPage({
               </div>
             )}
 
-            {/* 7. Platform Settings & Seeding */}
+            {/* 8. Platform Settings & Seeding */}
             {tab === 'settings' && (
               <div className="space-y-6">
                 <form
                   onSubmit={handleSaveSettings}
-                  className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5"
+                  className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 space-y-5"
                 >
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
-                      Configurable SLA Deadlines & Escalation Rules
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Configurable SLA Deadlines &amp; Escalation Rules
                     </h2>
-                    <p className="mt-1 text-xs text-[#64748B]">
-                      Saved to Firestore and applied live across Authority escalation triggers and SLA
-                      monitors.
+                    <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                      Saved to Firestore and applied live across Authority escalation triggers and
+                      SLA monitors.
                     </p>
                   </div>
 
@@ -2009,7 +2104,7 @@ export default function AdminDashboardPage({
                         onChange={(e) =>
                           setSettings((s) => ({ ...s, criticalSlaHours: Number(e.target.value) }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="High SLA (hours)" htmlFor="sla-high">
@@ -2022,7 +2117,7 @@ export default function AdminDashboardPage({
                         onChange={(e) =>
                           setSettings((s) => ({ ...s, highSlaHours: Number(e.target.value) }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Medium SLA (hours)" htmlFor="sla-med">
@@ -2035,7 +2130,7 @@ export default function AdminDashboardPage({
                         onChange={(e) =>
                           setSettings((s) => ({ ...s, mediumSlaHours: Number(e.target.value) }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Low SLA (hours)" htmlFor="sla-low">
@@ -2048,7 +2143,7 @@ export default function AdminDashboardPage({
                         onChange={(e) =>
                           setSettings((s) => ({ ...s, lowSlaHours: Number(e.target.value) }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                   </div>
@@ -2067,7 +2162,7 @@ export default function AdminDashboardPage({
                             inactivityEscalationHours: Number(e.target.value),
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Critical Unreviewed Cap (hours)" htmlFor="sla-crit-unrev">
@@ -2083,7 +2178,7 @@ export default function AdminDashboardPage({
                             autoEscalateCriticalAfterHours: Number(e.target.value),
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Repeated Reopen Threshold" htmlFor="sla-reopen">
@@ -2099,12 +2194,12 @@ export default function AdminDashboardPage({
                             repeatedReopenThreshold: Number(e.target.value),
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                   </div>
 
-                  <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                  <div className="grid gap-4 border-t border-slate-100 dark:border-[#1F2E2A] pt-4 sm:grid-cols-2">
                     <FormField
                       label="India Working-Hours SLA Policy"
                       htmlFor="sla-policy"
@@ -2116,10 +2211,12 @@ export default function AdminDashboardPage({
                         onChange={(e) =>
                           setSettings((s) => ({
                             ...s,
-                            workingHoursPolicy: e.target.value as '24x7_calendar' | 'working_hours_ist',
+                            workingHoursPolicy: e.target.value as
+                              | '24x7_calendar'
+                              | 'working_hours_ist',
                           }))
                         }
-                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       >
                         <option value="24x7_calendar">24x7 Calendar Hours (Continuous)</option>
                         <option value="working_hours_ist">
@@ -2129,7 +2226,7 @@ export default function AdminDashboardPage({
                     </FormField>
                   </div>
 
-                  <div className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
+                  <div className="grid gap-3 border-t border-slate-100 dark:border-[#1F2E2A] pt-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
                     {[
                       { key: 'notifyOnAssignment' as const, label: 'Notify on Officer Assignment' },
                       { key: 'notifyOnEscalation' as const, label: 'Notify on Escalations' },
@@ -2138,7 +2235,7 @@ export default function AdminDashboardPage({
                     ].map((pref) => (
                       <label
                         key={pref.key}
-                        className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2.5"
+                        className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] px-3 py-2.5"
                       >
                         <input
                           type="checkbox"
@@ -2147,7 +2244,9 @@ export default function AdminDashboardPage({
                             setSettings((s) => ({ ...s, [pref.key]: e.target.checked }))
                           }
                         />
-                        <span className="font-medium text-[#111827]">{pref.label}</span>
+                        <span className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
+                          {pref.label}
+                        </span>
                       </label>
                     ))}
                   </div>
@@ -2158,42 +2257,72 @@ export default function AdminDashboardPage({
                     className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
                   >
                     <Save className="h-4 w-4" />
-                    <span>{savingSettings ? 'Saving Settings...' : 'Save SLA & Notification Policy'}</span>
+                    <span>
+                      {savingSettings ? 'Saving Settings...' : 'Save SLA & Notification Policy'}
+                    </span>
                   </button>
                 </form>
 
-                <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-5">
+                <section className="rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 space-y-5">
                   <div>
-                    <h2 className="font-display text-lg font-semibold text-[#111827]">
-                      Backend Integrations & Demonstration Seed
+                    <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                      Backend Integrations &amp; Demonstration Seed
                     </h2>
-                    <p className="mt-1 text-sm text-[#64748B]">
+                    <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
                       Inspect live Firebase/Gemini environment readiness and populate Firestore with
                       municipal departments, categories, and sample civic issues.
                     </p>
                   </div>
 
-                  <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 sm:grid-cols-3 text-sm">
+                  <dl className="grid gap-4 rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
                     <div>
-                      <dt className="text-xs text-[#64748B]">Firebase Project ID</dt>
-                      <dd className="mt-1 font-mono font-semibold text-[#111827]">
+                      <dt className="text-xs text-[#475569] dark:text-slate-400">
+                        Firebase Project ID
+                      </dt>
+                      <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         {health?.firebaseProjectId || 'Not configured'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[#64748B]">Gemini Server Integration</dt>
-                      <dd className="mt-1 font-semibold text-[#14532D]">
-                        {health?.geminiConfigured ? 'Configured (Server-side)' : 'Missing GEMINI_API_KEY'}
+                      <dt className="text-xs text-[#475569] dark:text-slate-400">
+                        Gemini Server Integration
+                      </dt>
+                      <dd className="mt-1 font-semibold text-[#14532D] dark:text-emerald-400">
+                        {health?.geminiConfigured
+                          ? 'Configured (Server-side)'
+                          : 'Missing GEMINI_API_KEY'}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-[#64748B]">API Documentation</dt>
+                      <dt className="text-xs text-[#475569] dark:text-slate-400">
+                        Email Notification Gateway
+                      </dt>
+                      <dd className="mt-1 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                        {health?.emailConfigured
+                          ? 'Configured (SMTP / API)'
+                          : 'In-app & SSE active (Email optional)'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#475569] dark:text-slate-400">
+                        GIS Basemap Provider
+                      </dt>
+                      <dd className="mt-1 font-semibold text-[#14532D] dark:text-emerald-400">
+                        {health?.mapProviderMode === 'maptiler_enhanced'
+                          ? 'MapTiler Enhanced'
+                          : 'Esri Street/Light/Dark/Satellite + OpenTopoMap'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-[#475569] dark:text-slate-400">
+                        API Documentation
+                      </dt>
                       <dd className="mt-1">
                         <a
                           href="/api/docs"
                           target="_blank"
                           rel="noreferrer"
-                          className="font-semibold text-[#14532D] hover:underline"
+                          className="font-semibold text-[#14532D] dark:text-emerald-400 hover:underline"
                         >
                           Open Swagger / OpenAPI Explorer →
                         </a>
@@ -2201,12 +2330,12 @@ export default function AdminDashboardPage({
                     </div>
                   </dl>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 dark:border-[#1F2E2A] pt-5">
                     <div>
-                      <p className="text-sm font-semibold text-[#111827]">
+                      <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Seed Demonstration Civic Dataset
                       </p>
-                      <p className="text-xs text-[#64748B]">
+                      <p className="text-xs text-[#475569] dark:text-slate-400">
                         Writes default municipal departments, categories, and 6 sample issues into
                         Firestore.
                       </p>

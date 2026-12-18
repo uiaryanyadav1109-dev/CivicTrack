@@ -17,23 +17,42 @@ export function StatCard({
 }: StatCardProps) {
   const accentText =
     tone === 'emerald'
-      ? 'text-[#14532D]'
+      ? 'text-[#14532D] dark:text-emerald-400'
       : tone === 'amber'
-      ? 'text-amber-700'
+      ? 'text-amber-700 dark:text-amber-400'
       : tone === 'critical'
-      ? 'text-[#DC2626]'
-      : 'text-[#111827]';
+      ? 'text-[#DC2626] dark:text-red-400'
+      : 'text-[#0F172A] dark:text-slate-100';
+
+  const topRule =
+    tone === 'emerald'
+      ? 'border-t-emerald-500/70'
+      : tone === 'amber'
+      ? 'border-t-amber-500/70'
+      : tone === 'critical'
+      ? 'border-t-red-500/70'
+      : '';
 
   return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-slate-300">
+    <div
+      className={`rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917] ${
+        topRule ? `border-t-2 ${topRule}` : ''
+      }`}
+    >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium text-[#64748B]">{label}</p>
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-[#64748B]" />}
+        <p className="text-xs font-medium tracking-tight text-[#475569] dark:text-slate-400">
+          {label}
+        </p>
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-[#64748B] dark:text-slate-400" />}
       </div>
       <p className={`mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums ${accentText}`}>
         {value}
       </p>
-      {sublabel && <p className="mt-1 text-xs text-[#64748B]">{sublabel}</p>}
+      {sublabel && (
+        <p className="mt-1.5 text-xs leading-snug text-[#64748B] dark:text-slate-400">
+          {sublabel}
+        </p>
+      )}
     </div>
   );
 }

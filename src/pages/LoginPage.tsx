@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { FormField, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
@@ -18,6 +19,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -74,14 +76,14 @@ export default function LoginPage() {
   const displayError = formError || error;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC]">
+    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
       <Navbar />
-      <main className="mx-auto max-w-md px-4 py-14 sm:py-20">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
-          <h1 className="font-display text-2xl font-bold text-[#111827]">
+      <main className="mx-auto max-w-md px-4 py-12 sm:py-16">
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs dark:border-[#1F2E2A] dark:bg-[#111917] sm:p-8">
+          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
             {language === 'hi' ? 'CivicTrack भारत में साइन इन करें' : 'Sign in to CivicTrack India'}
           </h1>
-          <p className="mt-1.5 text-sm text-[#64748B]">
+          <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
             {language === 'hi'
               ? 'नागरिक रिपोर्टिंग, शिकायत ट्रैकिंग और शहरी निकाय समाधान कार्यप्रवाह।'
               : 'Access citizen reporting, ward complaint tracking, and municipal resolution workflows.'}
@@ -90,7 +92,7 @@ export default function LoginPage() {
           {displayError && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-[#DC2626]"
+              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-[#DC2626] dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300"
             >
               {displayError}
             </div>
@@ -100,15 +102,33 @@ export default function LoginPage() {
             type="button"
             disabled={loading}
             onClick={handleGoogleLogin}
-            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
           >
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="#4285F4"
+                d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 24c3.3 0 6.08-1.09 8.11-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.23 1.18-3.25 0-6.01-2.2-7-5.15H1v3.14C3.02 21.18 7.21 24 12 24Z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5 14.02c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.16H1C.36 7.44 0 8.88 0 10.38c0 1.5.36 2.94 1 4.22l4-3.58Z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 4.75c1.79 0 3.41.62 4.68 1.83l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.02 2.82 1 6.84l4 3.14c.99-2.95 3.75-5.23 7-5.23Z"
+              />
+            </svg>
             <span>{language === 'hi' ? 'Google से जारी रखें' : 'Continue with Google'}</span>
           </button>
 
-          <div className="my-6 flex items-center gap-3 text-xs text-[#64748B]">
-            <div className="h-px flex-1 bg-slate-200" />
+          <div className="my-6 flex items-center gap-3 text-xs text-[#64748B] dark:text-slate-400">
+            <div className="h-px flex-1 bg-slate-200 dark:bg-[#1F2E2A]" />
             <span>{language === 'hi' ? 'या ईमेल से साइन इन करें' : 'or sign in with email'}</span>
-            <div className="h-px flex-1 bg-slate-200" />
+            <div className="h-px flex-1 bg-slate-200 dark:bg-[#1F2E2A]" />
           </div>
 
           <form onSubmit={handleEmailLogin} className="space-y-4">
@@ -120,20 +140,30 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="citizen@civictrack.in"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
               />
             </FormField>
 
             <FormField label={language === 'hi' ? 'पासवर्ड' : 'Password'} htmlFor="login-password" required>
-              <input
-                id="login-password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#111827] focus:border-[#14532D] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </FormField>
 
             <div className="flex items-center justify-end">
@@ -143,7 +173,7 @@ export default function LoginPage() {
                   setResetEmail(email);
                   setResetOpen(true);
                 }}
-                className="text-xs font-medium text-[#14532D] hover:underline"
+                className="text-xs font-medium text-[#14532D] hover:underline dark:text-emerald-400"
               >
                 {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
               </button>
@@ -152,7 +182,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[44px] w-full rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50"
+              className="min-h-[44px] w-full rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               {loading
                 ? language === 'hi'
@@ -164,9 +194,9 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#64748B]">
+          <p className="mt-6 text-center text-sm text-[#475569] dark:text-slate-400">
             {language === 'hi' ? 'CivicTrack पर नए हैं? ' : 'New to CivicTrack India? '}
-            <Link to="/register" className="font-semibold text-[#14532D] hover:underline">
+            <Link to="/register" className="font-semibold text-[#14532D] hover:underline dark:text-emerald-400">
               {language === 'hi' ? 'नागरिक खाता बनाएं' : 'Create a citizen account'}
             </Link>
           </p>
@@ -175,7 +205,7 @@ export default function LoginPage() {
 
       <Modal open={resetOpen} onClose={() => setResetOpen(false)} title="Reset your password">
         <form onSubmit={handlePasswordReset} className="space-y-4">
-          <p className="text-sm text-[#64748B]">
+          <p className="text-sm text-[#475569] dark:text-slate-400">
             Enter the email address associated with your CivicTrack account and we will send a
             password reset link.
           </p>
@@ -186,20 +216,20 @@ export default function LoginPage() {
               required
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
             />
           </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setResetOpen(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#111827]"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534]"
+              className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
             >
               Send Reset Link
             </button>

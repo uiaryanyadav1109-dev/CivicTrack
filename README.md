@@ -1,22 +1,26 @@
-# CivicTrack — Smart Public Issue Reporting & Resolution Platform
+# CivicTrack India — Smart Public Issue Reporting & Resolution Platform
 
 **Tagline:** Report. Track. Resolve.
 
-CivicTrack connects citizens, municipal authorities, and platform administrators to report, triage, map, manage, and verify resolution of public infrastructure issues.
+CivicTrack India connects citizens, field officers, department heads, and municipal administrators across India to report, geocode, map, assign, inspect, and verify resolution of public infrastructure issues.
 
 ---
 
-## 1. Architecture Overview & Decision
+## 1. Architecture Overview
 
-The project is provisioned around **Firebase Authentication + Cloud Firestore** (`firebase-applet-config.json`), paired with a **Node.js + Express (`server.ts`)** backend gateway:
+CivicTrack India runs on a unified **React 19 + TypeScript + Vite SPA** paired with a **modular Node.js + Express (`server.ts` / `server/app.ts`)** backend gateway and **Firebase Authentication + Cloud Firestore** (`firebase-applet-config.json`):
 
-- **Coherent Single-Database Architecture**: Rather than introducing a secondary PostgreSQL database alongside the provisioned Firestore database, all persistent entities (`users`, `users/{uid}/private`, `admins`, `authorities`, `departments`, `categories`, `issues`, `history`, `comments`, `supporters`, `issue_assignments`, `inspections`, `internal_notes`, `escalations`, `notifications`, `audit_logs`, `platform_settings`) live in Cloud Firestore and are enforced via hardened `firestore.rules`.
-- **Protected Express Backend (`server.ts`)**:
-  - Verifies Firebase ID tokens via `firebase-admin/auth` (`verifyIdToken`) on all protected routes.
-  - Exposes server-side Gemini API endpoints (`/api/ai/categorize`, `/api/ai/analyze`, `/api/ai/similar`, `/api/ai/insights`) using `@google/genai` (`ai.interactions.create`, `gemini-4-hydrogen`) so `GEMINI_API_KEY` never leaves the server.
-  - Enforces authority department isolation, officer vs. department-head permissions, priority override justifications, and admin governance validation across `/api/authority/*` and `/api/admin/*`.
-  - Validates uploaded photographs via binary magic-byte inspection (`POST /api/uploads/image`) and serves them safely from `/api/uploads/:filename`.
-  - Publishes OpenAPI 3.1 documentation at `/api/docs` and `/api/openapi.json`.
+- **Coherent Single-Database Persistence (Cloud Firestore)**: All persistent entities (`users`, `users/{uid}/private`, `admins`, `authorities`, `departments`, `categories`, `issues`, `history`, `comments`, `supporters`, `issue_assignments`, `inspections`, `internal_notes`, `escalations`, `notifications`, `notification_preferences`, `audit_logs`, `platform_settings`) live in Cloud Firestore and are governed by `firestore.rules`.
+- **Modular Express Backend (`server/app.ts`, `server/routes/*`, `server/services/*`, `server/middleware/*`)**:
+  - Dual mounted at both `/api` and `/api/v1`.
+  - Verifies Firebase ID tokens (`verifyIdToken`) via `authMiddleware.ts` and active-account / role guards via `middleware/accountGuard.ts`.
+  - Processes and sanitizes uploaded images via `services/mediaService.ts` (magic-byte inspection + binary EXIF/XMP/comment stripping for JPEG, PNG, and WebP + ownership-gated `DELETE /api/uploads/:filename`).
+  - Serves cached, TTL-bounded Gemini AI assistance (`routes/aiRoutes.ts`, `services/aiCache.ts`) using `@google/genai` (`ai.interactions.create`) for issue categorization, priority recommendations, complaint writing assistance/translation (English/Hindi), duplicate scanning, department routing recommendations, civic help Q&A, and authority briefings.
+  - Streams live real-time notifications via opaque single-use 60-second SSE tickets (`POST /api/notifications/stream-token` + `GET /api/notifications/stream`) alongside Firestore `onSnapshot` listeners.
+  - Publishes OpenAPI 3.1 specifications at `/api/docs` and `/api/openapi.json`.
+- **Theme System, Accessibility & Multi-Basemap GIS**:
+  - Supports **Light / Dark / System** dual themes plus high-contrast, large-text, and reduced-motion accessibility toggles persisted locally (`ThemePreferencesContext`).
+  - Interactive Leaflet GIS (`CivicMap.tsx`, `InteractiveMapPage.tsx`) provides **Street (OSM)**, **Minimal Light**, **Dark Operational**, **Terrain**, and **Satellite** basemaps, viewport bounds synchronization, grid clustering, weighted heatmap overlays, click-to-report pin handoff (`/report?lat=...&lng=...&source=map_pin`), India State/UT filtering, and **Nearest-Neighbor Field Dispatch Routing** for field officers.
 
 ---
 
@@ -25,6 +29,7 @@ The project is provisioned around **Firebase Authentication + Cloud Firestore** 
 ```mermaid
 erDiagram
     USERS ||--|| USER_PRIVATE_INFO : isolates_pii
+    USERS ||--|| NOTIFICATION_PREFERENCES : configures
     USERS ||--o{ ISSUES : reports
     CATEGORIES ||--o{ ISSUES : classifies
     DEPARTMENTS ||--o{ AUTHORITIES : employs
@@ -45,77 +50,50 @@ erDiagram
 ## 3. Environment Setup
 
 1. Copy `.env.example` to `.env` if running locally outside AI Studio:
-   - `GEMINI_API_KEY`: Server-side Gemini API key (configured via Settings > Secrets in AI Studio).
+   - `GEMINI_API_KEY`: Server-side Gemini API key (configured via Secrets in production).
    - `APP_URL`: Public application origin used for CORS allowlisting and OpenAPI server metadata.
+   - `VITE_MAP_*_TILE_URL` (optional): Custom public tile endpoints for street, light, dark, terrain, or satellite basemaps.
 2. Firebase client configuration is stored in `firebase-applet-config.json` (with explicit `firestoreDatabaseId`).
-3. To enable Email/Password registration alongside Google Sign-In, enable **Email/Password** in Firebase Console (`Authentication > Sign-in method`).
+3. Ensure **Email/Password** and **Google** Sign-In providers are enabled in Firebase Console (`Authentication > Sign-in method`).
 
 ---
 
-## 4. API Endpoints
+## 4. API Endpoints (Mounted under `/api` and `/api/v1`)
 
-- `GET /api/health` — Backend health, Firebase project ID, and Gemini availability
-- `GET /api/docs` & `GET /api/openapi.json` — Interactive OpenAPI 3.1 documentation
-- `GET /api/auth/me` — Verify Firebase Bearer ID token and return caller claims
-- `POST /api/uploads/image` — Authenticated multipart image upload with magic-byte verification (JPEG/PNG/WebP, max 5 MB)
-- `GET /api/map/issues`, `/api/map/issues/bounds`, `/api/map/issues/nearby` — Spatial filtering, bounding-box, radius, and Public/Authority Mode map queries
-- `GET /api/map/areas/summary` & `/api/map/heatmap` — Ward/area aggregation (with reporting-bias notice) and heatmap density cells
-- `GET /api/map/geocode` & `/api/map/reverse` — Cached, rate-limited OpenStreetMap Nominatim geocoding proxy
-- `POST /api/ai/categorize` — Explainable category recommendation with confidence & manual-review flag
-- `POST /api/ai/analyze` — Category, severity rationale, summary, and hybrid geospatial + semantic duplicate scan
-- `POST /api/ai/similar` — Hybrid geospatial + Gemini duplicate candidate detection
-- `POST /api/ai/priority` & `/api/ai/summarize` — Explainable urgency recommendation & neutral issue digest
-- `POST /api/ai/insights` & `/api/ai/assistant` — Authority/Admin recurring cluster alerts and department-scoped operational AI assistant
-- `GET /api/authority/workspace` — Department-scoped operational summary, SLA metrics, and deadlines
-- `POST /api/authority/issues/:id/assign` — Department-head/admin officer assignment validation
-- `POST /api/authority/issues/:id/status` & `resolve` — Status transition, mandatory priority override reason, and resolution evidence checks
-- `POST /api/authority/issues/:id/inspect`, `notes`, `escalate` — Field inspection recording (never auto-resolves), private internal notes, and SLA escalations
-- `POST /api/admin/departments/validate` & `PUT /api/admin/settings/validate` — Admin department lifecycle and global SLA threshold validation
-- `GET /api/analytics/public` — Aggregated public transparency KPIs, daily/weekly/monthly/yearly trends, recurring hotspots, and sanitized resolved works (PII stripped)
-- `GET /api/analytics/admin`, `/api/analytics/departments`, `/api/analytics/officers` — Role-scoped executive, departmental, and department-head officer performance analytics
-- `GET /api/analytics/trends` — Recurring civic hotspot pattern detection (distinct from duplicate complaints)
-- `POST /api/analytics/ai-summary` — Grounded Gemini analytical briefing generated from authorized aggregate metrics only
-- `GET /api/analytics/export` — Formula-safe RFC 4180 CSV (`format=csv`) or structured JSON (`format=json`) export with public/executive permission boundaries
-- `POST /api/analytics/cache/invalidate` — Authority/Admin cache invalidation after Firestore status/seed mutations
+- `GET /api/health` — Service health, Firebase project ID, and non-secret capability flags
+- `GET /api/docs` & `GET /api/openapi.json` — OpenAPI 3.1 interactive documentation & schema
+- `GET /api/auth/me` — Verify Firebase Bearer ID token and resolve active role claims
+- `POST /api/uploads/image` & `DELETE /api/uploads/:filename` — Authenticated magic-byte image validation, binary EXIF/XMP scrubbing (`JPEG`/`PNG`/`WebP`, max 5 MB), and owner/admin deletion
+- `GET /api/uploads/:filename` — Sandboxed `nosniff` image delivery
+- `GET /api/map/issues`, `/api/map/issues/bounds`, `/api/map/issues/nearby` — Spatial filtering, bounding-box, radius, GeoJSON export (`format=geojson`), and Public/Authority Mode map queries
+- `GET /api/map/boundaries`, `/api/map/areas/summary`, `/api/map/heatmap`, `/api/map/photo-evidence` — India State/UT centroids, ward/area aggregation, density heatmap cells, and authority photo-evidence feed
+- `GET /api/map/geocode` & `/api/map/reverse` — Cached, sequential rate-limited OpenStreetMap Nominatim India geocoding proxy
+- `POST /api/issues/validate` & `POST /api/issues/:id/recommend-department` — Complaint draft validation and Gemini AI municipal department routing recommendation
+- `GET /api/field-officer/tasks` — Department-scoped active tasks and greedy nearest-neighbor inspection route
+- `POST /api/ai/categorize`, `/api/ai/analyze`, `/api/ai/similar`, `/api/ai/priority`, `/api/ai/summarize`, `/api/ai/assist-writing` — Authenticated advisory Gemini AI triage & bilingual drafting
+- `POST /api/ai/insights`, `/api/ai/assistant`, `POST /api/help/ask` — Authority operational briefings, department-scoped assistant, and public workflow Q&A
+- `GET /api/authority/workspace` & `POST /api/authority/issues/:id/{assign,status,inspect,notes,escalate,resolve}` — Authority SLA metrics, inspection logs, internal coordination notes, escalations, and evidence-backed resolutions
+- `POST /api/admin/departments/validate` & `PUT /api/admin/settings/validate` — Admin ULB department lifecycle & global SLA threshold validation
+- `GET /api/analytics/{public,trends,admin,departments,officers,export}` & `POST /api/analytics/{ai-summary,cache/invalidate}` — Role-scoped KPI analytics, recurring pattern detection, CSV/JSON export, and cache control
+- `POST /api/notifications/stream-token`, `GET /api/notifications/stream`, `GET /api/notifications/summary`, `GET|PUT /api/notifications/preferences`, `POST /api/notifications/notify-sync` — Single-use SSE notification stream and preference sync
 
 ---
 
-## 5. Security, Privacy & Analytics Safeguards
-
-- **Advisory AI Governance**: All AI predictions are persisted separately (`ai_analyses`, `duplicate_candidates`, `ai_priority_recommendations`, `recurring_issue_insights`) and never overwrite official human decisions or citizen selections silently. Priority overrides require an explicit written reason.
-- **Prompt Injection & PII Hardening**: Untrusted citizen text is scrubbed of email/phone patterns and enclosed in XML boundaries before reaching Gemini; outputs are validated with `zod`.
-- **Department Isolation & Role Separation**: Officers (`officer`) and department heads (`department_head`) are scoped strictly to their assigned department in both Firestore security rules and Express guards; `internal_notes` are hidden from citizens and public payloads; field inspections require observations and never resolve an issue directly.
-- **Public Transparency & Export Protection**: `/api/analytics/public` and `/analytics/export?scope=public` strip citizen UIDs, emails, private street numbers, internal notes, and officer details, round hotspot/area coordinates (`~110m`), neutralize CSV formula injection (`=`, `+`, `-`, `@`), and provide explicit calculation notes and reporting-bias limitations.
-- **Secret Protection & Security Headers**: `server/env.ts` blocks startup if sensitive keys (`GEMINI_API_KEY`, `RESEND_API_KEY`, `SENDGRID_API_KEY`, etc.) are prefixed with `VITE_` or `NEXT_PUBLIC_`; `server.ts` enforces strict CORS, CSP, HSTS, `X-Content-Type-Options: nosniff`, per-route rate limiting, and magic-byte image validation (`JPEG`/`PNG`/`WebP`). See `SECURITY.md` for details.
-- **Map Privacy & Tile Usage**: Public map payloads omit `citizenId` and reporter private data; tile providers are configurable via `VITE_MAP_TILE_URL` and `VITE_MAP_TILE_ATTRIBUTION`.
-
----
-
-## 6. Running & Testing
+## 5. Running & Verification
 
 ```bash
 # Start development server (Express + Vite on port 3000)
 npm run dev
 
-# Build production bundle (route-split React SPA)
+# Build production bundle
 npm run build
 
 # Start production server
 npm run start
 
-# Typecheck
+# TypeScript / ESLint validation
 npm run lint
 
-# Run complete unit, analytics, security, and Firestore rules test suite
-npx --yes tsx --test src/utils/civicLogic.test.ts src/utils/geoLogic.test.ts src/utils/authorityLogic.test.ts src/utils/analyticsLogic.test.ts server/validation.test.ts server/geoSpatial.test.ts server/geminiService.test.ts server/authorityOps.test.ts server/analyticsService.test.ts server/securityAudit.test.ts firestore.rules.test.ts
-
-# Lint Firestore security rules
-npx eslint firestore.rules
+# Run complete unit, media scrubbing, HTTP API integration, security, and Firestore rules tests
+npx --yes tsx --test src/utils/*.test.ts server/*.test.ts firestore.rules.test.ts
 ```
-
-### Deployment Prerequisites
-- Configure `GEMINI_API_KEY` and `APP_URL` as server environment variables (never expose secrets with `VITE_`).
-- Ensure Firebase Authentication **Email/Password** and **Google** providers are enabled in Firebase Console (`Authentication > Sign-in method`) for full email signup alongside Google Sign-In.
-- Optional email notifications (`EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY` or `SENDGRID_API_KEY`) require verified sender credentials before live outbound email dispatch.
-
-

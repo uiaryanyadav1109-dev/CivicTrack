@@ -7,6 +7,7 @@ import {
   isValidCoordinatePair,
   type GeoBounds,
 } from '../src/utils/geoLogic';
+import { INDIA_STATES_AND_UTS } from '../src/utils/indiaGeo';
 import { sanitizePlainText } from './validation';
 
 export interface PublicMapIssue {
@@ -56,8 +57,8 @@ export function toPublicMapIssue(issue: CivicIssue): PublicMapIssue {
     categoryId: issue.categoryId,
     categoryName: issue.categoryName,
     subcategory: issue.subcategory,
-    latitude: issue.latitude,
-    longitude: issue.longitude,
+    latitude: Number(issue.latitude.toFixed(4)),
+    longitude: Number(issue.longitude.toFixed(4)),
     locationAddress: issue.locationAddress,
     areaWard: issue.areaWard,
     stateUt: issue.stateUt,
@@ -85,6 +86,8 @@ export function toPublicMapIssue(issue: CivicIssue): PublicMapIssue {
 export function toAuthorityMapIssue(issue: CivicIssue): AuthorityMapIssue {
   return {
     ...toPublicMapIssue(issue),
+    latitude: issue.latitude,
+    longitude: issue.longitude,
     officialRemarks: issue.officialRemarks,
     assignedAuthorityId: issue.assignedAuthorityId,
   };
@@ -308,6 +311,74 @@ export function findSpatialDuplicateCandidates(params: {
   return scored.slice(0, maxItems);
 }
 
+export function toGeoJsonFeatureCollection(
+  issues: Array<PublicMapIssue | AuthorityMapIssue>
+) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: issues.map((issue) => ({
+      type: 'Feature' as const,
+      id: issue.id,
+      geometry: {
+        type: 'Point' as const,
+        coordinates: [issue.longitude, issue.latitude],
+      },
+      properties: {
+        id: issue.id,
+        complaintNumber: issue.complaintNumber,
+        title: issue.title,
+        categoryId: issue.categoryId,
+        categoryName: issue.categoryName,
+        priority: issue.priority,
+        status: issue.status,
+        areaWard: issue.areaWard,
+        stateUt: issue.stateUt ?? null,
+        cityTown: issue.cityTown ?? null,
+        assignedDepartmentId: issue.assignedDepartmentId ?? null,
+        supportCount: issue.supportCount,
+        overdue: issue.overdue,
+        createdAt: issue.createdAt,
+      },
+    })),
+  };
+}
+
+export function getIndiaBoundaryReference() {
+  return {
+    country: 'India',
+    defaultCenter: { latitude: 22.5937, longitude: 78.9629 },
+    statesAndUts: INDIA_STATES_AND_UTS.map((s) => ({
+      code: s.code,
+      name: s.name,
+      nameHi: s.nameHi,
+      type: s.type,
+      center: s.center,
+      zoom: s.zoom,
+      districtCount: s.sampleDistricts.length,
+    })),
+  };
+}
+
+export function toPhotoEvidencePoints(issues: CivicIssue[]) {
+  return issues
+    .filter((issue) => (issue.imageUrls && issue.imageUrls.length > 0) || issue.afterImageUrl)
+    .map((issue) => ({
+      issueId: issue.id,
+      complaintNumber: issue.complaintNumber,
+      title: issue.title,
+      categoryName: issue.categoryName,
+      status: issue.status,
+      priority: issue.priority,
+      areaWard: issue.areaWard,
+      latitude: issue.latitude,
+      longitude: issue.longitude,
+      locationSource: issue.locationSource ?? 'map_pin',
+      imageUrls: issue.imageUrls.slice(0, 3),
+      afterImageUrl: issue.afterImageUrl ?? null,
+      createdAt: issue.createdAt,
+    }));
+}
+
 export function buildSpatialQueryResult(params: {
   issues: CivicIssue[];
   query: Record<string, unknown>;
@@ -320,6 +391,17 @@ export function buildSpatialQueryResult(params: {
   const area = sanitizePlainText(params.query.area, 100) || undefined;
   const stateUt = sanitizePlainText(params.query.stateUt, 80) || undefined;
   const search = sanitizePlainText(params.query.search, 120) || undefined;
+  const openOnly = params.query.openOnly === 'true' || params.query.openOnly === true;
+  const escalatedOnly =
+    params.query.escalatedOnly === 'true' || params.query.escalatedOnly === true;
+  const overdueOnly = params.query.overdueOnly === 'true' || params.query.overdueOnly === true;
+  const unassignedOnly =
+    params.query.unassignedOnly === 'true' || params.query.unassignedOnly === true;
+  const assignedToUid = sanitizePlainText(params.query.assignedToUid, 128) || undefined;
+  const minSupportParsed = parseBoundedNumber(params.query.minSupport);
+  const minSupport = minSupportParsed !== null && minSupportParsed > 0 ? minSupportParsed : undefined;
+  const dateFrom = sanitizePlainText(params.query.dateFrom, 40) || undefined;
+  const dateTo = sanitizePlainText(params.query.dateTo, 40) || undefined;
 
   let center: { latitude: number; longitude: number } | undefined;
   let radiusKm: number | undefined;
@@ -358,6 +440,14 @@ export function buildSpatialQueryResult(params: {
     center,
     radiusKm,
     departmentId: params.departmentFilter,
+    openOnly,
+    escalatedOnly,
+    overdueOnly,
+    unassignedOnly,
+    assignedToUid: params.mode === 'authority' ? assignedToUid : undefined,
+    minSupport,
+    dateFrom,
+    dateTo,
   });
 
   const paged = paginateList(filtered, params.query.page, params.query.limit);
@@ -368,6 +458,8 @@ export function buildSpatialQueryResult(params: {
 
   return {
     issues: mapped,
+    geojson:
+      params.query.format === 'geojson' ? toGeoJsonFeatureCollection(mapped) : undefined,
     pagination: {
       total: paged.total,
       page: paged.page,
@@ -386,15 +478,38 @@ export class SpatialQueryError extends Error {
   }
 }
 
-// --- Nominatim Geocoding Proxy with TTL Cache ---
+// --- Nominatim Geocoding Proxy with TTL Cache & Sequential 1100ms Rate Queue ---
 interface CachedEntry<T> {
   expiresAt: number;
   value: T;
 }
 
 const GEOCODE_CACHE_TTL_MS = 15 * 60 * 1000;
+const NOMINATIM_MIN_INTERVAL_MS = 1100;
 const geocodeCache = new Map<string, CachedEntry<GeocodeSuggestion[]>>();
 const reverseCache = new Map<string, CachedEntry<ReverseGeocodeResult>>();
+
+let nominatimQueueTail: Promise<void> = Promise.resolve();
+let lastNominatimCallMs = 0;
+
+async function enqueueNominatim<T>(task: () => Promise<T>): Promise<T> {
+  const previous = nominatimQueueTail;
+  let release!: () => void;
+  nominatimQueueTail = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous;
+  try {
+    const elapsed = Date.now() - lastNominatimCallMs;
+    if (elapsed < NOMINATIM_MIN_INTERVAL_MS) {
+      await new Promise((r) => setTimeout(r, NOMINATIM_MIN_INTERVAL_MS - elapsed));
+    }
+    lastNominatimCallMs = Date.now();
+    return await task();
+  } finally {
+    release();
+  }
+}
 
 export interface GeocodeSuggestion {
   displayName: string;
@@ -472,70 +587,77 @@ export async function geocodeAddressNominatim(
     return cached.value;
   }
 
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=${safeLimit}&q=${encodeURIComponent(
-    q
-  )}`;
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
-        Accept: 'application/json',
-      },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (res.status === 429) {
-      throw new SpatialQueryError('Geocoding rate limit reached. Please retry in a few seconds.', 429);
-    }
-    if (!res.ok) {
-      throw new SpatialQueryError('Geocoding provider is temporarily unavailable.', 502);
+  return enqueueNominatim(async () => {
+    const recheck = geocodeCache.get(cacheKey);
+    if (recheck && recheck.expiresAt > Date.now()) {
+      return recheck.value;
     }
 
-    const raw = (await res.json()) as Array<{
-      display_name?: string;
-      lat?: string;
-      lon?: string;
-      address?: Record<string, string | undefined>;
-    }>;
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=${safeLimit}&q=${encodeURIComponent(
+      q
+    )}`;
 
-    const suggestions: GeocodeSuggestion[] = raw
-      .map((item) => {
-        const latitude = Number(item.lat);
-        const longitude = Number(item.lon);
-        const displayName = sanitizePlainText(item.display_name, 300);
-        const parsed = formatIndianShortAddress(displayName, item.address);
-        return {
-          displayName,
-          shortLabel: parsed.shortLabel,
-          areaWard: parsed.areaWard,
-          stateUt: parsed.stateUt,
-          district: parsed.district,
-          cityTown: parsed.cityTown,
-          pinCode: parsed.pinCode,
-          latitude,
-          longitude,
-        };
-      })
-      .filter((s) => isValidCoordinatePair(s.latitude, s.longitude));
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
 
-    geocodeCache.set(cacheKey, {
-      expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS,
-      value: suggestions,
-    });
-    return suggestions;
-  } catch (error) {
-    clearTimeout(timer);
-    if (error instanceof SpatialQueryError) throw error;
-    throw new SpatialQueryError(
-      'Unable to reach OpenStreetMap geocoding service right now. You can still place your pin directly on the map.',
-      502
-    );
-  }
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (res.status === 429) {
+        throw new SpatialQueryError('Geocoding rate limit reached. Please retry in a few seconds.', 429);
+      }
+      if (!res.ok) {
+        throw new SpatialQueryError('Geocoding provider is temporarily unavailable.', 502);
+      }
+
+      const raw = (await res.json()) as Array<{
+        display_name?: string;
+        lat?: string;
+        lon?: string;
+        address?: Record<string, string | undefined>;
+      }>;
+
+      const suggestions: GeocodeSuggestion[] = raw
+        .map((item) => {
+          const latitude = Number(item.lat);
+          const longitude = Number(item.lon);
+          const displayName = sanitizePlainText(item.display_name, 300);
+          const parsed = formatIndianShortAddress(displayName, item.address);
+          return {
+            displayName,
+            shortLabel: parsed.shortLabel,
+            areaWard: parsed.areaWard,
+            stateUt: parsed.stateUt,
+            district: parsed.district,
+            cityTown: parsed.cityTown,
+            pinCode: parsed.pinCode,
+            latitude,
+            longitude,
+          };
+        })
+        .filter((s) => isValidCoordinatePair(s.latitude, s.longitude));
+
+      geocodeCache.set(cacheKey, {
+        expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS,
+        value: suggestions,
+      });
+      return suggestions;
+    } catch (error) {
+      clearTimeout(timer);
+      if (error instanceof SpatialQueryError) throw error;
+      throw new SpatialQueryError(
+        'Unable to reach OpenStreetMap geocoding service right now. You can still place your pin directly on the map.',
+        502
+      );
+    }
+  });
 }
 
 export async function reverseGeocodeNominatim(
@@ -552,53 +674,60 @@ export async function reverseGeocodeNominatim(
     return cached.value;
   }
 
-  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${lat}&lon=${lng}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 5000);
-
-  try {
-    const res = await fetch(url, {
-      headers: {
-        'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
-        Accept: 'application/json',
-      },
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-
-    if (!res.ok) {
-      throw new SpatialQueryError('Reverse geocoding service unavailable.', 502);
+  return enqueueNominatim(async () => {
+    const recheck = reverseCache.get(cacheKey);
+    if (recheck && recheck.expiresAt > Date.now()) {
+      return recheck.value;
     }
 
-    const raw = (await res.json()) as {
-      display_name?: string;
-      address?: Record<string, string | undefined>;
-    };
-    const displayName = sanitizePlainText(raw.display_name, 300) || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    const parsed = formatIndianShortAddress(displayName, raw.address);
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${lat}&lon=${lng}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
 
-    const result: ReverseGeocodeResult = {
-      locationAddress: parsed.shortLabel,
-      areaWard: parsed.areaWard,
-      stateUt: parsed.stateUt,
-      district: parsed.district,
-      cityTown: parsed.cityTown,
-      pinCode: parsed.pinCode,
-      latitude: Number(lat.toFixed(6)),
-      longitude: Number(lng.toFixed(6)),
-    };
+    try {
+      const res = await fetch(url, {
+        headers: {
+          'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
+          Accept: 'application/json',
+        },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
 
-    reverseCache.set(cacheKey, {
-      expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS,
-      value: result,
-    });
-    return result;
-  } catch (error) {
-    clearTimeout(timer);
-    if (error instanceof SpatialQueryError) throw error;
-    throw new SpatialQueryError(
-      'Unable to reverse-geocode coordinates right now. Please enter the street address manually.',
-      502
-    );
-  }
+      if (!res.ok) {
+        throw new SpatialQueryError('Reverse geocoding service unavailable.', 502);
+      }
+
+      const raw = (await res.json()) as {
+        display_name?: string;
+        address?: Record<string, string | undefined>;
+      };
+      const displayName = sanitizePlainText(raw.display_name, 300) || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const parsed = formatIndianShortAddress(displayName, raw.address);
+
+      const result: ReverseGeocodeResult = {
+        locationAddress: parsed.shortLabel,
+        areaWard: parsed.areaWard,
+        stateUt: parsed.stateUt,
+        district: parsed.district,
+        cityTown: parsed.cityTown,
+        pinCode: parsed.pinCode,
+        latitude: Number(lat.toFixed(6)),
+        longitude: Number(lng.toFixed(6)),
+      };
+
+      reverseCache.set(cacheKey, {
+        expiresAt: Date.now() + GEOCODE_CACHE_TTL_MS,
+        value: result,
+      });
+      return result;
+    } catch (error) {
+      clearTimeout(timer);
+      if (error instanceof SpatialQueryError) throw error;
+      throw new SpatialQueryError(
+        'Unable to reverse-geocode coordinates right now. Please enter the street address manually.',
+        502
+      );
+    }
+  });
 }

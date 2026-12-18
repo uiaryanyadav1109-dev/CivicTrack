@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 @import "leaflet/dist/leaflet.css";
 
 @layer base {
@@ -6,21 +7,67 @@
     --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
     --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --ct-canvas: #f8fafc;
+    --ct-surface: #ffffff;
+    --ct-surface-subtle: #f1f5f9;
+    --ct-border: #e2e8f0;
+    --ct-ink: #0f172a;
+    --ct-muted: #475569;
+    --ct-brand: #14532d;
+    --ct-accent: #10b981;
+    color-scheme: light;
+  }
+
+  .dark {
+    --ct-canvas: #0b1110;
+    --ct-surface: #111917;
+    --ct-surface-subtle: #16211e;
+    --ct-border: #1f2e2a;
+    --ct-ink: #f1f5f9;
+    --ct-muted: #94a3b8;
+    --ct-brand: #10b981;
+    --ct-accent: #34d399;
+    color-scheme: dark;
+  }
+
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  html[data-text-scale="112"] {
+    font-size: 18px;
+  }
+
+  html[data-text-scale="125"] {
+    font-size: 20px;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #f8fafc;
-    color: #111827;
+    background-color: var(--ct-canvas);
+    color: var(--ct-ink);
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
 
   .font-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #10b981;
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: rgba(16, 185, 129, 0.22);
   }
 }
 
@@ -32,10 +79,78 @@
   text-wrap: balance;
 }
 
-/* Leaflet map container integration */
+/* Unified civic surface utility helpers */
+.ct-surface {
+  background-color: var(--ct-surface);
+  border-color: var(--ct-border);
+}
+
+/* High contrast accessibility mode */
+html[data-high-contrast="true"] body {
+  background-color: #ffffff;
+  color: #030712;
+}
+
+html.dark[data-high-contrast="true"] body {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+html[data-high-contrast="true"] a,
+html[data-high-contrast="true"] button,
+html[data-high-contrast="true"] input,
+html[data-high-contrast="true"] select,
+html[data-high-contrast="true"] textarea {
+  border-color: currentColor;
+}
+
+/* Leaflet map container & dark mode integration */
 .leaflet-container {
   font-family: var(--font-sans);
   z-index: 1;
+}
+
+.civic-map-dark-tiles .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(94%) contrast(92%) saturate(0.65);
+}
+
+.civic-map-light-tiles .leaflet-tile-pane {
+  filter: saturate(0.32) brightness(1.05) contrast(0.92);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background-color: #111917;
+  color: #f1f5f9;
+  border: 1px solid #1f2e2a;
+}
+
+.dark .leaflet-control-attribution {
+  background-color: rgba(11, 17, 16, 0.88) !important;
+  color: #94a3b8 !important;
+}
+
+.dark .leaflet-control-attribution a {
+  color: #34d399 !important;
+}
+
+.dark .leaflet-bar a {
+  background-color: #111917;
+  color: #f1f5f9;
+  border-bottom-color: #1f2e2a;
+}
+
+.dark .leaflet-bar a:hover {
+  background-color: #16211e;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
