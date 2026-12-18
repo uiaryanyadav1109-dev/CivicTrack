@@ -69,11 +69,13 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       "'self'",
       'data:',
       'blob:',
+      'https://tile.openstreetmap.org',
       'https://*.tile.openstreetmap.org',
       'https://*.basemaps.cartocdn.com',
       'https://*.opentopomap.org',
       'https://server.arcgisonline.com',
       'https://api.maptiler.com',
+      'https://*.maptiler.com',
       'https://*.googleusercontent.com',
       extraTileOrigins,
     ]
