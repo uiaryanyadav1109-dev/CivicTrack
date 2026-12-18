@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, RefreshCw, Search, X } from 'lucide-react';
 
 export function FormField({
   label,
@@ -28,6 +28,43 @@ export function FormField({
       {children}
       {hint && !error && <p className="text-xs text-[#64748B] dark:text-slate-400">{hint}</p>}
       {error && <p className="text-xs font-medium text-[#DC2626] dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+export function ErrorState({
+  title = 'Unable to load data',
+  description,
+  onRetry,
+}: {
+  title?: string;
+  description: string;
+  onRetry?: () => void;
+}) {
+  return (
+    <div
+      role="alert"
+      className="ct-animate-fade-in flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50/60 px-6 py-10 text-center dark:border-red-900/50 dark:bg-red-950/20"
+    >
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 bg-white text-[#DC2626] dark:border-red-800/60 dark:bg-[#111917] dark:text-red-400">
+        <AlertTriangle className="h-5 w-5" />
+      </div>
+      <h3 className="font-display text-base font-semibold text-[#111827] dark:text-slate-100">
+        {title}
+      </h3>
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#64748B] dark:text-slate-400">
+        {description}
+      </p>
+      {onRetry && (
+        <button
+          type="button"
+          onClick={onRetry}
+          className="ct-btn-press mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
+          <span>Try Again</span>
+        </button>
+      )}
     </div>
   );
 }
@@ -99,7 +136,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+      className="ct-animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -107,7 +144,7 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#243631] dark:bg-[#111917]">
+      <div className="ct-animate-scale-in w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#243631] dark:bg-[#111917]">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-[#1F2E2A]">
           <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
             {title}

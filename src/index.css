@@ -4,17 +4,20 @@
 
 @layer base {
   :root {
-    --font-display: "Bricolage Grotesque", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-    --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
     --ct-canvas: #f8fafc;
     --ct-surface: #ffffff;
     --ct-surface-subtle: #f1f5f9;
     --ct-border: #e2e8f0;
-    --ct-ink: #0f172a;
-    --ct-muted: #475569;
+    --ct-ink: #111827;
+    --ct-muted: #64748b;
     --ct-brand: #14532d;
+    --ct-brand-dark: #064e3b;
     --ct-accent: #10b981;
+    --ct-warning: #d97706;
+    --ct-error: #dc2626;
     color-scheme: light;
   }
 
@@ -26,7 +29,10 @@
     --ct-ink: #f1f5f9;
     --ct-muted: #94a3b8;
     --ct-brand: #10b981;
+    --ct-brand-dark: #064e3b;
     --ct-accent: #34d399;
+    --ct-warning: #f59e0b;
+    --ct-error: #f87171;
     color-scheme: dark;
   }
 
@@ -79,10 +85,74 @@
   text-wrap: balance;
 }
 
-/* Unified civic surface utility helpers */
+/* Unified civic surface & purposeful motion utilities */
 .ct-surface {
   background-color: var(--ct-surface);
   border-color: var(--ct-border);
+}
+
+@keyframes ct-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ct-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ct-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ct-animate-fade-in {
+  animation: ct-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ct-animate-slide-up {
+  animation: ct-slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ct-animate-scale-in {
+  animation: ct-scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ct-card-hover {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.ct-card-hover:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px -8px rgba(17, 24, 39, 0.08);
+}
+
+.dark .ct-card-hover:hover {
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+}
+
+.ct-btn-press {
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ct-btn-press:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 /* High contrast accessibility mode */

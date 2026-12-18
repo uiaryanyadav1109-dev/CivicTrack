@@ -35,15 +35,19 @@ export function StatCard({
 
   return (
     <div
-      className={`rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917] ${
+      className={`ct-card-hover rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917] ${
         topRule ? `border-t-2 ${topRule}` : ''
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium tracking-tight text-[#475569] dark:text-slate-400">
+        <p className="text-xs font-medium tracking-tight text-[#64748B] dark:text-slate-400">
           {label}
         </p>
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-[#64748B] dark:text-slate-400" />}
+        {Icon && (
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#64748B] dark:bg-[#16211E] dark:text-slate-400">
+            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+        )}
       </div>
       <p className={`mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums ${accentText}`}>
         {value}
