@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   AlertOctagon,
   ClipboardCheck,
+  Compass,
+  ExternalLink,
   Lock,
   Loader2,
+  MapPin,
   ShieldAlert,
   Upload,
   UserCheck,
@@ -33,11 +36,13 @@ import {
   completeInspection,
   fetchDepartmentOfficers,
   fetchDepartments,
+  fetchFieldCheckIns,
   fetchIssueAssignments,
   fetchIssueInspections,
   fetchIssueInternalNotes,
   fetchIssuesWithSource,
   fetchPlatformSettings,
+  recordFieldCheckIn,
   scheduleInspection,
   triggerEscalation,
 } from '../services/civicService';
@@ -48,13 +53,17 @@ import {
 import {
   canDepartmentHandleCategory,
   DEFAULT_PLATFORM_SETTINGS,
+  getEffectiveSlaRemainingHours,
   isIssueOverdueWithSettings,
 } from '../utils/authorityLogic';
+import { formatIstDate } from '../utils/indiaFormat';
+import { compressImageFile } from '../utils/mediaCapture';
 import type {
   AuthorityMember,
   CivicIssue,
   Department,
   EscalationTriggerType,
+  FieldCheckInRecord,
   InspectionRecord,
   InternalNoteRecord,
   IssueAssignmentRecord,
@@ -122,8 +131,11 @@ export default function IssueManagementPage() {
   const [inspNextAction, setInspNextAction] = useState('');
   const [inspEvidenceUrls, setInspEvidenceUrls] = useState<string[]>([]);
 
-  // Internal notes & escalation state
+  // Internal notes, check-ins & escalation state
   const [internalNotes, setInternalNotes] = useState<InternalNoteRecord[]>([]);
+  const [fieldCheckIns, setFieldCheckIns] = useState<FieldCheckInRecord[]>([]);
+  const [checkInNote, setCheckInNote] = useState('');
+  const [checkingIn, setCheckingIn] = useState(false);
   const [newInternalNote, setNewInternalNote] = useState('');
   const [noteType, setNoteType] = useState<InternalNoteRecord['noteType']>('general');
   const [escLevel, setEscLevel] = useState<1 | 2 | 3>(2);
@@ -150,16 +162,18 @@ export default function IssueManagementPage() {
 
   const loadSidePanelRecords = async (issue: CivicIssue, targetDeptId: string) => {
     const role = profile?.role ?? 'authority';
-    const [deptOfficers, asgs, insps, notes] = await Promise.all([
+    const [deptOfficers, asgs, insps, notes, chks] = await Promise.all([
       targetDeptId ? fetchDepartmentOfficers(targetDeptId) : Promise.resolve([]),
       fetchIssueAssignments({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
       fetchIssueInspections({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
       fetchIssueInternalNotes({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
+      fetchFieldCheckIns({ issueId: issue.id, actorRole: role, actorDepartmentId: actorDeptId }),
     ]);
     setOfficers(deptOfficers);
     setAssignments(asgs);
     setInspections(insps);
     setInternalNotes(notes);
+    setFieldCheckIns(chks);
     setOfficerUid(issue.assignedAuthorityId || deptOfficers[0]?.uid || '');
   };
 
@@ -211,11 +225,12 @@ export default function IssueManagementPage() {
     if (!file) return;
     setUploadingSlot(slot);
     try {
-      const uploaded = await uploadIssueImage(file);
+      const compressed = await compressImageFile(file);
+      const uploaded = await uploadIssueImage(compressed.file);
       if (slot === 'before') setBeforeUrl(uploaded.url);
       else if (slot === 'after') setAfterUrl(uploaded.url);
       else setInspEvidenceUrls((prev) => [...prev, uploaded.url].slice(0, 5));
-      pushToast({ title: 'Evidence image uploaded', variant: 'success' });
+      pushToast({ title: 'Evidence image compressed & uploaded', variant: 'success' });
     } catch (err) {
       pushToast({
         title: 'Evidence upload failed',
@@ -278,6 +293,91 @@ export default function IssueManagementPage() {
       });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleQuickOfficerTransition = async (targetStatus: 'Under Review' | 'In Progress', defaultRemark: string) => {
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    setSaving(true);
+    try {
+      const deptObj = departments.find((d) => d.id === (deptId || actorDeptId));
+      await authorityUpdateIssue({
+        issue: selected,
+        actorUid: firebaseUser.uid,
+        actorName: profile.fullName,
+        actorRole: profile.role,
+        nextStatus: targetStatus,
+        priority: selected.priority,
+        departmentId: deptObj?.id || selected.assignedDepartmentId || actorDeptId,
+        departmentName: deptObj?.departmentName || selected.assignedDepartmentName,
+        officialRemarks: remarks.trim() || defaultRemark,
+      });
+      pushToast({
+        title: `${selected.complaintNumber} moved to ${targetStatus}`,
+        variant: 'success',
+      });
+      setNextStatus(targetStatus);
+      await loadData();
+      setSelected((prev) => (prev ? { ...prev, status: targetStatus } : null));
+    } catch (err) {
+      pushToast({
+        title: 'Quick transition blocked',
+        message: err instanceof Error ? err.message : 'Permission check failed.',
+        variant: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleFieldCheckIn = async (captureGps: boolean) => {
+    if (!selected || !firebaseUser || !profile || guardDemoWrite()) return;
+    const effectiveDept = selected.assignedDepartmentId || deptId || actorDeptId;
+    if (!effectiveDept) {
+      pushToast({ title: 'Assign or select a department first', variant: 'error' });
+      return;
+    }
+    setCheckingIn(true);
+    let lat: number | undefined;
+    let lng: number | undefined;
+    if (captureGps && typeof navigator !== 'undefined' && navigator.geolocation) {
+      try {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 7000,
+          })
+        );
+        lat = Number(pos.coords.latitude.toFixed(6));
+        lng = Number(pos.coords.longitude.toFixed(6));
+      } catch {
+        // Proceed with manual check-in if GPS is unavailable/denied
+      }
+    }
+    try {
+      await recordFieldCheckIn({
+        issue: selected,
+        departmentId: effectiveDept,
+        officerUid: firebaseUser.uid,
+        officerName: profile.fullName,
+        checkInNote: checkInNote.trim() || undefined,
+        latitude: lat,
+        longitude: lng,
+      });
+      pushToast({
+        title: lat ? 'On-site GPS check-in logged' : 'Manual on-site check-in logged',
+        variant: 'success',
+      });
+      setCheckInNote('');
+      await loadSidePanelRecords(selected, effectiveDept);
+    } catch (err) {
+      pushToast({
+        title: 'Check-in failed',
+        message: err instanceof Error ? err.message : 'Unable to record check-in.',
+        variant: 'error',
+      });
+    } finally {
+      setCheckingIn(false);
     }
   };
 
@@ -646,7 +746,7 @@ export default function IssueManagementPage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {paged.map((item) => {
-                    const overdue = isIssueOverdueWithSettings(item, settings);
+                    const sla = getEffectiveSlaRemainingHours(item, settings);
                     return (
                       <tr key={item.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3 font-mono text-xs font-semibold text-[#111827]">
@@ -663,8 +763,16 @@ export default function IssueManagementPage() {
                           <p className="font-medium text-[#111827]">{item.title}</p>
                           <p className="text-xs text-[#64748B]">
                             {item.categoryName} · {item.areaWard}
-                            {overdue && (
-                              <span className="ml-2 font-semibold text-[#DC2626]">· SLA Overdue</span>
+                            {item.pinCode ? ` · PIN ${item.pinCode}` : ''}
+                            {sla.overdue ? (
+                              <span className="ml-2 font-semibold text-[#DC2626]">
+                                · SLA Overdue ({Math.abs(sla.remainingHours)}h)
+                              </span>
+                            ) : (
+                              item.status !== 'Resolved' &&
+                              item.status !== 'Verified' && (
+                                <span className="ml-2 text-[#14532D]">· {sla.remainingHours}h SLA left</span>
+                              )
                             )}
                           </p>
                         </td>
@@ -732,8 +840,53 @@ export default function IssueManagementPage() {
                   {selected.title}
                 </h2>
                 <p className="mt-0.5 text-xs text-[#64748B]">
-                  {selected.locationAddress} · {selected.areaWard} · Reopened {selected.reopenCount ?? 0}x
+                  {selected.locationAddress} · {selected.areaWard}
+                  {selected.pinCode ? ` · PIN ${selected.pinCode}` : ''} · Reopened {selected.reopenCount ?? 0}x
                 </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${selected.latitude},${selected.longitude}`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                  >
+                    <Compass className="h-3.5 w-3.5" />
+                    <span>Navigate in Google Maps</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                  {selected.status === 'Submitted' && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        handleQuickOfficerTransition(
+                          'Under Review',
+                          'Complaint accepted for municipal department review.'
+                        )
+                      }
+                      className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-100"
+                    >
+                      Accept Review
+                    </button>
+                  )}
+                  {(selected.status === 'Assigned' || selected.status === 'Under Review' || selected.status === 'Reopened') && (
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() =>
+                        handleQuickOfficerTransition(
+                          'In Progress',
+                          'Field team dispatched and repair work initiated on site.'
+                        )
+                      }
+                      className="rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#166534]"
+                    >
+                      Start Field Work
+                    </button>
+                  )}
+                </div>
               </div>
               <button
                 type="button"
@@ -1049,7 +1202,7 @@ export default function IssueManagementPage() {
                         <div key={a.id} className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs">
                           <div className="flex justify-between">
                             <span className="font-semibold text-[#111827]">{a.assignedOfficerName}</span>
-                            <span className="text-[#64748B]">{new Date(a.assignedAt).toLocaleString()}</span>
+                            <span className="text-[#64748B]">{formatIstDate(a.assignedAt, true)}</span>
                           </div>
                           <p className="mt-1 text-[#64748B]">
                             Assigned by {a.assignedByName} · {a.departmentName}
@@ -1070,6 +1223,58 @@ export default function IssueManagementPage() {
                   <strong className="text-[#14532D]">Workflow Rule:</strong> Field inspections record site
                   verification and technical evidence only. Submitting an inspection does{' '}
                   <strong>not</strong> automatically mark a complaint Resolved.
+                </div>
+
+                {/* Manual On-Site Field Officer Check-In */}
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-4 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D]">
+                      <MapPin className="h-4 w-4" />
+                      <span>On-Site Field Officer Check-In ({fieldCheckIns.length})</span>
+                    </div>
+                    <span className="text-[10px] text-[#64748B]">
+                      Manual trigger only · no background GPS tracking
+                    </span>
+                  </div>
+                  <input
+                    type="text"
+                    value={checkInNote}
+                    onChange={(e) => setCheckInNote(e.target.value)}
+                    placeholder="Optional arrival note (e.g. Verified drainage block at Ward 151)..."
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={checkingIn}
+                      onClick={() => handleFieldCheckIn(true)}
+                      className="rounded-lg bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    >
+                      {checkingIn ? 'Recording...' : 'Check In with GPS'}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={checkingIn}
+                      onClick={() => handleFieldCheckIn(false)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      Manual Check-In (No GPS)
+                    </button>
+                  </div>
+                  {fieldCheckIns.length > 0 && (
+                    <div className="space-y-1.5 pt-2 border-t border-emerald-100">
+                      {fieldCheckIns.slice(0, 3).map((chk) => (
+                        <div key={chk.id} className="text-[11px] text-[#64748B]">
+                          <strong className="text-[#111827]">{chk.officerName}</strong> ·{' '}
+                          {formatIstDate(chk.createdAt, true)}
+                          {typeof chk.latitude === 'number' && typeof chk.longitude === 'number'
+                            ? ` · GPS ${chk.latitude}, ${chk.longitude}`
+                            : ''}
+                          {chk.checkInNote ? ` — ${chk.checkInNote}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="rounded-xl border border-slate-200 p-4 space-y-3">
@@ -1170,7 +1375,7 @@ export default function IssueManagementPage() {
                           <span>
                             {insp.officerName} · <span className="capitalize text-[#14532D]">{insp.status}</span>
                           </span>
-                          <span className="text-[#64748B]">{new Date(insp.scheduledAt).toLocaleString()}</span>
+                          <span className="text-[#64748B]">{formatIstDate(insp.scheduledAt, true)}</span>
                         </div>
                         {insp.findings && <p className="mt-1 text-[#111827]">{insp.findings}</p>}
                         {insp.recommendedNextAction && (
@@ -1240,7 +1445,7 @@ export default function IssueManagementPage() {
                           <span className="font-semibold text-[#111827]">
                             {n.authorName} · <span className="uppercase text-[#14532D]">{n.noteType}</span>
                           </span>
-                          <span className="text-[#64748B]">{new Date(n.createdAt).toLocaleString()}</span>
+                          <span className="text-[#64748B]">{formatIstDate(n.createdAt, true)}</span>
                         </div>
                         <p className="mt-1 text-[#111827]">{n.note}</p>
                       </div>

@@ -88,9 +88,9 @@ test('computeCivicAnalytics aggregates totals, categories, and resolution rate a
   assert.ok(summary.byCategory.length >= 5);
 });
 
-test('validateReportStep enforces required fields without silent fallback', () => {
+test('validateReportStep enforces 5-step photo-first wizard rules without silent fallback', () => {
   const step1Fail = validateReportStep(1, {
-    title: 'Bad',
+    title: '',
     priority: 'High',
     categoryId: '',
     description: '',
@@ -100,18 +100,34 @@ test('validateReportStep enforces required fields without silent fallback', () =
     longitude: null,
   });
   assert.equal(step1Fail.valid, false);
-  assert.ok(step1Fail.errors.title);
+  assert.ok(step1Fail.errors.categoryId);
 
-  const step4Fail = validateReportStep(4, {
-    title: 'Broken streetlight on 5th Avenue',
+  const step3Fail = validateReportStep(3, {
+    title: 'Bad',
     priority: 'High',
     categoryId: 'streetlights',
-    description: 'Lamp has been dark for three nights near the intersection.',
+    description: 'Too short',
     locationAddress: '',
     areaWard: '',
     latitude: null,
     longitude: null,
   });
+  assert.equal(step3Fail.valid, false);
+  assert.ok(step3Fail.errors.title);
+  assert.ok(step3Fail.errors.description);
+
+  const step4Fail = validateReportStep(4, {
+    title: 'Broken streetlight on 80 Feet Road',
+    priority: 'High',
+    categoryId: 'streetlights',
+    description: 'Lamp has been dark for three nights near Koramangala BDA complex.',
+    locationAddress: '80 Feet Road, Koramangala',
+    areaWard: 'Ward 151 — Koramangala',
+    pinCode: '56003',
+    latitude: null,
+    longitude: null,
+  });
   assert.equal(step4Fail.valid, false);
+  assert.ok(step4Fail.errors.pinCode);
   assert.ok(step4Fail.errors.coordinates);
 });

@@ -13,6 +13,8 @@ import {
 } from 'react-leaflet';
 import type { CivicIssue } from '../types/civic';
 import { isIssueOverdue } from '../utils/civicLogic';
+import { INDIA_DEFAULT_CENTER, INDIA_DEFAULT_ZOOM } from '../utils/indiaGeo';
+import { formatIstDate } from '../utils/indiaFormat';
 import {
   buildHeatmapCells,
   clusterIssuesByGrid,
@@ -284,8 +286,8 @@ export function CivicMap({
   pickerMode = false,
   pickedCoords = null,
   onPickCoords,
-  center = [37.777, -122.418],
-  zoom = 13,
+  center = INDIA_DEFAULT_CENTER,
+  zoom = INDIA_DEFAULT_ZOOM,
   heightClass = 'h-[420px]',
   markerColorMode = 'status',
   enableClustering = true,
@@ -440,7 +442,8 @@ export function CivicMap({
                       {issue.categoryName} · Priority: {issue.priority}
                     </div>
                     <div className="text-[11px] text-[#64748B]">
-                      {issue.areaWard} · {new Date(issue.createdAt).toLocaleDateString()}
+                      {issue.areaWard}
+                      {issue.cityTown ? `, ${issue.cityTown}` : ''} · {formatIstDate(issue.createdAt)}
                     </div>
                     <Link
                       to={`/issues/${issue.id}`}

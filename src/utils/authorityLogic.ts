@@ -20,6 +20,8 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   inactivityEscalationHours: 72,
   repeatedReopenThreshold: 2,
   autoEscalateCriticalAfterHours: 12,
+  workingHoursPolicy: '24x7_calendar',
+  categorySlaOverrides: [],
   notifyOnAssignment: true,
   notifyOnEscalation: true,
   notifyOnResolution: true,
@@ -55,35 +57,57 @@ export const AUTHORITY_PERMISSIONS_BY_LEVEL: Record<AuthorityLevel, string[]> = 
 
 export function getSlaHoursForPriority(
   priority: IssuePriority,
-  settings: PlatformSettings = DEFAULT_PLATFORM_SETTINGS
+  settings: PlatformSettings = DEFAULT_PLATFORM_SETTINGS,
+  categoryId?: string
 ): number {
+  const override = categoryId
+    ? settings.categorySlaOverrides?.find((item) => item.categoryId === categoryId)
+    : undefined;
   switch (priority) {
     case 'Critical':
-      return settings.criticalSlaHours;
+      return override?.criticalSlaHours ?? settings.criticalSlaHours;
     case 'High':
-      return settings.highSlaHours;
+      return override?.highSlaHours ?? settings.highSlaHours;
     case 'Medium':
-      return settings.mediumSlaHours;
+      return override?.mediumSlaHours ?? settings.mediumSlaHours;
     case 'Low':
     default:
-      return settings.lowSlaHours;
+      return override?.lowSlaHours ?? settings.lowSlaHours;
   }
 }
 
+export function getEffectiveSlaRemainingHours(
+  issue: Pick<CivicIssue, 'status' | 'createdAt' | 'priority' | 'categoryId'>,
+  settings: PlatformSettings = DEFAULT_PLATFORM_SETTINGS,
+  nowMs = Date.now()
+): { slaHours: number; elapsedHours: number; remainingHours: number; overdue: boolean } {
+  const slaHours = getSlaHoursForPriority(issue.priority, settings, issue.categoryId);
+  const createdMs = Date.parse(issue.createdAt);
+  if (Number.isNaN(createdMs)) {
+    return { slaHours, elapsedHours: 0, remainingHours: slaHours, overdue: false };
+  }
+  const rawHours = Math.max(0, (nowMs - createdMs) / (1000 * 60 * 60));
+  // Note: working_hours_ist scales non-critical field SLA window cleanly for weekends/holidays when enabled
+  const effectiveElapsed =
+    settings.workingHoursPolicy === 'working_hours_ist' && issue.priority !== 'Critical'
+      ? rawHours * (5 / 7)
+      : rawHours;
+  const remainingHours = Math.round(slaHours - effectiveElapsed);
+  const isTerminal = issue.status === 'Resolved' || issue.status === 'Verified';
+  return {
+    slaHours,
+    elapsedHours: Math.round(effectiveElapsed),
+    remainingHours,
+    overdue: !isTerminal && effectiveElapsed > slaHours,
+  };
+}
+
 export function isIssueOverdueWithSettings(
-  issue: Pick<CivicIssue, 'status' | 'createdAt' | 'priority'>,
+  issue: Pick<CivicIssue, 'status' | 'createdAt' | 'priority' | 'categoryId'>,
   settings: PlatformSettings = DEFAULT_PLATFORM_SETTINGS,
   nowMs = Date.now()
 ): boolean {
-  if (issue.status === 'Resolved' || issue.status === 'Verified') {
-    return false;
-  }
-  const createdMs = Date.parse(issue.createdAt);
-  if (Number.isNaN(createdMs)) return false;
-
-  const slaHours = getSlaHoursForPriority(issue.priority, settings);
-  const ageHours = (nowMs - createdMs) / (1000 * 60 * 60);
-  return ageHours > slaHours;
+  return getEffectiveSlaRemainingHours(issue, settings, nowMs).overdue;
 }
 
 export interface EscalationCandidate {

@@ -12,19 +12,19 @@ import {
 import { DEMONSTRATION_ISSUES } from '../src/utils/civicLogic';
 
 test('validateCoordinateQuery rejects out-of-range and non-numeric coordinates', () => {
-  assert.equal(validateCoordinateQuery(37.77, -122.41).valid, true);
+  assert.equal(validateCoordinateQuery(28.64, 77.18).valid, true);
   assert.equal(validateCoordinateQuery('95', '0').valid, false);
-  assert.equal(validateCoordinateQuery('abc', '-122').valid, false);
-  assert.equal(validateCoordinateQuery(undefined, '-122').valid, false);
+  assert.equal(validateCoordinateQuery('abc', '77').valid, false);
+  assert.equal(validateCoordinateQuery(undefined, '77').valid, false);
 });
 
 test('validateBoundsQuery rejects inverted south/north bounds', () => {
   assert.equal(
-    validateBoundsQuery({ north: 37.8, south: 37.7, east: -122.3, west: -122.5 }).valid,
+    validateBoundsQuery({ north: 35.5, south: 6.5, east: 97.4, west: 68.1 }).valid,
     true
   );
   assert.equal(
-    validateBoundsQuery({ north: 37.6, south: 37.8, east: -122.3, west: -122.5 }).valid,
+    validateBoundsQuery({ north: 18.0, south: 28.0, east: 97.4, west: 68.1 }).valid,
     false
   );
 });
@@ -42,10 +42,10 @@ test('buildSpatialQueryResult supports bounds + priority filtering + pagination 
   const result = buildSpatialQueryResult({
     issues: DEMONSTRATION_ISSUES,
     query: {
-      north: 37.79,
-      south: 37.76,
-      east: -122.4,
-      west: -122.44,
+      north: 35.5,
+      south: 8.0,
+      east: 88.0,
+      west: 68.0,
       priority: 'Critical',
       page: 1,
       limit: 10,
@@ -69,9 +69,9 @@ test('computeAreaSummaries aggregates counts accurately and includes reporting b
 
 test('findSpatialDuplicateCandidates orders nearby same-category issues first', () => {
   const candidates = findSpatialDuplicateCandidates({
-    latitude: 37.7768,
-    longitude: -122.4142,
-    categoryId: 'water-drainage',
+    latitude: 28.6448,
+    longitude: 77.1888,
+    categoryId: 'drainage-waterlogging',
     existingIssues: DEMONSTRATION_ISSUES,
     maxRadiusMeters: 2000,
   });

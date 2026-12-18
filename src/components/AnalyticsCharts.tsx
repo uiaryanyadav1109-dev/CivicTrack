@@ -13,6 +13,7 @@ import type {
 import { ISSUE_PRIORITIES, ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
 import type { CivicAnalyticsSummary } from '../utils/civicLogic';
 import { DEFAULT_ANALYTICS_FILTERS } from '../utils/analyticsLogic';
+import { INDIA_STATES_AND_UTS } from '../utils/indiaGeo';
 
 export function CategoryBreakdownChart({
   data,
@@ -349,6 +350,20 @@ export function CivicAnalyticsFilterBar({
           {ISSUE_PRIORITIES.map((p) => (
             <option key={p} value={p}>
               {p}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by Indian State or UT"
+          value={filters.stateUt}
+          onChange={(e) => update('stateUt', e.target.value)}
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        >
+          <option value="all">All States &amp; UTs (India)</option>
+          {INDIA_STATES_AND_UTS.map((st) => (
+            <option key={st.code} value={st.name}>
+              {st.name}
             </option>
           ))}
         </select>

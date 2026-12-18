@@ -73,6 +73,8 @@ import {
   generateAuthorityInsightsWithAI,
   askAuthorityAssistantWithAI,
   generateAnalyticsInsightsWithAI,
+  assistComplaintWritingWithAI,
+  answerCivicKnowledgeWithAI,
   GeminiConfigError,
   GeminiUpstreamError,
   type CategoryOption,
@@ -131,7 +133,7 @@ app.use((req, res, next) => {
   res.setHeader('Content-Security-Policy', csp);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self)');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   if (isProd || req.secure || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -475,6 +477,7 @@ app.get('/api/map/heatmap', mapReadRateLimiter, async (req, res) => {
       category: sanitizePlainText(req.query.category, 80) || undefined,
       status: sanitizePlainText(req.query.status, 40) || undefined,
       priority: sanitizePlainText(req.query.priority, 20) || undefined,
+      stateUt: sanitizePlainText(req.query.stateUt, 80) || undefined,
     });
     const zoom = Number(req.query.zoom) || 13;
     res.json({
@@ -793,6 +796,53 @@ app.post('/api/ai/assistant', aiRateLimiter, requireAuth, requireVerifiedEmail, 
       dataSource: source,
       scope: actor.role === 'authority' && actor.departmentId ? actor.departmentId : 'city-wide',
     });
+  } catch (error) {
+    handleAiError(res, error);
+  }
+});
+
+app.post('/api/ai/assist-writing', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
+  try {
+    const title = sanitizePlainText(req.body?.title, 200);
+    const description = sanitizePlainText(req.body?.description, 2500);
+    const locationAddress = sanitizePlainText(req.body?.locationAddress, 260);
+    const areaWard = sanitizePlainText(req.body?.areaWard, 120);
+    const targetLanguage = req.body?.targetLanguage === 'hi' ? 'hi' : 'en';
+    const categories = Array.isArray(req.body?.categories)
+      ? (req.body.categories as CategoryOption[])
+      : [];
+
+    if (description.length < 8 && title.length < 5) {
+      res.status(400).json({
+        error: 'Enter at least a short draft or dictated sentence (8+ characters) before requesting AI writing assistance.',
+      });
+      return;
+    }
+
+    const result = await assistComplaintWritingWithAI({
+      title,
+      description: description || title,
+      locationAddress,
+      areaWard,
+      targetLanguage,
+      categories,
+    });
+    res.json(result);
+  } catch (error) {
+    handleAiError(res, error);
+  }
+});
+
+app.post('/api/help/ask', aiRateLimiter, async (req, res) => {
+  try {
+    const question = sanitizePlainText(req.body?.question, 600);
+    const language = req.body?.language === 'hi' ? 'hi' : 'en';
+    if (question.length < 3) {
+      res.status(400).json({ error: 'Please enter a question of at least 3 characters.' });
+      return;
+    }
+    const result = await answerCivicKnowledgeWithAI({ question, language });
+    res.json(result);
   } catch (error) {
     handleAiError(res, error);
   }
@@ -1345,11 +1395,11 @@ app.get('/api/analytics/export', analyticsRateLimiter, async (req, res) => {
   }
 });
 
-app.post('/api/analytics/cache/invalidate', analyticsRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/analytics/cache/invalidate', analyticsRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const { actor } = await resolveAuthorityActor(req);
-    if (actor.role !== 'admin' && actor.role !== 'authority') {
-      res.status(403).json({ error: 'Authority or Administrator permission required.' });
+    if (actor.isActive === false) {
+      res.status(403).json({ error: 'Account is deactivated.' });
       return;
     }
     invalidateAnalyticsCache();

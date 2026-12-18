@@ -1,9 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { MailCheck, ShieldCheck } from 'lucide-react';
+import { Lock, MailCheck, ShieldCheck } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { IndiaLocationSelector, type IndiaLocationValue } from '../components/IndiaLocationSelector';
 import { ConfirmDialog, FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
+import {
+  isValidIndianMobile,
+  isValidIndianPinCode,
+  normalizeIndianMobile,
+} from '../utils/indiaGeo';
 
 export default function UserProfilePage() {
   const {
@@ -15,11 +22,23 @@ export default function UserProfilePage() {
     refreshSession,
     signOutUser,
   } = useAuth();
+  const { t } = useLanguage();
   const { pushToast } = useToast();
 
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [indiaLoc, setIndiaLoc] = useState<IndiaLocationValue>({
+    stateUt: '',
+    district: '',
+    cityTown: '',
+    municipalityType: '',
+    areaWard: '',
+    pinCode: '',
+    houseNumber: '',
+    locationAddress: '',
+    landmark: '',
+  });
   const [saving, setSaving] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
 
@@ -28,20 +47,52 @@ export default function UserProfilePage() {
     if (privateInfo) {
       setPhone(privateInfo.phone || '');
       setAddress(privateInfo.address || '');
+      setIndiaLoc((prev) => ({
+        ...prev,
+        stateUt: privateInfo.stateUt || '',
+        district: privateInfo.district || '',
+        cityTown: privateInfo.cityTown || '',
+        pinCode: privateInfo.pinCode || '',
+      }));
     }
   }, [profile, privateInfo]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) return;
+
+    const cleanPhone = phone.trim();
+    if (cleanPhone && !isValidIndianMobile(cleanPhone)) {
+      pushToast({
+        title: 'Invalid Indian mobile number',
+        message: 'Enter a valid 10-digit Indian mobile number starting with 6–9 (e.g. +91 98765 43210).',
+        variant: 'error',
+      });
+      return;
+    }
+
+    const cleanPin = indiaLoc.pinCode.trim();
+    if (cleanPin && !isValidIndianPinCode(cleanPin)) {
+      pushToast({
+        title: 'Invalid PIN Code',
+        message: 'Enter a valid 6-digit Indian PIN code starting with 1–9.',
+        variant: 'error',
+      });
+      return;
+    }
+
     setSaving(true);
     try {
       await updateProfileData({
         fullName,
-        phone,
+        phone: cleanPhone ? normalizeIndianMobile(cleanPhone) : '',
         address,
+        pinCode: cleanPin,
+        stateUt: indiaLoc.stateUt,
+        district: indiaLoc.district,
+        cityTown: indiaLoc.cityTown,
       });
-      pushToast({ title: 'Profile updated', variant: 'success' });
+      pushToast({ title: 'Profile saved to private record', variant: 'success' });
     } catch (err) {
       pushToast({
         title: 'Profile update failed',
@@ -60,6 +111,10 @@ export default function UserProfilePage() {
         fullName: fullName || profile?.fullName || 'Citizen',
         phone,
         address,
+        pinCode: indiaLoc.pinCode,
+        stateUt: indiaLoc.stateUt,
+        district: indiaLoc.district,
+        cityTown: indiaLoc.cityTown,
         isActive: false,
       });
       setDeactivateOpen(false);
@@ -78,10 +133,18 @@ export default function UserProfilePage() {
 
   return (
     <DashboardLayout
-      title="User Profile & Privacy"
-      breadcrumb="CivicTrack / Account / Profile"
+      title="User Profile & Privacy (India)"
+      breadcrumb="CivicTrack India / Account / Profile"
     >
-      <div className="max-w-2xl space-y-6">
+      <div className="max-w-3xl space-y-6">
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#64748B]">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D]" />
+          <div>
+            <p className="font-semibold text-[#14532D]">{t.dpdpNoticeTitle}</p>
+            <p className="mt-0.5 leading-relaxed">{t.dpdpNoticeBody}</p>
+          </div>
+        </div>
+
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
@@ -125,38 +188,50 @@ export default function UserProfilePage() {
             )}
           </div>
 
-          <form onSubmit={handleSave} className="mt-5 space-y-4">
-            <FormField label="Full Name" htmlFor="prof-name" required>
-              <input
-                id="prof-name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                required
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
-              />
-            </FormField>
+          <form onSubmit={handleSave} className="mt-5 space-y-5">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Full Name" htmlFor="prof-name" required>
+                <input
+                  id="prof-name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
+                />
+              </FormField>
+
+              <FormField
+                label="Indian Mobile Number (Private)"
+                htmlFor="prof-phone"
+                hint="Validated +91 10-digit Indian mobile; stored strictly in your private record."
+              >
+                <input
+                  id="prof-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-[#14532D] focus:outline-none"
+                />
+              </FormField>
+            </div>
+
+            <IndiaLocationSelector
+              value={indiaLoc}
+              onChange={setIndiaLoc}
+              showHouseAndStreet={false}
+            />
 
             <FormField
-              label="Phone Number (Private)"
-              htmlFor="prof-phone"
-              hint="Stored exclusively in your isolated private record; never displayed on public maps."
+              label="Private Residential Street / House Address (Optional)"
+              htmlFor="prof-addr"
+              hint="Excluded from public civic maps, transparency dashboards, and CSV exports."
             >
-              <input
-                id="prof-phone"
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="+1 (555) 014-2280"
-                className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
-              />
-            </FormField>
-
-            <FormField label="Neighborhood / Street Address (Private)" htmlFor="prof-addr">
               <input
                 id="prof-addr"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="Ward 3 — Central"
+                placeholder="e.g. Flat 204, Sector 18, Indiranagar / Koramangala"
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
               />
             </FormField>
@@ -167,7 +242,7 @@ export default function UserProfilePage() {
                 disabled={saving}
                 className="rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
               >
-                {saving ? 'Saving Changes...' : 'Save Profile'}
+                {saving ? 'Saving Changes...' : 'Save Private Profile'}
               </button>
             </div>
           </form>

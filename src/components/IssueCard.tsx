@@ -1,15 +1,15 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MapPin, ThumbsUp, ImageIcon } from 'lucide-react';
+import { ArrowUpRight, Bell, ImageIcon, MapPin, ThumbsUp } from 'lucide-react';
 import type { CivicIssue } from '../types/civic';
 import { PriorityIndicator, StatusBadge } from './StatusAndPriority';
+import { formatIstDate } from '../utils/indiaFormat';
+import { useLanguage } from '../context/LanguageContext';
 
 export function IssueCard({ issue }: { issue: CivicIssue }) {
+  const { translateCategoryName } = useLanguage();
   const previewImage = issue.afterImageUrl || issue.imageUrls?.[0];
-  const createdLabel = new Date(issue.createdAt).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
+  const createdLabel = formatIstDate(issue.createdAt);
+  const categoryLabel = translateCategoryName(issue.categoryId, issue.categoryName);
 
   return (
     <article className="group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-slate-300">
@@ -18,11 +18,11 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
           <div className="flex items-center gap-2 text-xs text-[#64748B]">
             <span className="font-mono font-medium text-[#111827]">{issue.complaintNumber}</span>
             <span aria-hidden="true">·</span>
-            <span>{issue.categoryName}</span>
+            <span>{categoryLabel}</span>
             {issue.isDemoSeed && (
               <>
                 <span aria-hidden="true">·</span>
-                <span className="font-medium text-amber-700">Demo Record</span>
+                <span className="font-medium text-amber-700">Sample Data</span>
               </>
             )}
           </div>
@@ -52,16 +52,21 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
         ) : (
           <div className="mt-4 flex h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs text-[#64748B]">
             <ImageIcon className="h-4 w-4 text-slate-400" />
-            <span>{issue.areaWard}</span>
+            <span>
+              {issue.areaWard}
+              {issue.cityTown ? `, ${issue.cityTown}` : ''}
+            </span>
           </div>
         )}
       </div>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs text-[#64748B]">
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1 truncate max-w-[180px]">
+          <span className="inline-flex items-center gap-1 truncate max-w-[200px]">
             <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <span className="truncate">{issue.areaWard}</span>
+            <span className="truncate">
+              {issue.cityTown ? `${issue.areaWard}, ${issue.cityTown}` : issue.areaWard}
+            </span>
           </span>
           <PriorityIndicator priority={issue.priority} />
         </div>
@@ -71,6 +76,12 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
             <ThumbsUp className="h-3.5 w-3.5 text-slate-400" />
             {issue.supportCount}
           </span>
+          {(issue.followerCount ?? 0) > 0 && (
+            <span className="inline-flex items-center gap-1 font-mono tabular-nums" title="Followers">
+              <Bell className="h-3.5 w-3.5 text-slate-400" />
+              {issue.followerCount}
+            </span>
+          )}
           <span aria-hidden="true">·</span>
           <span className="tabular-nums">{createdLabel}</span>
           <Link

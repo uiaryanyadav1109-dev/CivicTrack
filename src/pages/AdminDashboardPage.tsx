@@ -17,6 +17,7 @@ import {
   Save,
   Settings,
   Shield,
+  ShieldAlert,
   Tag,
   Trash2,
   Users,
@@ -54,14 +55,18 @@ import {
   adminUpdateCategory,
   adminUpdateDepartment,
   adminUpdateUserRole,
+  fetchAbuseReports,
   fetchAllAuthorities,
   fetchAllUsersForAdmin,
+  fetchAppealsForContext,
   fetchAuditLogs,
   fetchCategories,
   fetchDepartments,
   fetchEscalations,
   fetchIssuesWithSource,
   fetchPlatformSettings,
+  reviewAbuseReport,
+  reviewCitizenAppeal,
   savePlatformSettings,
   seedDemonstrationDataToFirestore,
   updateEscalationStatus,
@@ -73,9 +78,17 @@ import {
   DEFAULT_PLATFORM_SETTINGS,
   isIssueOverdueWithSettings,
 } from '../utils/authorityLogic';
+import {
+  INDIA_MUNICIPALITY_TYPES,
+  INDIA_STATES_AND_UTS,
+  type IndianMunicipalityType,
+} from '../utils/indiaGeo';
+import { formatIstDate } from '../utils/indiaFormat';
 import type {
+  AbuseReportRecord,
   AdminAnalyticsPayload,
   AnalyticsFilterState,
+  AppealRecord,
   AuditLogEntry,
   AuthorityLevel,
   AuthorityMember,
@@ -95,6 +108,7 @@ type AdminTab =
   | 'users'
   | 'departments'
   | 'oversight'
+  | 'moderation'
   | 'categories'
   | 'audit'
   | 'settings';
@@ -122,6 +136,8 @@ export default function AdminDashboardPage({
   const [categories, setCategories] = useState<IssueCategory[]>([]);
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
+  const [abuseReports, setAbuseReports] = useState<AbuseReportRecord[]>([]);
+  const [appeals, setAppeals] = useState<AppealRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [health, setHealth] = useState<{
@@ -140,10 +156,14 @@ export default function AdminDashboardPage({
   const [editUserLevel, setEditUserLevel] = useState<AuthorityLevel>('officer');
   const [editUserTitle, setEditUserTitle] = useState('Field Officer');
 
-  // Department management state
+  // Department management state (India ULB scope)
   const [deptName, setDeptName] = useState('');
   const [deptDesc, setDeptDesc] = useState('');
   const [deptEmail, setDeptEmail] = useState('');
+  const [deptMunicipalityType, setDeptMunicipalityType] = useState<IndianMunicipalityType>('Municipal Corporation');
+  const [deptStateUt, setDeptStateUt] = useState('');
+  const [deptCityTown, setDeptCityTown] = useState('');
+  const [deptWardCoverage, setDeptWardCoverage] = useState('');
   const [deptCatIds, setDeptCatIds] = useState<string[]>([]);
   const [editingDept, setEditingDept] = useState<Department | null>(null);
   const [editDeptHeadId, setEditDeptHeadId] = useState('');
@@ -168,13 +188,17 @@ export default function AdminDashboardPage({
 
   const loadAll = async () => {
     setLoading(true);
-    const [u, auths, d, c, iss, escs, logs, cfg, h] = await Promise.all([
+    const [u, auths, d, c, iss, escs, abs, apls, logs, cfg, h] = await Promise.all([
       fetchAllUsersForAdmin().catch(() => []),
       fetchAllAuthorities().catch(() => []),
       fetchDepartments(),
       fetchCategories(),
       fetchIssuesWithSource(),
       fetchEscalations({ actorRole: 'admin' }).catch(() => []),
+      fetchAbuseReports().catch(() => []),
+      firebaseUser
+        ? fetchAppealsForContext({ actorRole: 'admin', actorUid: firebaseUser.uid }).catch(() => [])
+        : Promise.resolve([]),
       fetchAuditLogs().catch(() => []),
       fetchPlatformSettings(),
       checkBackendHealth().catch(() => null),
@@ -185,6 +209,8 @@ export default function AdminDashboardPage({
     setCategories(c);
     setIssues(iss.issues);
     setEscalations(escs);
+    setAbuseReports(abs);
+    setAppeals(apls);
     setAuditLogs(logs);
     setSettings(cfg);
     setHealth(h);
@@ -197,7 +223,7 @@ export default function AdminDashboardPage({
 
   useEffect(() => {
     void loadAll();
-  }, []);
+  }, [firebaseUser?.uid]);
 
   useEffect(() => {
     if (tab !== 'analytics') return;
@@ -333,6 +359,10 @@ export default function AdminDashboardPage({
     setDeptName(d.departmentName);
     setDeptDesc(d.description);
     setDeptEmail(d.contactEmail);
+    setDeptMunicipalityType(d.municipalityType || 'Municipal Corporation');
+    setDeptStateUt(d.stateUt || '');
+    setDeptCityTown(d.cityTown || '');
+    setDeptWardCoverage(d.wardCoverage || '');
     setDeptCatIds(d.authorizedCategoryIds ?? []);
     setEditDeptHeadId(d.headOfficerId ?? '');
   };
@@ -342,6 +372,10 @@ export default function AdminDashboardPage({
     setDeptName('');
     setDeptDesc('');
     setDeptEmail('');
+    setDeptMunicipalityType('Municipal Corporation');
+    setDeptStateUt('');
+    setDeptCityTown('');
+    setDeptWardCoverage('');
     setDeptCatIds([]);
     setEditDeptHeadId('');
   };
@@ -357,6 +391,10 @@ export default function AdminDashboardPage({
           departmentName: deptName,
           description: deptDesc,
           contactEmail: deptEmail,
+          municipalityType: deptMunicipalityType,
+          stateUt: deptStateUt,
+          cityTown: deptCityTown,
+          wardCoverage: deptWardCoverage,
           isActive: editingDept.isActive !== false,
           headOfficerId: headOfficer?.uid,
           headOfficerName: headOfficer?.officerName || headOfficer?.title,
@@ -370,6 +408,10 @@ export default function AdminDashboardPage({
           departmentName: deptName,
           description: deptDesc,
           contactEmail: deptEmail,
+          municipalityType: deptMunicipalityType,
+          stateUt: deptStateUt,
+          cityTown: deptCityTown,
+          wardCoverage: deptWardCoverage,
           authorizedCategoryIds: deptCatIds,
           headOfficerId: headOfficer?.uid,
           headOfficerName: headOfficer?.officerName || headOfficer?.title,
@@ -527,6 +569,65 @@ export default function AdminDashboardPage({
     }
   };
 
+  const handleReviewAbuse = async (
+    rep: AbuseReportRecord,
+    status: 'reviewed_valid' | 'dismissed'
+  ) => {
+    if (!firebaseUser || !profile) return;
+    try {
+      await reviewAbuseReport({
+        reportId: rep.id,
+        status,
+        reviewedBy: firebaseUser.uid,
+        actorName: profile.fullName,
+        resolutionNote:
+          status === 'reviewed_valid'
+            ? 'Verified by CivicTrack India admin moderation.'
+            : 'Reviewed and dismissed as insufficient policy violation.',
+      });
+      pushToast({ title: `Abuse report marked ${status.replace('_', ' ')}`, variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Moderation update failed',
+        message: err instanceof Error ? err.message : 'Permission denied.',
+        variant: 'error',
+      });
+    }
+  };
+
+  const handleAdminReviewAppeal = async (
+    apl: AppealRecord,
+    status: 'under_review' | 'upheld_reopened' | 'rejected'
+  ) => {
+    if (!firebaseUser || !profile) return;
+    try {
+      const linkedIssue = issues.find((i) => i.id === apl.issueId) ?? null;
+      await reviewCitizenAppeal({
+        appeal: apl,
+        issue: linkedIssue,
+        status,
+        reviewedBy: firebaseUser.uid,
+        reviewerName: profile.fullName,
+        reviewerRole: 'admin',
+        reviewNote:
+          status === 'upheld_reopened'
+            ? 'Admin oversight upheld citizen appeal and reopened issue.'
+            : status === 'rejected'
+            ? 'Admin oversight confirmed original departmental closure.'
+            : 'Admin oversight reviewing submitted appeal evidence.',
+      });
+      pushToast({ title: `Appeal ${apl.complaintNumber} updated`, variant: 'success' });
+      await loadAll();
+    } catch (err) {
+      pushToast({
+        title: 'Appeal update failed',
+        message: err instanceof Error ? err.message : 'Unable to review appeal.',
+        variant: 'error',
+      });
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firebaseUser || !profile) return;
@@ -542,6 +643,8 @@ export default function AdminDashboardPage({
           inactivityEscalationHours: settings.inactivityEscalationHours,
           repeatedReopenThreshold: settings.repeatedReopenThreshold,
           autoEscalateCriticalAfterHours: settings.autoEscalateCriticalAfterHours,
+          workingHoursPolicy: settings.workingHoursPolicy ?? '24x7_calendar',
+          categorySlaOverrides: settings.categorySlaOverrides ?? [],
           notifyOnAssignment: settings.notifyOnAssignment,
           notifyOnEscalation: settings.notifyOnEscalation,
           notifyOnResolution: settings.notifyOnResolution,
@@ -683,14 +786,15 @@ export default function AdminDashboardPage({
           />
         </div>
 
-        {/* 8-Section Governance Navigation */}
+        {/* 9-Section Governance Navigation */}
         <div className="print:hidden flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
           {[
             { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
             { id: 'analytics' as const, label: 'Executive Analytics', icon: BarChart3 },
             { id: 'users' as const, label: 'Users & Authorities', icon: Users },
-            { id: 'departments' as const, label: 'Departments', icon: Building2 },
+            { id: 'departments' as const, label: 'Departments (ULB)', icon: Building2 },
             { id: 'oversight' as const, label: 'Complaint Oversight', icon: ClipboardList },
+            { id: 'moderation' as const, label: `Moderation & Appeals (${abuseReports.filter((r) => r.status === 'open').length + appeals.filter((a) => a.status === 'submitted').length})`, icon: ShieldAlert },
             { id: 'categories' as const, label: 'Issue Categories', icon: Tag },
             { id: 'audit' as const, label: 'Audit Logs', icon: FileText },
             { id: 'settings' as const, label: 'SLA Settings & Seed', icon: Settings },
@@ -1284,9 +1388,63 @@ export default function AdminDashboardPage({
                         value={deptEmail}
                         onChange={(e) => setDeptEmail(e.target.value)}
                         required
+                        placeholder="roads@bbmp.civictrack.in"
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       />
                     </FormField>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="ULB Type" htmlFor="dept-ulb-type">
+                        <select
+                          id="dept-ulb-type"
+                          value={deptMunicipalityType}
+                          onChange={(e) =>
+                            setDeptMunicipalityType(e.target.value as IndianMunicipalityType)
+                          }
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                        >
+                          {INDIA_MUNICIPALITY_TYPES.map((t) => (
+                            <option key={t} value={t}>
+                              {t}
+                            </option>
+                          ))}
+                        </select>
+                      </FormField>
+                      <FormField label="State / UT" htmlFor="dept-state">
+                        <select
+                          id="dept-state"
+                          value={deptStateUt}
+                          onChange={(e) => setDeptStateUt(e.target.value)}
+                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                        >
+                          <option value="">All India / Pan-City</option>
+                          {INDIA_STATES_AND_UTS.map((st) => (
+                            <option key={st.code} value={st.name}>
+                              {st.name}
+                            </option>
+                          ))}
+                        </select>
+                      </FormField>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <FormField label="City / Town / ULB Name" htmlFor="dept-city">
+                        <input
+                          id="dept-city"
+                          value={deptCityTown}
+                          onChange={(e) => setDeptCityTown(e.target.value)}
+                          placeholder="e.g. Bengaluru (BBMP)"
+                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                        />
+                      </FormField>
+                      <FormField label="Ward Coverage" htmlFor="dept-wards">
+                        <input
+                          id="dept-wards"
+                          value={deptWardCoverage}
+                          onChange={(e) => setDeptWardCoverage(e.target.value)}
+                          placeholder="e.g. Zones East & South"
+                          className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs"
+                        />
+                      </FormField>
+                    </div>
                     <FormField label="Assign Department Head" htmlFor="dept-head">
                       <select
                         id="dept-head"
@@ -1532,7 +1690,116 @@ export default function AdminDashboardPage({
               </div>
             )}
 
-            {/* 5. Category Management */}
+            {/* 5. Moderation & Citizen Appeals */}
+            {tab === 'moderation' && (
+              <div className="grid gap-6 lg:grid-cols-2">
+                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                    Abuse &amp; Spam Reports Queue ({abuseReports.length})
+                  </h2>
+                  <p className="mt-1 text-xs text-[#64748B]">
+                    Flagged issues or public comments submitted by community members for review.
+                  </p>
+                  {abuseReports.length === 0 ? (
+                    <p className="mt-4 text-xs text-[#64748B]">No abuse reports submitted.</p>
+                  ) : (
+                    <div className="mt-4 divide-y divide-slate-100">
+                      {abuseReports.map((rep) => (
+                        <div key={rep.id} className="py-3 text-xs space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <Link
+                              to={`/issues/${rep.issueId}`}
+                              className="font-mono font-semibold text-[#14532D] hover:underline"
+                            >
+                              {rep.complaintNumber || rep.issueId} · {rep.reason.replace('_', ' ')}
+                            </Link>
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-[#111827]">
+                              {rep.status.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <p className="text-[#111827]">{rep.details}</p>
+                          <p className="text-[#64748B]">
+                            Reported by {rep.reporterName} · {formatIstDate(rep.createdAt, true)}
+                          </p>
+                          {rep.status === 'open' && (
+                            <div className="flex gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleReviewAbuse(rep, 'reviewed_valid')}
+                                className="rounded-md bg-[#14532D] px-2.5 py-1 font-semibold text-white hover:bg-[#166534]"
+                              >
+                                Confirm Valid
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleReviewAbuse(rep, 'dismissed')}
+                                className="rounded-md border border-slate-200 px-2.5 py-1 font-medium text-[#64748B] hover:bg-slate-50"
+                              >
+                                Dismiss
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+                  <h2 className="font-display text-base font-semibold text-[#111827]">
+                    Citizen Appeals Oversight ({appeals.length})
+                  </h2>
+                  <p className="mt-1 text-xs text-[#64748B]">
+                    Formal re-review escalations when citizens dispute a closed/resolved ticket.
+                  </p>
+                  {appeals.length === 0 ? (
+                    <p className="mt-4 text-xs text-[#64748B]">No citizen appeals submitted.</p>
+                  ) : (
+                    <div className="mt-4 divide-y divide-slate-100">
+                      {appeals.map((apl) => (
+                        <div key={apl.id} className="py-3 text-xs space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <Link
+                              to={`/issues/${apl.issueId}`}
+                              className="font-mono font-semibold text-[#14532D] hover:underline"
+                            >
+                              {apl.complaintNumber}
+                            </Link>
+                            <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-[#111827]">
+                              {apl.status.replace('_', ' ')}
+                            </span>
+                          </div>
+                          <p className="text-[#111827]">{apl.reason}</p>
+                          <p className="text-[#64748B]">
+                            Citizen: {apl.citizenName} · {formatIstDate(apl.createdAt, true)}
+                          </p>
+                          {(apl.status === 'submitted' || apl.status === 'under_review') && (
+                            <div className="flex flex-wrap gap-2 pt-1">
+                              <button
+                                type="button"
+                                onClick={() => handleAdminReviewAppeal(apl, 'upheld_reopened')}
+                                className="rounded-md bg-[#14532D] px-2.5 py-1 font-semibold text-white hover:bg-[#166534]"
+                              >
+                                Uphold &amp; Reopen
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleAdminReviewAppeal(apl, 'rejected')}
+                                className="rounded-md border border-red-200 px-2.5 py-1 font-semibold text-[#DC2626] hover:bg-red-50"
+                              >
+                                Reject Appeal
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            )}
+
+            {/* 6. Category Management */}
             {tab === 'categories' && (
               <div className="grid gap-6 lg:grid-cols-12">
                 <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-5">
@@ -1698,7 +1965,7 @@ export default function AdminDashboardPage({
                         {filteredAuditLogs.map((log) => (
                           <tr key={log.id}>
                             <td className="px-4 py-3 font-mono text-xs text-[#64748B] tabular-nums">
-                              {new Date(log.createdAt).toLocaleString()}
+                              {formatIstDate(log.createdAt, true)}
                             </td>
                             <td className="px-4 py-3 font-medium text-[#111827]">{log.actorName}</td>
                             <td className="px-4 py-3 font-mono text-xs text-[#14532D]">{log.action}</td>
@@ -1834,6 +2101,31 @@ export default function AdminDashboardPage({
                         }
                         className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                       />
+                    </FormField>
+                  </div>
+
+                  <div className="grid gap-4 border-t border-slate-100 pt-4 sm:grid-cols-2">
+                    <FormField
+                      label="India Working-Hours SLA Policy"
+                      htmlFor="sla-policy"
+                      hint="Critical emergencies always remain 24x7."
+                    >
+                      <select
+                        id="sla-policy"
+                        value={settings.workingHoursPolicy ?? '24x7_calendar'}
+                        onChange={(e) =>
+                          setSettings((s) => ({
+                            ...s,
+                            workingHoursPolicy: e.target.value as '24x7_calendar' | 'working_hours_ist',
+                          }))
+                        }
+                        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                      >
+                        <option value="24x7_calendar">24x7 Calendar Hours (Continuous)</option>
+                        <option value="working_hours_ist">
+                          Municipal Working Days IST (Excludes Sat/Sun for non-Critical)
+                        </option>
+                      </select>
                     </FormField>
                   </div>
 

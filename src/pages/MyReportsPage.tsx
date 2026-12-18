@@ -10,7 +10,8 @@ import {
   TableSkeleton,
 } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
-import { fetchCitizenIssues } from '../services/civicService';
+import { useLanguage } from '../context/LanguageContext';
+import { subscribeCitizenIssues } from '../services/civicService';
 import { ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
 import type { CivicIssue } from '../types/civic';
 
@@ -18,6 +19,7 @@ const PAGE_SIZE = 6;
 
 export default function MyReportsPage() {
   const { firebaseUser } = useAuth();
+  const { t } = useLanguage();
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -26,19 +28,19 @@ export default function MyReportsPage() {
 
   useEffect(() => {
     if (!firebaseUser) return;
-    let active = true;
-    fetchCitizenIssues(firebaseUser.uid)
-      .then((res) => {
-        if (!active) return;
+    setLoading(true);
+    const unsub = subscribeCitizenIssues(
+      firebaseUser.uid,
+      (res) => {
         setIssues(res);
-      })
-      .catch(() => setIssues([]))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+        setLoading(false);
+      },
+      () => {
+        setIssues([]);
+        setLoading(false);
+      }
+    );
+    return unsub;
   }, [firebaseUser]);
 
   const filtered = useMemo(() => {
@@ -49,7 +51,10 @@ export default function MyReportsPage() {
         return (
           item.complaintNumber.toLowerCase().includes(q) ||
           item.title.toLowerCase().includes(q) ||
-          item.locationAddress.toLowerCase().includes(q)
+          item.locationAddress.toLowerCase().includes(q) ||
+          item.areaWard.toLowerCase().includes(q) ||
+          (item.pinCode || '').includes(q) ||
+          (item.cityTown || '').toLowerCase().includes(q)
         );
       }
       return true;
@@ -61,20 +66,27 @@ export default function MyReportsPage() {
 
   return (
     <DashboardLayout
-      title="My Submitted Reports"
-      breadcrumb="CivicTrack / Citizen / My Reports"
+      title={t.navMyReports}
+      breadcrumb={`CivicTrack ${t.brandCountry} / Citizen / My Reports`}
       actions={
         <Link
           to="/report"
           className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#166534]"
         >
           <FilePlus2 className="h-4 w-4" />
-          New Report
+          {t.navReportIssue}
         </Link>
       }
     >
       <div className="space-y-5">
-        <SearchFilterBar search={search} onSearchChange={(v) => { setSearch(v); setPage(1); }}>
+        <SearchFilterBar
+          search={search}
+          onSearchChange={(v) => {
+            setSearch(v);
+            setPage(1);
+          }}
+          placeholder="Search CT-ID, ward, PIN code, city, or title..."
+        >
           <select
             aria-label="Filter reports by status"
             value={statusFilter}
@@ -99,13 +111,13 @@ export default function MyReportsPage() {
           <EmptyState
             icon={ClipboardList}
             title="No reports found"
-            description="Submit a public issue or clear your filters to view your complaint history."
+            description="Submit a civic issue or clear your filters to view your complaint history."
             action={
               <Link
                 to="/report"
                 className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white"
               >
-                Report an Issue
+                {t.navReportIssue}
               </Link>
             }
           />

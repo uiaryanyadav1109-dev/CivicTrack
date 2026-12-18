@@ -4,37 +4,32 @@ import { Bell, CheckCheck } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { EmptyState, TableSkeleton } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import {
-  fetchUserNotifications,
   markNotificationRead,
+  subscribeUserNotifications,
 } from '../services/civicService';
+import { formatIstDate } from '../utils/indiaFormat';
 import type { NotificationItem } from '../types/civic';
 
 export default function NotificationsPage() {
   const { firebaseUser } = useAuth();
+  const { t } = useLanguage();
   const { pushToast } = useToast();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [loading, setLoading] = useState(true);
 
-  const loadNotifs = async () => {
+  useEffect(() => {
     if (!firebaseUser) return;
     setLoading(true);
-    try {
-      const data = await fetchUserNotifications(firebaseUser.uid);
+    const unsub = subscribeUserNotifications(firebaseUser.uid, (data) => {
       setItems(data);
-    } catch {
-      setItems([]);
-    } finally {
       setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadNotifs();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firebaseUser?.uid]);
+    });
+    return unsub;
+  }, [firebaseUser]);
 
   const handleMarkRead = async (id: string) => {
     try {
@@ -53,8 +48,8 @@ export default function NotificationsPage() {
 
   return (
     <DashboardLayout
-      title="Notifications"
-      breadcrumb="CivicTrack / Account / Notifications"
+      title={t.navNotifications}
+      breadcrumb={`CivicTrack ${t.brandCountry} / Account / Notifications`}
     >
       <div className="space-y-5">
         <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 w-fit">
@@ -84,7 +79,7 @@ export default function NotificationsPage() {
           <EmptyState
             icon={Bell}
             title="No notifications to display"
-            description="When authorities update status or upload resolution evidence for your reports, alerts appear here."
+            description="When authorities update status or upload resolution evidence for your reports, in-app alerts appear here in real time."
           />
         ) : (
           <div className="divide-y divide-slate-200 rounded-xl border border-[#E2E8F0] bg-white">
@@ -96,11 +91,11 @@ export default function NotificationsPage() {
                 }`}
               >
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs text-[#64748B]">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
                     <span className="font-semibold text-[#111827]">{item.title}</span>
                     <span aria-hidden="true">·</span>
                     <span className="font-mono tabular-nums">
-                      {new Date(item.createdAt).toLocaleString()}
+                      {formatIstDate(item.createdAt, true)}
                     </span>
                   </div>
                   <p className="text-sm text-[#64748B]">{item.message}</p>

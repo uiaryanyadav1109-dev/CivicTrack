@@ -5,6 +5,7 @@ import {
   getDoc,
   getDocs,
   limit,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -13,21 +14,26 @@ import {
   updateDoc,
   where,
   writeBatch,
+  type Unsubscribe,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import type {
+  AbuseReportRecord,
   AiAnalysisRecord,
   AiAnalysisStatus,
   AiPriorityRecommendationRecord,
   AiTriageAnalysis,
+  AppealRecord,
   AuditLogEntry,
   AuthorityLevel,
   AuthorityMember,
+  CategorySlaOverride,
   CivicIssue,
   Department,
   DuplicateCandidateRecord,
   EscalationRecord,
   EscalationTriggerType,
+  FieldCheckInRecord,
   InspectionRecord,
   InternalNoteRecord,
   IssueAssignmentRecord,
@@ -42,9 +48,11 @@ import type {
   UserPrivateInfo,
   UserProfile,
   UserRole,
+  WorkingHoursPolicy,
 } from '../types/civic';
 import {
   aiAnalyzeIssue,
+  invalidateAnalyticsCacheClient,
   validateAdminDepartmentApi,
   validateEscalationApi,
   validateInspectionApi,
@@ -64,6 +72,7 @@ import {
   AUTHORITY_PERMISSIONS_BY_LEVEL,
   DEFAULT_PLATFORM_SETTINGS,
 } from '../utils/authorityLogic';
+import { formatIstDate } from '../utils/indiaFormat';
 
 function toIso(val: unknown): string {
   if (val instanceof Timestamp) {
@@ -106,12 +115,23 @@ function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
     description: String(data.description ?? ''),
     categoryId: String(data.categoryId ?? ''),
     categoryName: String(data.categoryName ?? ''),
+    subcategory: data.subcategory ? String(data.subcategory) : undefined,
     citizenId: String(data.citizenId ?? ''),
     citizenName: String(data.citizenName ?? 'Citizen'),
     latitude: Number(data.latitude ?? 0),
     longitude: Number(data.longitude ?? 0),
     locationAddress: String(data.locationAddress ?? ''),
     areaWard: String(data.areaWard ?? ''),
+    country: data.country ? String(data.country) : undefined,
+    stateUt: data.stateUt ? String(data.stateUt) : undefined,
+    district: data.district ? String(data.district) : undefined,
+    cityTown: data.cityTown ? String(data.cityTown) : undefined,
+    municipalityType: data.municipalityType
+      ? (String(data.municipalityType) as CivicIssue['municipalityType'])
+      : undefined,
+    pinCode: data.pinCode ? String(data.pinCode) : undefined,
+    landmark: data.landmark ? String(data.landmark) : undefined,
+    houseNumber: data.houseNumber ? String(data.houseNumber) : undefined,
     priority: (data.priority as IssuePriority) ?? 'Medium',
     status: (data.status as IssueStatus) ?? 'Submitted',
     assignedDepartmentId: data.assignedDepartmentId ? String(data.assignedDepartmentId) : undefined,
@@ -127,7 +147,14 @@ function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
         : undefined,
     officialRemarks: data.officialRemarks ? String(data.officialRemarks) : undefined,
     supportCount: Number(data.supportCount ?? 0),
+    followerCount: typeof data.followerCount === 'number' ? data.followerCount : 0,
     imageUrls: Array.isArray(data.imageUrls) ? data.imageUrls.map(String) : [],
+    photoEvidence: Array.isArray(data.photoEvidence)
+      ? (data.photoEvidence as CivicIssue['photoEvidence'])
+      : undefined,
+    locationSource: data.locationSource
+      ? (String(data.locationSource) as CivicIssue['locationSource'])
+      : undefined,
     beforeImageUrl: data.beforeImageUrl ? String(data.beforeImageUrl) : undefined,
     afterImageUrl: data.afterImageUrl ? String(data.afterImageUrl) : undefined,
     resolutionDescription: data.resolutionDescription ? String(data.resolutionDescription) : undefined,
@@ -135,6 +162,10 @@ function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
     resolvedAt: data.resolvedAt ? toIso(data.resolvedAt) : undefined,
     citizenVerified: Boolean(data.citizenVerified),
     verificationDate: data.verificationDate ? toIso(data.verificationDate) : undefined,
+    resolutionRating:
+      typeof data.resolutionRating === 'number' ? data.resolutionRating : undefined,
+    resolutionFeedback: data.resolutionFeedback ? String(data.resolutionFeedback) : undefined,
+    fieldCheckInAt: data.fieldCheckInAt ? toIso(data.fieldCheckInAt) : undefined,
     aiExplainabilitySummary: data.aiExplainabilitySummary
       ? String(data.aiExplainabilitySummary)
       : undefined,
@@ -235,6 +266,10 @@ export async function ensureUserDocuments(params: {
     email: String(privData.email ?? params.email),
     phone: privData.phone ? String(privData.phone) : undefined,
     address: privData.address ? String(privData.address) : undefined,
+    pinCode: privData.pinCode ? String(privData.pinCode) : undefined,
+    stateUt: privData.stateUt ? String(privData.stateUt) : undefined,
+    district: privData.district ? String(privData.district) : undefined,
+    cityTown: privData.cityTown ? String(privData.cityTown) : undefined,
     updatedAt: toIso(privData.updatedAt),
   };
 
@@ -246,6 +281,10 @@ export async function updateUserProfileAndPrivateInfo(params: {
   fullName: string;
   phone?: string;
   address?: string;
+  pinCode?: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
   profileImage?: string;
   isActive?: boolean;
 }): Promise<void> {
@@ -285,6 +324,18 @@ export async function updateUserProfileAndPrivateInfo(params: {
     if (params.address !== undefined && params.address.trim()) {
       privateUpdate.address = params.address.trim().slice(0, 240);
     }
+    if (params.pinCode !== undefined && params.pinCode.trim()) {
+      privateUpdate.pinCode = params.pinCode.trim().slice(0, 10);
+    }
+    if (params.stateUt !== undefined && params.stateUt.trim()) {
+      privateUpdate.stateUt = params.stateUt.trim().slice(0, 80);
+    }
+    if (params.district !== undefined && params.district.trim()) {
+      privateUpdate.district = params.district.trim().slice(0, 100);
+    }
+    if (params.cityTown !== undefined && params.cityTown.trim()) {
+      privateUpdate.cityTown = params.cityTown.trim().slice(0, 100);
+    }
 
     const batch = writeBatch(db);
     batch.update(userRef, userUpdate);
@@ -307,6 +358,12 @@ export async function fetchDepartments(): Promise<Department[]> {
         departmentName: String(data.departmentName ?? ''),
         description: String(data.description ?? ''),
         contactEmail: String(data.contactEmail ?? ''),
+        municipalityType: data.municipalityType
+          ? (String(data.municipalityType) as Department['municipalityType'])
+          : undefined,
+        stateUt: data.stateUt ? String(data.stateUt) : undefined,
+        cityTown: data.cityTown ? String(data.cityTown) : undefined,
+        wardCoverage: data.wardCoverage ? String(data.wardCoverage) : undefined,
         isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
         headOfficerId: data.headOfficerId ? String(data.headOfficerId) : undefined,
         headOfficerName: data.headOfficerName ? String(data.headOfficerName) : undefined,
@@ -333,6 +390,9 @@ export async function fetchCategories(): Promise<IssueCategory[]> {
         name: String(data.name ?? ''),
         description: String(data.description ?? ''),
         icon: String(data.icon ?? 'FileText'),
+        subcategories: Array.isArray(data.subcategories)
+          ? data.subcategories.map(String)
+          : DEFAULT_CATEGORIES.find((c) => c.id === d.id)?.subcategories,
         defaultDepartmentId: data.defaultDepartmentId ? String(data.defaultDepartmentId) : undefined,
         isActive: Boolean(data.isActive ?? true),
       };
@@ -359,6 +419,26 @@ export async function fetchIssuesWithSource(): Promise<{
   }
 }
 
+export function subscribeIssuesWithSource(
+  onData: (result: { issues: CivicIssue[]; source: 'firestore' | 'demonstration' }) => void
+): Unsubscribe {
+  const q = query(collection(db, 'issues'), orderBy('createdAt', 'desc'), limit(100));
+  return onSnapshot(
+    q,
+    (snap) => {
+      if (snap.empty) {
+        onData({ issues: DEMONSTRATION_ISSUES, source: 'demonstration' });
+        return;
+      }
+      const items = snap.docs.map((d) => mapIssueDoc(d.id, d.data() as Record<string, unknown>));
+      onData({ issues: items, source: 'firestore' });
+    },
+    () => {
+      onData({ issues: DEMONSTRATION_ISSUES, source: 'demonstration' });
+    }
+  );
+}
+
 export async function fetchIssueById(issueId: string): Promise<{
   issue: CivicIssue | null;
   source: 'firestore' | 'demonstration';
@@ -378,6 +458,33 @@ export async function fetchIssueById(issueId: string): Promise<{
   }
 }
 
+export function subscribeIssueById(
+  issueId: string,
+  onData: (result: { issue: CivicIssue | null; source: 'firestore' | 'demonstration' }) => void
+): Unsubscribe {
+  const demoMatch = DEMONSTRATION_ISSUES.find((i) => i.id === issueId);
+  if (issueId.startsWith('demo-')) {
+    onData({ issue: demoMatch ?? null, source: 'demonstration' });
+    return () => {};
+  }
+  return onSnapshot(
+    doc(db, 'issues', issueId),
+    (snap) => {
+      if (snap.exists()) {
+        onData({
+          issue: mapIssueDoc(snap.id, snap.data() as Record<string, unknown>),
+          source: 'firestore',
+        });
+      } else {
+        onData({ issue: demoMatch ?? null, source: demoMatch ? 'demonstration' : 'firestore' });
+      }
+    },
+    () => {
+      onData({ issue: demoMatch ?? null, source: demoMatch ? 'demonstration' : 'firestore' });
+    }
+  );
+}
+
 export async function fetchCitizenIssues(uid: string): Promise<CivicIssue[]> {
   try {
     const q = query(
@@ -393,28 +500,81 @@ export async function fetchCitizenIssues(uid: string): Promise<CivicIssue[]> {
   }
 }
 
+export function subscribeCitizenIssues(
+  uid: string,
+  onData: (issues: CivicIssue[]) => void,
+  onError?: (err: unknown) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'issues'),
+    where('citizenId', '==', uid),
+    orderBy('createdAt', 'desc'),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((d) => mapIssueDoc(d.id, d.data() as Record<string, unknown>)));
+    },
+    (err) => {
+      onError?.(err);
+    }
+  );
+}
+
 export async function createCivicIssue(params: {
+  idempotentId?: string;
   title: string;
   description: string;
   categoryId: string;
   categoryName: string;
+  subcategory?: string;
   citizenId: string;
   citizenName: string;
   latitude: number;
   longitude: number;
   locationAddress: string;
   areaWard: string;
+  country?: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  municipalityType?: CivicIssue['municipalityType'];
+  pinCode?: string;
+  landmark?: string;
+  houseNumber?: string;
   priority: IssuePriority;
   imageUrls: string[];
+  photoEvidence?: CivicIssue['photoEvidence'];
+  locationSource?: CivicIssue['locationSource'];
   aiExplainabilitySummary?: string;
   aiAnalysis?: AiTriageAnalysis | null;
   aiAnalysisStatus?: AiAnalysisStatus;
 }): Promise<{ id: string; complaintNumber: string }> {
-  const id = `issue-${crypto.randomUUID().slice(0, 12)}`;
+  const id =
+    params.idempotentId && /^[a-zA-Z0-9_-]{8,64}$/.test(params.idempotentId)
+      ? params.idempotentId
+      : `issue-${crypto.randomUUID().slice(0, 12)}`;
   const complaintNumber = generateComplaintNumber(new Date());
   const issueRef = doc(db, 'issues', id);
-  const historyRef = doc(db, 'issues', id, 'history', `hist-${crypto.randomUUID().slice(0, 8)}`);
-  const auditRef = doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`);
+  const historyRef = doc(db, 'issues', id, 'history', `hist-${id.slice(-8)}`);
+  const auditRef = doc(db, 'audit_logs', `log-${id.slice(-10)}`);
+  const notifRef = doc(db, 'notifications', `notif-sub-${id.slice(-10)}`);
+
+  const safeUrls = filterSafeMediaUrls(params.imageUrls, 5);
+  const safeEvidence = Array.isArray(params.photoEvidence)
+    ? params.photoEvidence
+        .filter((e) => isSafeClientMediaUrl(e.url))
+        .slice(0, 5)
+        .map((e) => ({
+          url: e.url.trim().slice(0, 512),
+          ...(e.caption?.trim() ? { caption: e.caption.trim().slice(0, 160) } : {}),
+          origin: e.origin,
+          capturedAt: e.capturedAt.slice(0, 64),
+          ...(typeof e.exifLatitude === 'number' ? { exifLatitude: e.exifLatitude } : {}),
+          ...(typeof e.exifLongitude === 'number' ? { exifLongitude: e.exifLongitude } : {}),
+        }))
+    : undefined;
 
   const issuePayload: Record<string, unknown> = {
     id,
@@ -429,16 +589,29 @@ export async function createCivicIssue(params: {
     longitude: params.longitude,
     locationAddress: params.locationAddress.trim().slice(0, 300),
     areaWard: params.areaWard.trim().slice(0, 100),
+    country: (params.country || 'India').slice(0, 40),
     priority: params.priority,
     status: 'Submitted',
     supportCount: 0,
-    imageUrls: filterSafeMediaUrls(params.imageUrls, 5),
+    followerCount: 0,
+    imageUrls: safeUrls,
     citizenVerified: false,
     aiAnalysisStatus: params.aiAnalysis ? 'completed' : params.aiAnalysisStatus ?? 'pending',
     isDemoSeed: false,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
+
+  if (safeEvidence && safeEvidence.length > 0) issuePayload.photoEvidence = safeEvidence;
+  if (params.locationSource) issuePayload.locationSource = params.locationSource;
+  if (params.subcategory?.trim()) issuePayload.subcategory = params.subcategory.trim().slice(0, 100);
+  if (params.stateUt?.trim()) issuePayload.stateUt = params.stateUt.trim().slice(0, 80);
+  if (params.district?.trim()) issuePayload.district = params.district.trim().slice(0, 100);
+  if (params.cityTown?.trim()) issuePayload.cityTown = params.cityTown.trim().slice(0, 100);
+  if (params.municipalityType) issuePayload.municipalityType = params.municipalityType;
+  if (params.pinCode?.trim()) issuePayload.pinCode = params.pinCode.trim().slice(0, 10);
+  if (params.landmark?.trim()) issuePayload.landmark = params.landmark.trim().slice(0, 160);
+  if (params.houseNumber?.trim()) issuePayload.houseNumber = params.houseNumber.trim().slice(0, 80);
 
   if (params.aiExplainabilitySummary) {
     issuePayload.aiExplainabilitySummary = params.aiExplainabilitySummary.slice(0, 1500);
@@ -462,7 +635,22 @@ export async function createCivicIssue(params: {
       changedBy: params.citizenId,
       changedByName: params.citizenName.slice(0, 120),
       changedByRole: 'citizen',
-      remarks: 'Complaint registered by citizen via CivicTrack intake.',
+      remarks: 'Complaint registered by citizen via CivicTrack India intake.',
+      createdAt: serverTimestamp(),
+    });
+    batch.set(notifRef, {
+      userId: params.citizenId,
+      title: `Complaint ${complaintNumber} registered`,
+      message: `Your report "${params.title.trim().slice(0, 100)}" has been logged for ${params.areaWard.trim()}${
+        params.cityTown ? `, ${params.cityTown.trim()}` : ''
+      }.`,
+      notificationType: 'issue_submitted',
+      category: 'issues',
+      issueId: id,
+      complaintNumber,
+      destinationRoute: `/issues/${id}`,
+      isRead: false,
+      deliveryStatus: 'in_app',
       createdAt: serverTimestamp(),
     });
     batch.set(auditRef, {
@@ -529,6 +717,7 @@ export async function createCivicIssue(params: {
     }
 
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
     return { id, complaintNumber };
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
@@ -624,6 +813,9 @@ export async function fetchIssueComments(issueId: string): Promise<IssueComment[
         userId: String(data.userId ?? ''),
         authorName: String(data.authorName ?? 'Citizen'),
         authorRole: (data.authorRole as UserRole) ?? 'citizen',
+        commentType: data.commentType
+          ? (String(data.commentType) as IssueComment['commentType'])
+          : 'public_comment',
         comment: String(data.comment ?? ''),
         createdAt: toIso(data.createdAt),
       };
@@ -633,24 +825,145 @@ export async function fetchIssueComments(issueId: string): Promise<IssueComment[
   }
 }
 
+export function subscribeIssueHistory(
+  issueId: string,
+  onData: (entries: IssueStatusHistoryEntry[]) => void
+): Unsubscribe {
+  if (issueId.startsWith('demo-')) {
+    void fetchIssueHistory(issueId).then(onData);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'issues', issueId, 'history'),
+    orderBy('createdAt', 'asc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            issueId: String(data.issueId ?? issueId),
+            previousStatus: String(data.previousStatus ?? ''),
+            newStatus: (data.newStatus as IssueStatus) ?? 'Submitted',
+            changedBy: String(data.changedBy ?? ''),
+            changedByName: String(data.changedByName ?? ''),
+            changedByRole: (data.changedByRole as UserRole) ?? 'citizen',
+            remarks: String(data.remarks ?? ''),
+            createdAt: toIso(data.createdAt),
+          };
+        })
+      );
+    },
+    () => {}
+  );
+}
+
+export function subscribeIssueComments(
+  issueId: string,
+  onData: (comments: IssueComment[]) => void
+): Unsubscribe {
+  if (issueId.startsWith('demo-')) {
+    void fetchIssueComments(issueId).then(onData);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'issues', issueId, 'comments'),
+    orderBy('createdAt', 'asc'),
+    limit(100)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            issueId: String(data.issueId ?? issueId),
+            userId: String(data.userId ?? ''),
+            authorName: String(data.authorName ?? 'Citizen'),
+            authorRole: (data.authorRole as UserRole) ?? 'citizen',
+            commentType: data.commentType
+              ? (String(data.commentType) as IssueComment['commentType'])
+              : 'public_comment',
+            comment: String(data.comment ?? ''),
+            createdAt: toIso(data.createdAt),
+          };
+        })
+      );
+    },
+    () => {}
+  );
+}
+
 export async function addIssueComment(params: {
   issueId: string;
+  complaintNumber?: string;
+  issueCitizenId?: string;
+  assignedAuthorityId?: string;
   userId: string;
   authorName: string;
   authorRole: UserRole;
+  commentType?: IssueComment['commentType'];
   comment: string;
 }): Promise<void> {
   const commentId = `cmt-${crypto.randomUUID().slice(0, 10)}`;
   const ref = doc(db, 'issues', params.issueId, 'comments', commentId);
+  const safeCommentType: IssueComment['commentType'] =
+    params.authorRole === 'authority' || params.authorRole === 'admin'
+      ? params.commentType ?? 'authority_update'
+      : 'public_comment';
+
   try {
-    await setDoc(ref, {
+    const batch = writeBatch(db);
+    batch.set(ref, {
       issueId: params.issueId,
       userId: params.userId,
       authorName: params.authorName.slice(0, 120),
       authorRole: params.authorRole,
+      commentType: safeCommentType,
       comment: params.comment.trim().slice(0, 1500),
       createdAt: serverTimestamp(),
     });
+
+    const recipientSet = new Set<string>();
+    if (
+      params.issueCitizenId &&
+      params.issueCitizenId !== params.userId &&
+      !params.issueCitizenId.startsWith('demo-')
+    ) {
+      recipientSet.add(params.issueCitizenId);
+    }
+    if (
+      params.assignedAuthorityId &&
+      params.assignedAuthorityId !== params.userId &&
+      !params.assignedAuthorityId.startsWith('demo-')
+    ) {
+      recipientSet.add(params.assignedAuthorityId);
+    }
+
+    for (const targetUid of recipientSet) {
+      const notifId = `notif-${crypto.randomUUID().slice(0, 10)}`;
+      batch.set(doc(db, 'notifications', notifId), {
+        userId: targetUid,
+        title: `New comment on ${params.complaintNumber || 'Civic Issue'}`,
+        message: `${params.authorName.slice(0, 60)}: ${params.comment.trim().slice(0, 220)}`,
+        notificationType: 'comment',
+        category: 'updates',
+        issueId: params.issueId,
+        ...(params.complaintNumber ? { complaintNumber: params.complaintNumber.slice(0, 32) } : {}),
+        destinationRoute: `/issues/${params.issueId}`,
+        isRead: false,
+        deliveryStatus: 'in_app',
+        createdAt: serverTimestamp(),
+      });
+    }
+
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, `issues/${params.issueId}/comments/${commentId}`);
   }
@@ -694,6 +1007,7 @@ export async function toggleIssueSupport(params: {
       updatedAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
     return nextCount;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `issues/${params.issueId}/supporters/${params.uid}`);
@@ -797,10 +1111,43 @@ export async function authorityUpdateIssue(params: {
           params.officialRemarks.trim().slice(0, 400) ||
           `Your report "${params.issue.title}" is now ${params.nextStatus}.`,
         notificationType: params.nextStatus === 'Resolved' ? 'resolution' : 'status_update',
+        category: 'issues',
         issueId: params.issue.id,
+        complaintNumber: params.issue.complaintNumber.slice(0, 32),
+        destinationRoute: `/issues/${params.issue.id}`,
         isRead: false,
+        deliveryStatus: 'in_app',
         createdAt: serverTimestamp(),
       });
+    }
+    if (!params.issue.isDemoSeed) {
+      try {
+        const followersSnap = await getDocs(
+          query(collection(db, 'issues', params.issue.id, 'followers'), limit(40))
+        );
+        for (const fDoc of followersSnap.docs) {
+          const fUid = String(fDoc.data().userId ?? fDoc.id);
+          if (fUid && fUid !== params.issue.citizenId && fUid !== params.actorUid) {
+            batch.set(doc(db, 'notifications', `notif-fol-${crypto.randomUUID().slice(0, 10)}`), {
+              userId: fUid,
+              title: `Followed issue ${params.issue.complaintNumber}: ${params.nextStatus}`,
+              message:
+                params.officialRemarks.trim().slice(0, 360) ||
+                `"${params.issue.title}" moved to ${params.nextStatus}.`,
+              notificationType: params.nextStatus === 'Resolved' ? 'resolution' : 'status_update',
+              category: 'updates',
+              issueId: params.issue.id,
+              complaintNumber: params.issue.complaintNumber.slice(0, 32),
+              destinationRoute: `/issues/${params.issue.id}`,
+              isRead: false,
+              deliveryStatus: 'in_app',
+              createdAt: serverTimestamp(),
+            });
+          }
+        }
+      } catch {
+        // Skip follower fanout gracefully if permission or collection read fails
+      }
     }
     batch.set(auditRef, {
       userId: params.actorUid,
@@ -818,6 +1165,7 @@ export async function authorityUpdateIssue(params: {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `issues/${params.issue.id}`);
   }
@@ -829,6 +1177,8 @@ export async function citizenVerifyOrReopenIssue(params: {
   actorName: string;
   action: 'verify' | 'reopen';
   remarks: string;
+  resolutionRating?: number;
+  resolutionFeedback?: string;
 }): Promise<void> {
   const issueRef = doc(db, 'issues', params.issue.id);
   const historyRef = doc(
@@ -844,15 +1194,28 @@ export async function citizenVerifyOrReopenIssue(params: {
       ? (params.issue.reopenCount ?? 0) + 1
       : params.issue.reopenCount ?? 0;
 
+  const issueUpdatePayload: Record<string, unknown> = {
+    status: nextStatus,
+    citizenVerified: params.action === 'verify',
+    verificationDate: serverTimestamp(),
+    reopenCount: nextReopenCount,
+    updatedAt: serverTimestamp(),
+  };
+
+  if (
+    typeof params.resolutionRating === 'number' &&
+    params.resolutionRating >= 1 &&
+    params.resolutionRating <= 5
+  ) {
+    issueUpdatePayload.resolutionRating = Math.round(params.resolutionRating);
+  }
+  if (params.resolutionFeedback?.trim()) {
+    issueUpdatePayload.resolutionFeedback = params.resolutionFeedback.trim().slice(0, 1000);
+  }
+
   try {
     const batch = writeBatch(db);
-    batch.update(issueRef, {
-      status: nextStatus,
-      citizenVerified: params.action === 'verify',
-      verificationDate: serverTimestamp(),
-      reopenCount: nextReopenCount,
-      updatedAt: serverTimestamp(),
-    });
+    batch.update(issueRef, issueUpdatePayload);
     batch.set(historyRef, {
       issueId: params.issue.id,
       previousStatus: params.issue.status,
@@ -867,10 +1230,66 @@ export async function citizenVerifyOrReopenIssue(params: {
           : 'Citizen reopened complaint due to incomplete resolution.'),
       createdAt: serverTimestamp(),
     });
+    if (
+      !params.issue.isDemoSeed &&
+      params.issue.assignedAuthorityId &&
+      params.issue.assignedAuthorityId !== params.actorUid &&
+      !params.issue.assignedAuthorityId.startsWith('demo-')
+    ) {
+      batch.set(doc(db, 'notifications', `notif-${crypto.randomUUID().slice(0, 10)}`), {
+        userId: params.issue.assignedAuthorityId,
+        title:
+          params.action === 'verify'
+            ? `${params.issue.complaintNumber} verified by citizen`
+            : `${params.issue.complaintNumber} reopened by citizen`,
+        message:
+          params.remarks.trim().slice(0, 400) ||
+          (params.action === 'verify'
+            ? `Citizen confirmed satisfactory completion of "${params.issue.title}".`
+            : `Citizen reopened "${params.issue.title}" for follow-up inspection.`),
+        notificationType: params.action === 'verify' ? 'verification' : 'status_update',
+        category: 'issues',
+        issueId: params.issue.id,
+        complaintNumber: params.issue.complaintNumber.slice(0, 32),
+        destinationRoute: `/issues/${params.issue.id}`,
+        isRead: false,
+        deliveryStatus: 'in_app',
+        createdAt: serverTimestamp(),
+      });
+    }
+    batch.set(doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`), {
+      userId: params.actorUid,
+      actorName: params.actorName.slice(0, 120),
+      action: params.action === 'verify' ? 'CITIZEN_VERIFY_ISSUE' : 'CITIZEN_REOPEN_ISSUE',
+      entityType: 'issue',
+      entityId: params.issue.id,
+      details: `${params.issue.complaintNumber}: ${params.issue.status} -> ${nextStatus}`.slice(0, 600),
+      createdAt: serverTimestamp(),
+    });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `issues/${params.issue.id}`);
   }
+}
+
+function mapNotificationDoc(id: string, data: Record<string, unknown>, fallbackUid: string): NotificationItem {
+  return {
+    id,
+    userId: String(data.userId ?? fallbackUid),
+    title: String(data.title ?? ''),
+    message: String(data.message ?? ''),
+    notificationType: (data.notificationType as NotificationItem['notificationType']) ?? 'system',
+    category: data.category ? (String(data.category) as NotificationItem['category']) : undefined,
+    issueId: data.issueId ? String(data.issueId) : undefined,
+    complaintNumber: data.complaintNumber ? String(data.complaintNumber) : undefined,
+    departmentId: data.departmentId ? String(data.departmentId) : undefined,
+    destinationRoute: data.destinationRoute ? String(data.destinationRoute) : undefined,
+    isRead: Boolean(data.isRead),
+    readAt: data.readAt ? toIso(data.readAt) : undefined,
+    deliveryStatus: data.deliveryStatus ? String(data.deliveryStatus) : undefined,
+    createdAt: toIso(data.createdAt),
+  };
 }
 
 export async function fetchUserNotifications(uid: string): Promise<NotificationItem[]> {
@@ -882,29 +1301,55 @@ export async function fetchUserNotifications(uid: string): Promise<NotificationI
       limit(50)
     );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        userId: String(data.userId ?? uid),
-        title: String(data.title ?? ''),
-        message: String(data.message ?? ''),
-        notificationType: (data.notificationType as NotificationItem['notificationType']) ?? 'system',
-        issueId: data.issueId ? String(data.issueId) : undefined,
-        isRead: Boolean(data.isRead),
-        createdAt: toIso(data.createdAt),
-      };
-    });
+    return snap.docs.map((d) => mapNotificationDoc(d.id, d.data() as Record<string, unknown>, uid));
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'notifications');
   }
 }
 
+export function subscribeUserNotifications(
+  uid: string,
+  onData: (items: NotificationItem[]) => void
+): Unsubscribe {
+  const q = query(
+    collection(db, 'notifications'),
+    where('userId', '==', uid),
+    orderBy('createdAt', 'desc'),
+    limit(50)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((d) => mapNotificationDoc(d.id, d.data() as Record<string, unknown>, uid)));
+    },
+    () => {}
+  );
+}
+
 export async function markNotificationRead(notificationId: string): Promise<void> {
   try {
-    await updateDoc(doc(db, 'notifications', notificationId), { isRead: true });
+    await updateDoc(doc(db, 'notifications', notificationId), {
+      isRead: true,
+      readAt: serverTimestamp(),
+    });
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `notifications/${notificationId}`);
+  }
+}
+
+export async function markAllNotificationsRead(unreadIds: string[]): Promise<void> {
+  if (unreadIds.length === 0) return;
+  try {
+    const batch = writeBatch(db);
+    for (const id of unreadIds.slice(0, 50)) {
+      batch.update(doc(db, 'notifications', id), {
+        isRead: true,
+        readAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, 'notifications/batch-read');
   }
 }
 
@@ -1042,6 +1487,10 @@ export async function adminCreateDepartment(params: {
   departmentName: string;
   description: string;
   contactEmail: string;
+  municipalityType?: Department['municipalityType'];
+  stateUt?: string;
+  cityTown?: string;
+  wardCoverage?: string;
   authorizedCategoryIds?: string[];
   headOfficerId?: string;
   headOfficerName?: string;
@@ -1067,6 +1516,10 @@ export async function adminCreateDepartment(params: {
     isActive: true,
     createdAt: serverTimestamp(),
   };
+  if (params.municipalityType) payload.municipalityType = params.municipalityType;
+  if (params.stateUt?.trim()) payload.stateUt = params.stateUt.trim().slice(0, 80);
+  if (params.cityTown?.trim()) payload.cityTown = params.cityTown.trim().slice(0, 100);
+  if (params.wardCoverage?.trim()) payload.wardCoverage = params.wardCoverage.trim().slice(0, 240);
   if (params.authorizedCategoryIds && params.authorizedCategoryIds.length > 0) {
     payload.authorizedCategoryIds = params.authorizedCategoryIds.slice(0, 20);
   }
@@ -1088,12 +1541,17 @@ export async function adminCreateDepartment(params: {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
 
     return {
       id,
       departmentName: params.departmentName.trim(),
       description: params.description.trim(),
       contactEmail: params.contactEmail.trim(),
+      municipalityType: params.municipalityType,
+      stateUt: params.stateUt,
+      cityTown: params.cityTown,
+      wardCoverage: params.wardCoverage,
       isActive: true,
       headOfficerId: params.headOfficerId,
       headOfficerName: params.headOfficerName,
@@ -1110,6 +1568,10 @@ export async function adminUpdateDepartment(params: {
   departmentName: string;
   description: string;
   contactEmail: string;
+  municipalityType?: Department['municipalityType'];
+  stateUt?: string;
+  cityTown?: string;
+  wardCoverage?: string;
   isActive: boolean;
   headOfficerId?: string;
   headOfficerName?: string;
@@ -1132,6 +1594,10 @@ export async function adminUpdateDepartment(params: {
     isActive: params.isActive,
     authorizedCategoryIds: (params.authorizedCategoryIds ?? []).slice(0, 20),
   };
+  if (params.municipalityType) payload.municipalityType = params.municipalityType;
+  if (params.stateUt?.trim()) payload.stateUt = params.stateUt.trim().slice(0, 80);
+  if (params.cityTown?.trim()) payload.cityTown = params.cityTown.trim().slice(0, 100);
+  if (params.wardCoverage?.trim()) payload.wardCoverage = params.wardCoverage.trim().slice(0, 240);
   if (params.headOfficerId) {
     payload.headOfficerId = params.headOfficerId.slice(0, 128);
     payload.headOfficerName = (params.headOfficerName || '').slice(0, 120);
@@ -1150,6 +1616,7 @@ export async function adminUpdateDepartment(params: {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `departments/${params.department.id}`);
   }
@@ -1176,6 +1643,7 @@ export async function adminDeleteDepartmentSafe(params: {
       details: `Deleted empty department ${params.department.departmentName}`.slice(0, 600),
       createdAt: serverTimestamp(),
     });
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `departments/${params.department.id}`);
   }
@@ -1185,9 +1653,14 @@ export async function adminCreateCategory(params: {
   name: string;
   description: string;
   icon: string;
+  subcategories?: string[];
   defaultDepartmentId?: string;
 }): Promise<IssueCategory> {
   const id = `cat-${crypto.randomUUID().slice(0, 8)}`;
+  const subcategories = params.subcategories
+    ?.map((s) => s.trim().slice(0, 100))
+    .filter(Boolean)
+    .slice(0, 25);
   const payload: Record<string, unknown> = {
     id,
     name: params.name.trim().slice(0, 80),
@@ -1195,17 +1668,22 @@ export async function adminCreateCategory(params: {
     icon: params.icon || 'FileText',
     isActive: true,
   };
+  if (subcategories && subcategories.length > 0) {
+    payload.subcategories = subcategories;
+  }
   if (params.defaultDepartmentId) {
     payload.defaultDepartmentId = params.defaultDepartmentId;
   }
 
   try {
     await setDoc(doc(db, 'categories', id), payload);
+    void invalidateAnalyticsCacheClient();
     return {
       id,
       name: params.name.trim(),
       description: params.description.trim(),
       icon: params.icon || 'FileText',
+      subcategories,
       defaultDepartmentId: params.defaultDepartmentId,
       isActive: true,
     };
@@ -1219,20 +1697,29 @@ export async function adminUpdateCategory(params: {
   name: string;
   description: string;
   icon: string;
+  subcategories?: string[];
   defaultDepartmentId?: string;
   isActive: boolean;
 }): Promise<void> {
   try {
+    const subcategories = params.subcategories
+      ?.map((s) => s.trim().slice(0, 100))
+      .filter(Boolean)
+      .slice(0, 25);
     const payload: Record<string, unknown> = {
       name: params.name.trim().slice(0, 80),
       description: params.description.trim().slice(0, 300),
       icon: params.icon || 'FileText',
       isActive: params.isActive,
     };
+    if (subcategories) {
+      payload.subcategories = subcategories;
+    }
     if (params.defaultDepartmentId) {
       payload.defaultDepartmentId = params.defaultDepartmentId;
     }
     await updateDoc(doc(db, 'categories', params.category.id), payload);
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `categories/${params.category.id}`);
   }
@@ -1289,6 +1776,7 @@ export async function seedDemonstrationDataToFirestore(params: {
         longitude: issue.longitude,
         locationAddress: issue.locationAddress,
         areaWard: issue.areaWard,
+        country: issue.country || 'India',
         priority: issue.priority,
         status: issue.status,
         supportCount: issue.supportCount,
@@ -1298,6 +1786,13 @@ export async function seedDemonstrationDataToFirestore(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
+      if (issue.subcategory) issuePayload.subcategory = issue.subcategory;
+      if (issue.stateUt) issuePayload.stateUt = issue.stateUt;
+      if (issue.district) issuePayload.district = issue.district;
+      if (issue.cityTown) issuePayload.cityTown = issue.cityTown;
+      if (issue.municipalityType) issuePayload.municipalityType = issue.municipalityType;
+      if (issue.pinCode) issuePayload.pinCode = issue.pinCode;
+      if (issue.landmark) issuePayload.landmark = issue.landmark;
       if (issue.assignedDepartmentId) issuePayload.assignedDepartmentId = issue.assignedDepartmentId;
       if (issue.assignedDepartmentName) issuePayload.assignedDepartmentName = issue.assignedDepartmentName;
       if (issue.assignedAuthorityId) issuePayload.assignedAuthorityId = issue.assignedAuthorityId;
@@ -1326,6 +1821,7 @@ export async function seedDemonstrationDataToFirestore(params: {
     });
 
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
     return DEMONSTRATION_ISSUES.length;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, 'seed');
@@ -1793,7 +2289,7 @@ export async function assignIssueToOfficer(params: {
       changedByRole: params.actorRole,
       remarks: `Assigned to ${officerName} (${params.department.departmentName}).${
         params.inspectionDeadline
-          ? ` Inspection target: ${new Date(params.inspectionDeadline).toLocaleDateString()}.`
+          ? ` Inspection target: ${formatIstDate(params.inspectionDeadline)}.`
           : ''
       }`.slice(0, 1000),
       createdAt: serverTimestamp(),
@@ -1836,6 +2332,7 @@ export async function assignIssueToOfficer(params: {
     });
 
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `issue_assignments/${assignmentId}`);
   }
@@ -2268,6 +2765,7 @@ export async function triggerEscalation(params: {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
 
     return {
       id,
@@ -2318,6 +2816,7 @@ export async function updateEscalationStatus(params: {
       createdAt: serverTimestamp(),
     });
     await batch.commit();
+    void invalidateAnalyticsCacheClient();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, `escalations/${params.escalation.id}`);
   }
@@ -2389,6 +2888,13 @@ export async function fetchPlatformSettings(): Promise<PlatformSettings> {
         data.notifyOnResolution ?? DEFAULT_PLATFORM_SETTINGS.notifyOnResolution
       ),
       notifyOnReopen: Boolean(data.notifyOnReopen ?? DEFAULT_PLATFORM_SETTINGS.notifyOnReopen),
+      workingHoursPolicy:
+        data.workingHoursPolicy === 'working_hours_ist'
+          ? 'working_hours_ist'
+          : ('24x7_calendar' as WorkingHoursPolicy),
+      categorySlaOverrides: Array.isArray(data.categorySlaOverrides)
+        ? (data.categorySlaOverrides as CategorySlaOverride[])
+        : [],
       updatedBy: String(data.updatedBy ?? 'system'),
       updatedAt: toIso(data.updatedAt),
     };
@@ -2417,7 +2923,7 @@ export async function savePlatformSettings(params: {
       action: 'UPDATE_PLATFORM_SETTINGS',
       entityType: 'platform_settings',
       entityId: 'global',
-      details: `Updated SLA hours (Critical ${params.settings.criticalSlaHours}h, High ${params.settings.highSlaHours}h, Reopen threshold ${params.settings.repeatedReopenThreshold})`.slice(
+      details: `Updated SLA hours (Critical ${params.settings.criticalSlaHours}h, High ${params.settings.highSlaHours}h, Policy ${params.settings.workingHoursPolicy ?? '24x7_calendar'})`.slice(
         0,
         600
       ),
@@ -2433,5 +2939,460 @@ export async function savePlatformSettings(params: {
     handleFirestoreError(error, OperationType.WRITE, 'platform_settings/global');
   }
 }
+
+// --- Advanced Feature Expansion: Followers, Follow-up Evidence, Abuse Moderation, Citizen Appeals & Field Officer Check-ins ---
+
+export async function checkUserFollowedIssue(issueId: string, uid: string): Promise<boolean> {
+  if (issueId.startsWith('demo-')) return false;
+  try {
+    const snap = await getDoc(doc(db, 'issues', issueId, 'followers', uid));
+    return snap.exists();
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchUserFollowedIssueIds(uid: string, candidateIssueIds: string[]): Promise<string[]> {
+  const realIds = candidateIssueIds.filter((id) => id && !id.startsWith('demo-')).slice(0, 45);
+  if (!uid || realIds.length === 0) return [];
+  try {
+    const results = await Promise.all(
+      realIds.map(async (id) => {
+        try {
+          const snap = await getDoc(doc(db, 'issues', id, 'followers', uid));
+          return snap.exists() ? id : null;
+        } catch {
+          return null;
+        }
+      })
+    );
+    return results.filter((id): id is string => id !== null);
+  } catch {
+    return [];
+  }
+}
+
+export async function toggleIssueFollow(params: {
+  issueId: string;
+  uid: string;
+  currentlyFollowing: boolean;
+  currentFollowerCount: number;
+}): Promise<number> {
+  const issueRef = doc(db, 'issues', params.issueId);
+  const followerRef = doc(db, 'issues', params.issueId, 'followers', params.uid);
+  const nextCount = params.currentlyFollowing
+    ? Math.max(0, params.currentFollowerCount - 1)
+    : params.currentFollowerCount + 1;
+
+  try {
+    const batch = writeBatch(db);
+    if (params.currentlyFollowing) {
+      batch.delete(followerRef);
+    } else {
+      batch.set(followerRef, {
+        issueId: params.issueId,
+        userId: params.uid,
+        createdAt: serverTimestamp(),
+      });
+    }
+    batch.update(issueRef, {
+      followerCount: nextCount,
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return nextCount;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `issues/${params.issueId}/followers/${params.uid}`);
+  }
+}
+
+export async function appendAdditionalIssueEvidence(params: {
+  issue: CivicIssue;
+  addedUrls: string[];
+  addedEvidence?: NonNullable<CivicIssue['photoEvidence']>;
+}): Promise<{ imageUrls: string[]; photoEvidence: NonNullable<CivicIssue['photoEvidence']> }> {
+  const mergedUrls = filterSafeMediaUrls([...(params.issue.imageUrls ?? []), ...params.addedUrls], 5);
+  const existingEv = params.issue.photoEvidence ?? [];
+  const mergedEv = [...existingEv, ...(params.addedEvidence ?? [])].slice(0, 5);
+  try {
+    await updateDoc(doc(db, 'issues', params.issue.id), {
+      imageUrls: mergedUrls,
+      photoEvidence: mergedEv,
+      updatedAt: serverTimestamp(),
+    });
+    return { imageUrls: mergedUrls, photoEvidence: mergedEv };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `issues/${params.issue.id}`);
+  }
+}
+
+export async function submitAbuseReport(params: {
+  targetType: 'issue' | 'comment';
+  targetId: string;
+  issueId: string;
+  complaintNumber?: string;
+  reporterUid: string;
+  reporterName: string;
+  reason: AbuseReportRecord['reason'];
+  details: string;
+}): Promise<AbuseReportRecord> {
+  const id = `ab-${crypto.randomUUID().slice(0, 10)}`;
+  const cleanDetails = params.details.trim().slice(0, 1000);
+  try {
+    await setDoc(doc(db, 'abuse_reports', id), {
+      id,
+      targetType: params.targetType,
+      targetId: params.targetId,
+      issueId: params.issueId,
+      ...(params.complaintNumber ? { complaintNumber: params.complaintNumber.slice(0, 32) } : {}),
+      reporterUid: params.reporterUid,
+      reporterName: params.reporterName.slice(0, 120),
+      reason: params.reason,
+      details: cleanDetails,
+      status: 'open',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return {
+      id,
+      targetType: params.targetType,
+      targetId: params.targetId,
+      issueId: params.issueId,
+      complaintNumber: params.complaintNumber,
+      reporterUid: params.reporterUid,
+      reporterName: params.reporterName,
+      reason: params.reason,
+      details: cleanDetails,
+      status: 'open',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `abuse_reports/${id}`);
+  }
+}
+
+export async function fetchAbuseReports(): Promise<AbuseReportRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'abuse_reports'), limit(80)));
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          targetType: (data.targetType as AbuseReportRecord['targetType']) ?? 'issue',
+          targetId: String(data.targetId ?? ''),
+          issueId: String(data.issueId ?? ''),
+          complaintNumber: data.complaintNumber ? String(data.complaintNumber) : undefined,
+          reporterUid: String(data.reporterUid ?? ''),
+          reporterName: String(data.reporterName ?? 'Citizen'),
+          reason: (data.reason as AbuseReportRecord['reason']) ?? 'other',
+          details: String(data.details ?? ''),
+          status: (data.status as AbuseReportRecord['status']) ?? 'open',
+          reviewedBy: data.reviewedBy ? String(data.reviewedBy) : undefined,
+          resolutionNote: data.resolutionNote ? String(data.resolutionNote) : undefined,
+          createdAt: toIso(data.createdAt),
+          updatedAt: toIso(data.updatedAt),
+        };
+      })
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  } catch {
+    return [];
+  }
+}
+
+export async function reviewAbuseReport(params: {
+  reportId: string;
+  status: 'reviewed_valid' | 'dismissed';
+  reviewedBy: string;
+  actorName: string;
+  resolutionNote: string;
+}): Promise<void> {
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'abuse_reports', params.reportId), {
+      status: params.status,
+      reviewedBy: params.reviewedBy,
+      resolutionNote: params.resolutionNote.trim().slice(0, 600),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`), {
+      userId: params.reviewedBy,
+      actorName: params.actorName.slice(0, 120),
+      action: 'REVIEW_ABUSE_REPORT',
+      entityType: 'abuse_report',
+      entityId: params.reportId,
+      details: `Marked ${params.status}: ${params.resolutionNote.slice(0, 200)}`,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `abuse_reports/${params.reportId}`);
+  }
+}
+
+export async function submitCitizenAppeal(params: {
+  issue: CivicIssue;
+  citizenId: string;
+  citizenName: string;
+  reason: string;
+  evidenceUrls: string[];
+}): Promise<AppealRecord> {
+  const id = `apl-${crypto.randomUUID().slice(0, 10)}`;
+  const cleanReason = params.reason.trim().slice(0, 1500);
+  const safeUrls = filterSafeMediaUrls(params.evidenceUrls, 5);
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'appeals', id), {
+      id,
+      issueId: params.issue.id,
+      complaintNumber: params.issue.complaintNumber.slice(0, 32),
+      ...(params.issue.assignedDepartmentId
+        ? { departmentId: params.issue.assignedDepartmentId }
+        : {}),
+      citizenId: params.citizenId,
+      citizenName: params.citizenName.slice(0, 120),
+      reason: cleanReason,
+      evidenceUrls: safeUrls,
+      status: 'submitted',
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`), {
+      userId: params.citizenId,
+      actorName: params.citizenName.slice(0, 120),
+      action: 'SUBMIT_APPEAL',
+      entityType: 'appeal',
+      entityId: id,
+      details: `Appeal submitted for ${params.issue.complaintNumber}: ${cleanReason.slice(0, 200)}`,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return {
+      id,
+      issueId: params.issue.id,
+      complaintNumber: params.issue.complaintNumber,
+      departmentId: params.issue.assignedDepartmentId,
+      citizenId: params.citizenId,
+      citizenName: params.citizenName,
+      reason: cleanReason,
+      evidenceUrls: safeUrls,
+      status: 'submitted',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `appeals/${id}`);
+  }
+}
+
+function mapAppealDoc(id: string, data: Record<string, unknown>): AppealRecord {
+  return {
+    id,
+    issueId: String(data.issueId ?? ''),
+    complaintNumber: String(data.complaintNumber ?? ''),
+    departmentId: data.departmentId ? String(data.departmentId) : undefined,
+    citizenId: String(data.citizenId ?? ''),
+    citizenName: String(data.citizenName ?? 'Citizen'),
+    reason: String(data.reason ?? ''),
+    evidenceUrls: Array.isArray(data.evidenceUrls) ? data.evidenceUrls.map(String) : [],
+    status: (data.status as AppealRecord['status']) ?? 'submitted',
+    reviewedBy: data.reviewedBy ? String(data.reviewedBy) : undefined,
+    reviewerName: data.reviewerName ? String(data.reviewerName) : undefined,
+    reviewNote: data.reviewNote ? String(data.reviewNote) : undefined,
+    createdAt: toIso(data.createdAt),
+    updatedAt: toIso(data.updatedAt),
+  };
+}
+
+export async function fetchAppealsForContext(params: {
+  actorRole: UserRole;
+  actorUid: string;
+  actorDepartmentId?: string;
+  issueId?: string;
+}): Promise<AppealRecord[]> {
+  if (params.issueId?.startsWith('demo-')) return [];
+  try {
+    const constraints =
+      params.actorRole === 'admin'
+        ? [limit(80)]
+        : params.actorRole === 'authority' && params.actorDepartmentId
+        ? [where('departmentId', '==', params.actorDepartmentId), limit(80)]
+        : [where('citizenId', '==', params.actorUid), limit(80)];
+    const snap = await getDocs(query(collection(db, 'appeals'), ...constraints));
+    return snap.docs
+      .map((d) => mapAppealDoc(d.id, d.data() as Record<string, unknown>))
+      .filter((a) => (!params.issueId ? true : a.issueId === params.issueId))
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  } catch {
+    return [];
+  }
+}
+
+export async function reviewCitizenAppeal(params: {
+  appeal: AppealRecord;
+  issue?: CivicIssue | null;
+  status: 'under_review' | 'upheld_reopened' | 'rejected';
+  reviewedBy: string;
+  reviewerName: string;
+  reviewerRole: UserRole;
+  reviewNote: string;
+}): Promise<void> {
+  const cleanNote = params.reviewNote.trim().slice(0, 800);
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'appeals', params.appeal.id), {
+      status: params.status,
+      reviewedBy: params.reviewedBy,
+      reviewerName: params.reviewerName.slice(0, 120),
+      reviewNote: cleanNote,
+      updatedAt: serverTimestamp(),
+    });
+    if (
+      params.status === 'upheld_reopened' &&
+      params.issue &&
+      params.issue.status !== 'Verified'
+    ) {
+      batch.update(doc(db, 'issues', params.appeal.issueId), {
+        status: 'Reopened',
+        officialRemarks: `Appeal upheld: ${cleanNote}`.slice(0, 2000),
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(
+        doc(db, 'issues', params.appeal.issueId, 'history', `hist-${crypto.randomUUID().slice(0, 8)}`),
+        {
+          issueId: params.appeal.issueId,
+          previousStatus: params.issue.status,
+          newStatus: 'Reopened',
+          changedBy: params.reviewedBy,
+          changedByName: params.reviewerName.slice(0, 120),
+          changedByRole: params.reviewerRole,
+          remarks: `Citizen appeal upheld — reopened for corrective work: ${cleanNote}`.slice(0, 1000),
+          createdAt: serverTimestamp(),
+        }
+      );
+    }
+    batch.set(doc(db, 'notifications', `notif-${crypto.randomUUID().slice(0, 10)}`), {
+      userId: params.appeal.citizenId,
+      title: `Appeal ${params.status === 'upheld_reopened' ? 'Upheld & Reopened' : params.status === 'rejected' ? 'Reviewed' : 'Under Review'} (${params.appeal.complaintNumber})`,
+      message: cleanNote || 'Your complaint appeal status was updated.',
+      notificationType: 'status_update',
+      category: 'issues',
+      issueId: params.appeal.issueId,
+      complaintNumber: params.appeal.complaintNumber.slice(0, 32),
+      destinationRoute: `/issues/${params.appeal.issueId}`,
+      isRead: false,
+      deliveryStatus: 'in_app',
+      createdAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'audit_logs', `log-${crypto.randomUUID().slice(0, 10)}`), {
+      userId: params.reviewedBy,
+      actorName: params.reviewerName.slice(0, 120),
+      action: 'REVIEW_APPEAL',
+      entityType: 'appeal',
+      entityId: params.appeal.id,
+      details: `${params.appeal.complaintNumber} appeal -> ${params.status}: ${cleanNote.slice(0, 200)}`,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+    void invalidateAnalyticsCacheClient();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `appeals/${params.appeal.id}`);
+  }
+}
+
+export async function recordFieldCheckIn(params: {
+  issue: CivicIssue;
+  departmentId: string;
+  officerUid: string;
+  officerName: string;
+  checkInNote?: string;
+  latitude?: number;
+  longitude?: number;
+}): Promise<FieldCheckInRecord> {
+  const id = `chk-${crypto.randomUUID().slice(0, 10)}`;
+  const cleanNote = params.checkInNote?.trim().slice(0, 500) || 'On-site field verification check-in recorded.';
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'field_checkins', id), {
+      id,
+      issueId: params.issue.id,
+      departmentId: params.departmentId,
+      officerUid: params.officerUid,
+      officerName: params.officerName.slice(0, 120),
+      checkInNote: cleanNote,
+      ...(typeof params.latitude === 'number' ? { latitude: params.latitude } : {}),
+      ...(typeof params.longitude === 'number' ? { longitude: params.longitude } : {}),
+      createdAt: serverTimestamp(),
+    });
+    batch.update(doc(db, 'issues', params.issue.id), {
+      fieldCheckInAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'internal_notes', `note-${crypto.randomUUID().slice(0, 10)}`), {
+      id: `note-${crypto.randomUUID().slice(0, 10)}`,
+      issueId: params.issue.id,
+      departmentId: params.departmentId,
+      authorUid: params.officerUid,
+      authorName: params.officerName.slice(0, 120),
+      authorRole: 'authority',
+      note: `[On-Site Check-In] ${cleanNote}`.slice(0, 1500),
+      noteType: 'inspection',
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+    return {
+      id,
+      issueId: params.issue.id,
+      departmentId: params.departmentId,
+      officerUid: params.officerUid,
+      officerName: params.officerName,
+      checkInNote: cleanNote,
+      latitude: params.latitude,
+      longitude: params.longitude,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `field_checkins/${id}`);
+  }
+}
+
+export async function fetchFieldCheckIns(params: {
+  issueId: string;
+  actorRole: UserRole;
+  actorDepartmentId?: string;
+}): Promise<FieldCheckInRecord[]> {
+  if (params.issueId.startsWith('demo-')) return [];
+  try {
+    const constraints =
+      params.actorRole === 'authority' && params.actorDepartmentId
+        ? [
+            where('departmentId', '==', params.actorDepartmentId),
+            where('issueId', '==', params.issueId),
+            limit(30),
+          ]
+        : [where('issueId', '==', params.issueId), limit(30)];
+    const snap = await getDocs(query(collection(db, 'field_checkins'), ...constraints));
+    return snap.docs
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          issueId: String(data.issueId ?? params.issueId),
+          departmentId: String(data.departmentId ?? ''),
+          officerUid: String(data.officerUid ?? ''),
+          officerName: String(data.officerName ?? 'Field Officer'),
+          checkInNote: data.checkInNote ? String(data.checkInNote) : undefined,
+          latitude: typeof data.latitude === 'number' ? data.latitude : undefined,
+          longitude: typeof data.longitude === 'number' ? data.longitude : undefined,
+          createdAt: toIso(data.createdAt),
+        };
+      })
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  } catch {
+    return [];
+  }
+}
+
 
 

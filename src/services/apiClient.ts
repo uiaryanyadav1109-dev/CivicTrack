@@ -6,10 +6,12 @@ import type {
   AiIssueSummary,
   AiPriorityRecommendation,
   AiTriageAnalysis,
+  AiWritingAssistResponse,
   AnalyticsFilterState,
   AreaSummaryStat,
   AuthorityAssistantResponse,
   CivicAiInsightsSummary,
+  CivicHelpAssistantResponse,
   CivicIssue,
   GeocodeSuggestion,
   IssueCategory,
@@ -89,6 +91,7 @@ export async function fetchMapIssues(params: {
   status?: string;
   priority?: string;
   area?: string;
+  stateUt?: string;
   search?: string;
   lat?: number;
   lng?: number;
@@ -118,6 +121,7 @@ export async function fetchMapIssues(params: {
   if (params.status && params.status !== 'all') qs.set('status', params.status);
   if (params.priority && params.priority !== 'all') qs.set('priority', params.priority);
   if (params.area && params.area !== 'all') qs.set('area', params.area);
+  if (params.stateUt && params.stateUt !== 'all') qs.set('stateUt', params.stateUt);
   if (params.search?.trim()) qs.set('search', params.search.trim());
   if (typeof params.lat === 'number' && typeof params.lng === 'number') {
     qs.set('lat', String(params.lat));
@@ -305,6 +309,47 @@ export async function aiAskAuthorityAssistant(
   return parseJsonResponse(res);
 }
 
+export async function aiAssistComplaintWriting(params: {
+  title: string;
+  description: string;
+  locationAddress?: string;
+  areaWard?: string;
+  targetLanguage?: 'en' | 'hi';
+  categories: IssueCategory[];
+}): Promise<AiWritingAssistResponse> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/ai/assist-writing', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: params.title,
+      description: params.description,
+      locationAddress: params.locationAddress,
+      areaWard: params.areaWard,
+      targetLanguage: params.targetLanguage ?? 'en',
+      categories: params.categories.map((c) => ({
+        id: c.id,
+        name: c.name,
+        description: c.description,
+      })),
+    }),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function askCivicHelpAssistant(params: {
+  question: string;
+  language?: 'en' | 'hi';
+}): Promise<CivicHelpAssistantResponse> {
+  const headers = await getOptionalAuthHeaders();
+  const res = await fetch('/api/help/ask', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
 // --- Phase 7 Authority & Admin Validation APIs ---
 
 export async function fetchAuthorityWorkspaceSummary(): Promise<{
@@ -450,6 +495,7 @@ function buildAnalyticsQueryParams(filters: Partial<AnalyticsFilterState>): URLS
   if (filters.status && filters.status !== 'all') qs.set('status', filters.status);
   if (filters.priority && filters.priority !== 'all') qs.set('priority', filters.priority);
   if (filters.areaWard && filters.areaWard !== 'all') qs.set('areaWard', filters.areaWard);
+  if (filters.stateUt && filters.stateUt !== 'all') qs.set('stateUt', filters.stateUt);
   if (filters.officerId && filters.officerId !== 'all') qs.set('officerId', filters.officerId);
   if (filters.granularity) qs.set('granularity', filters.granularity);
   return qs;

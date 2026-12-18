@@ -1,1 +1,12 @@
-
+{
+  "projectId": "solar-optics-mkhlb",
+  "appId": "1:225030922919:web:3b605243de4c196a7db182",
+  "apiKey": "AIzaSyCQRRT7N_AtdcdyqzxmczLzYGuAq4AOVhQ",
+  "authDomain": "solar-optics-mkhlb.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-2c2147d7-1614-49aa-965a-28975050e846",
+  "storageBucket": "solar-optics-mkhlb.firebasestorage.app",
+  "messagingSenderId": "225030922919",
+  "measurementId": "",
+  "oAuthClientId": "225030922919-m7bb67ok7tg3k4nu505cgr8658q0nfm6.apps.googleusercontent.com",
+  "recaptchaSiteKey": ""
+}

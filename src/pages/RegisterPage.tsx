@@ -3,10 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Navbar } from '../components/Navbar';
 import { FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 
 export default function RegisterPage() {
   const { signInWithGoogle, registerWithEmail, loading, error, clearError } = useAuth();
+  const { language } = useLanguage();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
@@ -71,11 +73,12 @@ export default function RegisterPage() {
       <main className="mx-auto max-w-md px-4 py-12 sm:py-16">
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8">
           <h1 className="font-display text-2xl font-bold text-[#111827]">
-            Create a CivicTrack account
+            {language === 'hi' ? 'CivicTrack भारत खाता बनाएं' : 'Create a CivicTrack India account'}
           </h1>
           <p className="mt-1.5 text-sm text-[#64748B]">
-            New accounts register with standard Citizen permissions. Administrators assign Authority
-            roles.
+            {language === 'hi'
+              ? 'नए खाते नागरिक अनुमतियों के साथ बनते हैं। अधिकारी भूमिका केवल व्यवस्थापक द्वारा दी जाती है।'
+              : 'New accounts register with standard Citizen permissions. Administrators assign Municipal Authority roles.'}
           </p>
 
           {displayError && (
@@ -93,41 +96,46 @@ export default function RegisterPage() {
             onClick={handleGoogleRegister}
             className="mt-6 flex min-h-[44px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
           >
-            Sign up with Google
+            {language === 'hi' ? 'Google से पंजीकरण करें' : 'Sign up with Google'}
           </button>
 
           <div className="my-6 flex items-center gap-3 text-xs text-[#64748B]">
             <div className="h-px flex-1 bg-slate-200" />
-            <span>or register with email</span>
+            <span>{language === 'hi' ? 'या ईमेल से पंजीकरण करें' : 'or register with email'}</span>
             <div className="h-px flex-1 bg-slate-200" />
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <FormField label="Full Name" htmlFor="reg-name" required>
+            <FormField label={language === 'hi' ? 'पूरा नाम' : 'Full Name'} htmlFor="reg-name" required>
               <input
                 id="reg-name"
                 type="text"
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Maya Lin"
+                placeholder="Aarav Sharma"
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
               />
             </FormField>
 
-            <FormField label="Email Address" htmlFor="reg-email" required>
+            <FormField label={language === 'hi' ? 'ईमेल पता' : 'Email Address'} htmlFor="reg-email" required>
               <input
                 id="reg-email"
                 type="email"
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="maya@example.org"
+                placeholder="aarav.sharma@civictrack.in"
                 className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-[#14532D] focus:outline-none"
               />
             </FormField>
 
-            <FormField label="Password" htmlFor="reg-password" required hint="Minimum 6 characters">
+            <FormField
+              label={language === 'hi' ? 'पासवर्ड' : 'Password'}
+              htmlFor="reg-password"
+              required
+              hint={language === 'hi' ? 'न्यूनतम 6 अक्षर' : 'Minimum 6 characters'}
+            >
               <input
                 id="reg-password"
                 type="password"
@@ -138,7 +146,11 @@ export default function RegisterPage() {
               />
             </FormField>
 
-            <FormField label="Confirm Password" htmlFor="reg-confirm" required>
+            <FormField
+              label={language === 'hi' ? 'पासवर्ड की पुष्टि करें' : 'Confirm Password'}
+              htmlFor="reg-confirm"
+              required
+            >
               <input
                 id="reg-confirm"
                 type="password"
@@ -154,14 +166,20 @@ export default function RegisterPage() {
               disabled={loading}
               className="min-h-[44px] w-full rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
             >
-              {loading ? 'Creating account...' : 'Create Citizen Account'}
+              {loading
+                ? language === 'hi'
+                  ? 'खाता बन रहा है...'
+                  : 'Creating account...'
+                : language === 'hi'
+                ? 'नागरिक खाता बनाएं'
+                : 'Create Citizen Account'}
             </button>
           </form>
 
           <p className="mt-6 text-center text-sm text-[#64748B]">
-            Already registered?{' '}
+            {language === 'hi' ? 'पहले से खाता है? ' : 'Already registered? '}
             <Link to="/login" className="font-semibold text-[#14532D] hover:underline">
-              Sign in
+              {language === 'hi' ? 'साइन इन करें' : 'Sign in'}
             </Link>
           </p>
         </div>

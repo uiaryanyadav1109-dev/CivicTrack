@@ -59,3 +59,25 @@ test('firestore.rules enforces notification preference ownership, outbox integri
   assert.match(rulesText, /incoming\(\)\.notificationType\s*==\s*'comment'/);
   assert.match(rulesText, /match\s+\/notification_preferences\/\{userId\}[\s\S]*allow\s+get:[\s\S]*\(isOwner\(userId\)\s*\|\|\s*isAdmin\(\)\)/);
 });
+
+test('firestore.rules whitelists all 12 India civic categories, India location fields, and citizen verification notifications', () => {
+  assert.match(rulesText, /'garbage-sanitation'/);
+  assert.match(rulesText, /'drainage-waterlogging'/);
+  assert.match(rulesText, /'footpaths-pedestrian'/);
+  assert.match(rulesText, /'stray-animals'/);
+  assert.match(rulesText, /'pinCode'/);
+  assert.match(rulesText, /'stateUt'/);
+  assert.match(rulesText, /'municipalityType'/);
+  assert.match(rulesText, /incoming\(\)\.notificationType\s+in\s+\['verification',\s*'status_update',\s*'resolution'\]/);
+});
+
+test('firestore.rules secures issue followers, abuse reports, citizen appeals, field check-ins, and category SLA overrides', () => {
+  assert.match(rulesText, /match\s+\/followers\/\{followerId\}/);
+  assert.match(rulesText, /'photoEvidence'/);
+  assert.match(rulesText, /'resolutionRating'/);
+  assert.match(rulesText, /'categorySlaOverrides'/);
+  assert.match(rulesText, /match\s+\/abuse_reports\/\{reportId\}[\s\S]*incoming\(\)\.status\s*==\s*'open'/);
+  assert.match(rulesText, /match\s+\/appeals\/\{appealId\}[\s\S]*isIssueCitizenOwner\(incoming\(\)\.issueId\)/);
+  assert.match(rulesText, /match\s+\/field_checkins\/\{checkInId\}[\s\S]*allow\s+update,\s*delete:\s*if\s+false;/);
+});
+

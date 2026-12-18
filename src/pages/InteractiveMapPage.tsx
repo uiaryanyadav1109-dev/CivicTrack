@@ -20,6 +20,7 @@ import { IssueCard } from '../components/IssueCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import { EmptyState } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import {
   fetchAnalyticsTrends,
   fetchMapAreaSummaries,
@@ -28,6 +29,8 @@ import {
 } from '../services/apiClient';
 import { fetchCategories } from '../services/civicService';
 import { DEFAULT_CATEGORIES, ISSUE_PRIORITIES, ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
+import { INDIA_DEFAULT_CENTER, INDIA_STATES_AND_UTS, findStateUtByName } from '../utils/indiaGeo';
+import { formatIstDate } from '../utils/indiaFormat';
 import type { GeoBounds, HeatmapPoint } from '../utils/geoLogic';
 import type {
   AreaSummaryStat,
@@ -40,6 +43,7 @@ import type {
 export default function InteractiveMapPage() {
   const [searchParams] = useSearchParams();
   const { profile } = useAuth();
+  const { t, translateCategoryName } = useLanguage();
   const isAuthorityOrAdmin = profile?.role === 'authority' || profile?.role === 'admin';
 
   const initialCategory = searchParams.get('category') || 'all';
@@ -65,6 +69,7 @@ export default function InteractiveMapPage() {
 
   // Filters
   const [search, setSearch] = useState('');
+  const [stateFilter, setStateFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState(initialCategory);
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
@@ -82,7 +87,7 @@ export default function InteractiveMapPage() {
     accuracyMeters?: number;
   } | null>(null);
   const [geoStatusMessage, setGeoStatusMessage] = useState<string | null>(null);
-  const [radiusKm, setRadiusKm] = useState<number>(0); // 0 = disabled
+  const [radiusKm, setRadiusKm] = useState<number>(0);
   const [flyToTarget, setFlyToTarget] = useState<{
     lat: number;
     lng: number;
@@ -100,9 +105,7 @@ export default function InteractiveMapPage() {
         setAreaSummaries(res.areas);
         setReportingBiasNotice(res.reportingBiasNotice);
       })
-      .catch(() => {
-        // Handled gracefully if backend restarts momentarily
-      });
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -112,6 +115,7 @@ export default function InteractiveMapPage() {
         status: statusFilter,
         priority: priorityFilter,
         areaWard: areaFilter,
+        stateUt: stateFilter,
       },
       mapMode === 'authority' && isAuthorityOrAdmin
     )
@@ -122,7 +126,7 @@ export default function InteractiveMapPage() {
       .catch(() => {
         setRecurringHotspots([]);
       });
-  }, [categoryFilter, statusFilter, priorityFilter, areaFilter, mapMode, isAuthorityOrAdmin]);
+  }, [categoryFilter, statusFilter, priorityFilter, areaFilter, stateFilter, mapMode, isAuthorityOrAdmin]);
 
   const loadMapIssues = useCallback(async () => {
     setLoading(true);
@@ -133,6 +137,7 @@ export default function InteractiveMapPage() {
         status: statusFilter,
         priority: priorityFilter,
         area: areaFilter,
+        stateUt: stateFilter,
         search,
         lat: radiusKm > 0 && userLocation ? userLocation.lat : undefined,
         lng: radiusKm > 0 && userLocation ? userLocation.lng : undefined,
@@ -170,6 +175,7 @@ export default function InteractiveMapPage() {
     statusFilter,
     priorityFilter,
     areaFilter,
+    stateFilter,
     search,
     radiusKm,
     userLocation,
@@ -187,7 +193,7 @@ export default function InteractiveMapPage() {
   const handlePlaceSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (placeQuery.trim().length < 3) {
-      setGeocodeError('Enter at least 3 characters (street, landmark, or city).');
+      setGeocodeError('Enter at least 3 characters (locality, landmark, PIN, or Indian city).');
       return;
     }
     setGeocoding(true);
@@ -196,7 +202,7 @@ export default function InteractiveMapPage() {
       const results = await geocodeAddress(placeQuery, 5);
       setPlaceSuggestions(results);
       if (results.length === 0) {
-        setGeocodeError('No matching addresses found. Try a broader street or neighborhood.');
+        setGeocodeError('No matching addresses found. Try a broader locality, city, or PIN.');
       }
     } catch (err) {
       setGeocodeError(err instanceof Error ? err.message : 'Location search unavailable.');
@@ -206,12 +212,12 @@ export default function InteractiveMapPage() {
   };
 
   const handleSelectSuggestion = (s: GeocodeSuggestion) => {
-    setFlyToTarget({ lat: s.latitude, lng: s.longitude, zoom: 15 });
+    setFlyToTarget({ lat: s.latitude, lng: s.longitude, zoom: 14 });
     setUserLocation({ lat: s.latitude, lng: s.longitude });
-    if (radiusKm === 0) setRadiusKm(3);
+    if (radiusKm === 0) setRadiusKm(5);
     setPlaceSuggestions([]);
     setPlaceQuery(s.shortLabel);
-    setGeoStatusMessage(`Centered near "${s.shortLabel}" (3 km radius).`);
+    setGeoStatusMessage(`Centered near "${s.shortLabel}" (5 km radius).`);
   };
 
   const handleLocateMe = () => {
@@ -229,22 +235,16 @@ export default function InteractiveMapPage() {
           lng,
           accuracyMeters: pos.coords.accuracy,
         });
-        setFlyToTarget({ lat, lng, zoom: 15 });
-        if (radiusKm === 0) setRadiusKm(3);
+        setFlyToTarget({ lat, lng, zoom: 14 });
+        if (radiusKm === 0) setRadiusKm(5);
         setGeoStatusMessage(
-          `Located at ${lat.toFixed(4)}, ${lng.toFixed(4)} (filtering within ${radiusKm || 3} km).`
+          `Located at ${lat.toFixed(4)}, ${lng.toFixed(4)} (filtering within ${radiusKm || 5} km).`
         );
       },
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          setGeoStatusMessage(
-            'Location access was denied. You can search an address or browse citywide issues instead.'
-          );
-        } else if (err.code === err.TIMEOUT) {
-          setGeoStatusMessage('Location request timed out. Please retry or use address search.');
-        } else {
-          setGeoStatusMessage('Current GPS position is unavailable in this environment.');
-        }
+      () => {
+        setGeoStatusMessage(
+          'Location access denied or unavailable. Search a city/PIN or filter by State/UT below.'
+        );
       },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
     );
@@ -252,6 +252,7 @@ export default function InteractiveMapPage() {
 
   const resetAllFilters = () => {
     setSearch('');
+    setStateFilter('all');
     setCategoryFilter('all');
     setStatusFilter('all');
     setPriorityFilter('all');
@@ -259,10 +260,16 @@ export default function InteractiveMapPage() {
     setRadiusKm(0);
     setRestrictToViewport(false);
     setGeoStatusMessage(null);
+    setFlyToTarget({
+      lat: INDIA_DEFAULT_CENTER[0],
+      lng: INDIA_DEFAULT_CENTER[1],
+      zoom: 5,
+    });
   };
 
   const activeFilterCount = useMemo(() => {
     let count = 0;
+    if (stateFilter !== 'all') count++;
     if (categoryFilter !== 'all') count++;
     if (statusFilter !== 'all') count++;
     if (priorityFilter !== 'all') count++;
@@ -271,6 +278,7 @@ export default function InteractiveMapPage() {
     if (restrictToViewport) count++;
     return count;
   }, [
+    stateFilter,
     categoryFilter,
     statusFilter,
     priorityFilter,
@@ -288,12 +296,9 @@ export default function InteractiveMapPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
-              Civic Issue Geographic Map
+              {t.mapPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">
-              Spatial view of municipal reports with category markers, clustering, heatmap density,
-              and radius filtering.
-            </p>
+            <p className="mt-1 text-sm text-[#64748B]">{t.mapPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -336,7 +341,7 @@ export default function InteractiveMapPage() {
                 }`}
               >
                 <MapIcon className="h-3.5 w-3.5" />
-                Map View
+                <span>{t.mapViewMap}</span>
               </button>
               <button
                 type="button"
@@ -348,17 +353,16 @@ export default function InteractiveMapPage() {
                 }`}
               >
                 <List className="h-3.5 w-3.5" />
-                List View
+                <span>{t.mapViewList}</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* Source & Location Search Controls */}
+        {/* Notices & Filter Controls */}
         <div className="mt-5 space-y-3">
           <DataSourceNotice source={source} compact />
 
-          {/* Geocoding Search + Locate-Me + Map Layers */}
           <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
               <form onSubmit={handlePlaceSearch} className="relative flex flex-1 gap-2">
@@ -368,8 +372,8 @@ export default function InteractiveMapPage() {
                     type="text"
                     value={placeQuery}
                     onChange={(e) => setPlaceQuery(e.target.value)}
-                    placeholder="Search street address, landmark, or district (OpenStreetMap)..."
-                    aria-label="Search geographic location"
+                    placeholder={t.mapSearchPlaceholder}
+                    aria-label="Search Indian geographic location"
                     className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] py-2 pl-9 pr-3 text-xs text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none sm:text-sm"
                   />
                 </div>
@@ -394,7 +398,9 @@ export default function InteractiveMapPage() {
                           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D]" />
                           <div>
                             <p className="font-semibold text-[#111827]">{s.shortLabel}</p>
-                            <p className="line-clamp-1 text-[11px] text-[#64748B]">{s.displayName}</p>
+                            <p className="line-clamp-1 text-[11px] text-[#64748B]">
+                              {s.displayName}
+                            </p>
                           </div>
                         </button>
                       </li>
@@ -420,7 +426,10 @@ export default function InteractiveMapPage() {
                     const val = Number(e.target.value);
                     setRadiusKm(val);
                     if (val > 0 && !userLocation) {
-                      setUserLocation({ lat: 37.777, lng: -122.418 });
+                      setUserLocation({
+                        lat: INDIA_DEFAULT_CENTER[0],
+                        lng: INDIA_DEFAULT_CENTER[1],
+                      });
                       setGeoStatusMessage(
                         `Filtering within ${val} km of map center (click Locate Me for your GPS).`
                       );
@@ -429,10 +438,10 @@ export default function InteractiveMapPage() {
                   className="min-h-[38px] rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
                 >
                   <option value={0}>Any Distance</option>
-                  <option value={1}>Within 1 km</option>
-                  <option value={3}>Within 3 km</option>
+                  <option value={2}>Within 2 km</option>
                   <option value={5}>Within 5 km</option>
                   <option value={10}>Within 10 km</option>
+                  <option value={25}>Within 25 km</option>
                 </select>
 
                 <button
@@ -460,7 +469,7 @@ export default function InteractiveMapPage() {
                   }`}
                 >
                   <Flame className="h-3.5 w-3.5" />
-                  <span>Heatmap</span>
+                  <span>{t.mapHeatmapToggle}</span>
                 </button>
               </div>
             </div>
@@ -476,18 +485,39 @@ export default function InteractiveMapPage() {
             )}
 
             {/* Attribute Filters */}
-            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-6">
+            <div className="mt-3 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 lg:grid-cols-7">
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Filter by ID or title..."
-                aria-label="Filter complaints by ID or keyword"
+                placeholder="ID, PIN, ward or title..."
+                aria-label="Filter complaints by ID, PIN, ward or keyword"
                 className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
               />
 
               <select
-                aria-label="Filter by category"
+                aria-label={t.mapFilterState}
+                value={stateFilter}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setStateFilter(next);
+                  const stObj = findStateUtByName(next);
+                  if (stObj) {
+                    setFlyToTarget({ ...stObj.center, zoom: stObj.zoom });
+                  }
+                }}
+                className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+              >
+                <option value="all">All States / UTs</option>
+                {INDIA_STATES_AND_UTS.map((s) => (
+                  <option key={s.code} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label={t.mapFilterCategory}
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
@@ -495,13 +525,13 @@ export default function InteractiveMapPage() {
                 <option value="all">All Categories</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
-                    {cat.name}
+                    {translateCategoryName(cat.id, cat.name)}
                   </option>
                 ))}
               </select>
 
               <select
-                aria-label="Filter by status"
+                aria-label={t.mapFilterStatus}
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
@@ -515,7 +545,7 @@ export default function InteractiveMapPage() {
               </select>
 
               <select
-                aria-label="Filter by priority"
+                aria-label={t.mapFilterPriority}
                 value={priorityFilter}
                 onChange={(e) => setPriorityFilter(e.target.value)}
                 className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
@@ -570,7 +600,7 @@ export default function InteractiveMapPage() {
             <EmptyState
               icon={MapPin}
               title="No matching civic issues in this view"
-              description="Adjust your radius, category, status, priority, or visible bounds filter to view more reports."
+              description="Adjust your State/UT, PIN, category, status, priority, or radius filters."
               action={
                 <button
                   type="button"
@@ -627,7 +657,6 @@ export default function InteractiveMapPage() {
                 />
               </div>
 
-              {/* Map Legend */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-[#64748B]">
                 <div className="flex flex-wrap items-center gap-4">
                   <span className="inline-flex items-center gap-1.5">
@@ -672,7 +701,8 @@ export default function InteractiveMapPage() {
                       {selectedIssue.title}
                     </h2>
                     <p className="mt-1 text-xs text-[#64748B]">
-                      {selectedIssue.categoryName} · {selectedIssue.areaWard}
+                      {translateCategoryName(selectedIssue.categoryId, selectedIssue.categoryName)}{' '}
+                      · {selectedIssue.cityTown || selectedIssue.areaWard}
                     </p>
                     <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-[#64748B]">
                       {selectedIssue.description}
@@ -684,7 +714,7 @@ export default function InteractiveMapPage() {
                         <PriorityIndicator priority={selectedIssue.priority} />
                       </div>
                       <div className="flex items-center justify-between font-mono text-[11px] tabular-nums">
-                        <span>Submitted {new Date(selectedIssue.createdAt).toLocaleDateString()}</span>
+                        <span>Submitted {formatIstDate(selectedIssue.createdAt)}</span>
                         <span>{selectedIssue.supportCount} supporters</span>
                       </div>
                     </div>
@@ -745,16 +775,21 @@ export default function InteractiveMapPage() {
           </div>
         )}
 
-        {/* Area-Wise Civic Insights Section */}
+        {/* Privacy Notice on Public Maps */}
+        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-[#64748B]">
+          <strong className="text-[#111827]">{t.dpdpNoticeTitle}:</strong> {t.dpdpNoticeBody}
+        </p>
+
+        {/* Area-Wise Civic Insights */}
         {areaSummaries.length > 0 && (
-          <section className="mt-10 rounded-xl border border-[#E2E8F0] bg-white p-6">
+          <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#111827]">
-                  Area-Wise Civic Density & Resolution Insights
+                  Ward &amp; City Civic Density Insights
                 </h2>
                 <p className="mt-1 text-xs text-[#64748B]">
-                  Click an area to filter and center the map on that district.
+                  Click any ward card to filter and center the map on that locality.
                 </p>
               </div>
               {areaFilter !== 'all' && (
@@ -813,7 +848,7 @@ export default function InteractiveMapPage() {
           </section>
         )}
 
-        {/* Recurring Civic Hotspots (Distinct from Duplicate Reports) */}
+        {/* Recurring Civic Hotspots */}
         {recurringHotspots.length > 0 && (
           <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -826,7 +861,7 @@ export default function InteractiveMapPage() {
                 </div>
                 <p className="mt-1 text-xs text-[#64748B]">
                   {hotspotMethodNote ||
-                    'Detects repeated infrastructure defects by ward & category over time (distinct from duplicate complaint reports).'}
+                    'Detects repeated infrastructure defects by ward & category over time.'}
                 </p>
               </div>
               <Link
@@ -855,9 +890,7 @@ export default function InteractiveMapPage() {
                   className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-left transition-colors hover:bg-amber-50"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#111827]">
-                      {spot.areaWard}
-                    </span>
+                    <span className="text-xs font-semibold text-[#111827]">{spot.areaWard}</span>
                     <span className="font-mono text-[11px] font-semibold text-amber-900">
                       {spot.incidentCount} incidents
                     </span>

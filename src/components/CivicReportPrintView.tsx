@@ -4,6 +4,7 @@ import type {
   AdminAnalyticsPayload,
   PublicTransparencyPayload,
 } from '../types/civic';
+import { formatIstDate } from '../utils/indiaFormat';
 
 export function CivicPrintReportButton({
   label = 'Print / Save PDF Report',
@@ -41,13 +42,13 @@ export function CivicReportPrintView({
     <div className="hidden print:block print:bg-white print:text-black">
       <div className="border-b-2 border-[#14532D] pb-4 mb-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-[#14532D]">
-          CivicTrack · Smart Public Issue Reporting &amp; Resolution Platform
+          CivicTrack India · Smart Public Issue Reporting &amp; Resolution Platform
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold text-[#111827]">{title}</h1>
         <p className="mt-1 text-xs text-[#64748B]">
           Scope: {scopeLabel} · Period: {payload.methodology.periodWindow} · Data Source:{' '}
-          {payload.source === 'firestore' ? 'Live Cloud Firestore' : 'Demonstration Dataset'} ·
-          Generated {new Date(payload.generatedAt).toLocaleString()}
+          {payload.source === 'firestore' ? 'Live Cloud Firestore' : 'Sample Demonstration Dataset'} ·
+          Generated {formatIstDate(payload.generatedAt, true)}
         </p>
       </div>
 

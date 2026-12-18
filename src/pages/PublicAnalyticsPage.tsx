@@ -28,13 +28,16 @@ import {
   buildPublicAnalyticsCsvUrl,
   fetchPublicAnalytics,
 } from '../services/apiClient';
+import { useLanguage } from '../context/LanguageContext';
 import { DEFAULT_ANALYTICS_FILTERS } from '../utils/analyticsLogic';
+import { formatIndianNumber } from '../utils/indiaFormat';
 import type {
   AnalyticsFilterState,
   PublicTransparencyPayload,
 } from '../types/civic';
 
 export default function PublicAnalyticsPage() {
+  const { t } = useLanguage();
   const [filters, setFilters] = useState<AnalyticsFilterState>(DEFAULT_ANALYTICS_FILTERS);
   const [payload, setPayload] = useState<PublicTransparencyPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,25 +76,21 @@ export default function PublicAnalyticsPage() {
       </div>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        {/* Header & Exports */}
         <div className="print:hidden flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-[#14532D]">
-              Open Municipal Accountability
+              CivicTrack {t.brandCountry} · Open Accountability
             </p>
             <h1 className="mt-1 font-display text-2xl font-bold text-[#111827] sm:text-3xl">
-              Public Transparency Analytics
+              {t.analyticsPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#64748B]">
-              Aggregated civic issue metrics, department resolution speeds, ward heat trends, and
-              citizen-verified repair outcomes.
-            </p>
+            <p className="mt-1 text-sm text-[#64748B]">{t.analyticsPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={buildPublicAnalyticsCsvUrl(filters)}
-              download="civictrack-public-analytics.csv"
+              download="civictrack-india-public-analytics.csv"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50"
             >
               <Download className="h-3.5 w-3.5 text-[#14532D]" />
@@ -102,6 +101,9 @@ export default function PublicAnalyticsPage() {
         </div>
 
         <div className="print:hidden mt-5 space-y-4">
+          <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs leading-relaxed text-amber-950">
+            {t.analyticsHonestDisclaimer}
+          </div>
           <DataSourceNotice source={payload?.source ?? 'demonstration'} />
 
           <CivicAnalyticsFilterBar
@@ -158,7 +160,7 @@ export default function PublicAnalyticsPage() {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                   label="Filtered Civic Reports"
-                  value={kpis.totalComplaints}
+                  value={formatIndianNumber(kpis.totalComplaints)}
                   sublabel={
                     kpis.periodReceivedDeltaPercent !== null
                       ? `${kpis.periodReceivedDeltaPercent >= 0 ? '+' : ''}${kpis.periodReceivedDeltaPercent}% vs prior period`
@@ -167,7 +169,7 @@ export default function PublicAnalyticsPage() {
                 />
                 <StatCard
                   label="Resolved & Verified"
-                  value={kpis.resolvedComplaints}
+                  value={formatIndianNumber(kpis.resolvedComplaints)}
                   sublabel={
                     kpis.citizenSatisfactionRatePercent !== null
                       ? `${kpis.citizenSatisfactionRatePercent}% citizen-verified closure`
@@ -177,8 +179,8 @@ export default function PublicAnalyticsPage() {
                 />
                 <StatCard
                   label="Active Backlog"
-                  value={kpis.openComplaints}
-                  sublabel={`${kpis.overdueComplaints} exceeding active SLA targets`}
+                  value={formatIndianNumber(kpis.openComplaints)}
+                  sublabel={`${formatIndianNumber(kpis.overdueComplaints)} exceeding active SLA targets`}
                   tone={kpis.overdueComplaints > 0 ? 'amber' : 'neutral'}
                 />
                 <StatCard

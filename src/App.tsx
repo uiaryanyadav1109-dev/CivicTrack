@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -15,6 +16,8 @@ const ReportIssuePage = lazy(() => import('./pages/ReportIssuePage'));
 const MyReportsPage = lazy(() => import('./pages/MyReportsPage'));
 const IssueDetailsPage = lazy(() => import('./pages/IssueDetailsPage'));
 const InteractiveMapPage = lazy(() => import('./pages/InteractiveMapPage'));
+const NearbyIssuesPage = lazy(() => import('./pages/NearbyIssuesPage'));
+const CivicHelpPage = lazy(() => import('./pages/CivicHelpPage'));
 const AuthorityDashboardPage = lazy(() => import('./pages/AuthorityDashboardPage'));
 const IssueManagementPage = lazy(() => import('./pages/IssueManagementPage'));
 const AiInsightsDashboardPage = lazy(() => import('./pages/AiInsightsDashboardPage'));
@@ -28,7 +31,7 @@ function RouteLoadingFallback() {
     <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4">
       <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-medium text-[#64748B]">
         <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent" />
-        <span>Loading CivicTrack workspace...</span>
+        <span>Loading CivicTrack India workspace...</span>
       </div>
     </div>
   );
@@ -39,17 +42,20 @@ export default function App() {
     <ErrorBoundary>
       <ToastProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <Suspense fallback={<RouteLoadingFallback />}>
-              <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<LandingPage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route path="/map" element={<InteractiveMapPage />} />
-                <Route path="/analytics" element={<PublicAnalyticsPage />} />
-                <Route path="/issues/:id" element={<IssueDetailsPage />} />
-                <Route path="/report" element={<ReportIssuePage />} />
+          <LanguageProvider>
+            <BrowserRouter>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes>
+                  {/* Public Routes */}
+                  <Route path="/" element={<LandingPage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/map" element={<InteractiveMapPage />} />
+                  <Route path="/nearby" element={<NearbyIssuesPage />} />
+                  <Route path="/help" element={<CivicHelpPage />} />
+                  <Route path="/analytics" element={<PublicAnalyticsPage />} />
+                  <Route path="/issues/:id" element={<IssueDetailsPage />} />
+                  <Route path="/report" element={<ReportIssuePage />} />
 
                 {/* Authenticated Citizen & Shared Account Routes */}
                 <Route
@@ -131,8 +137,9 @@ export default function App() {
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </Suspense>
-          </BrowserRouter>
+              </Suspense>
+            </BrowserRouter>
+          </LanguageProvider>
         </AuthProvider>
       </ToastProvider>
     </ErrorBoundary>

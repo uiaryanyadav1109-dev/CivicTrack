@@ -69,22 +69,22 @@ test('analyzeIssueWithAI filters out low-similarity or hallucinated duplicate ID
   const realCandidate = DEMONSTRATION_ISSUES[2]; // demo-ct-2026-1043
   const svc = makeMockService(
     JSON.stringify({
-      suggestedCategoryId: 'water-drainage',
-      suggestedCategoryName: 'Water & Drainage',
+      suggestedCategoryId: 'drainage-waterlogging',
+      suggestedCategoryName: 'Drainage and waterlogging',
       categoryConfidence: 0.91,
       recommendedPriority: 'Critical',
       priorityConfidence: 0.88,
-      severityRationale: 'Active curb flooding blocks pedestrian ADA ramp.',
-      summaryAnalysis: 'Storm catch basin blockage is causing hazardous street pooling.',
-      recommendedDepartment: 'Water & Storm Drainage',
-      suggestedActions: ['Dispatch vacuum jetting crew'],
+      severityRationale: 'Active stormwater choke submerging pedestrian crossing near metro gate.',
+      summaryAnalysis: 'Stormwater catch-pit blockage is causing hazardous road waterlogging.',
+      recommendedDepartment: 'Drainage & Stormwater Engineering',
+      suggestedActions: ['Dispatch super-sucker desilting unit'],
       potentialDuplicates: [
         {
           id: realCandidate.id,
           complaintNumber: realCandidate.complaintNumber,
           title: realCandidate.title,
           similarityScore: 0.84,
-          similarityReason: 'Both describe Market & 9th storm drain flooding.',
+          similarityReason: 'Both describe Ajmal Khan Road storm drain waterlogging.',
         },
         {
           id: 'hallucinated-issue-999',
@@ -105,12 +105,12 @@ test('analyzeIssueWithAI filters out low-similarity or hallucinated duplicate ID
   );
 
   const res = await svc.analyzeIssueWithAI({
-    title: 'Flooded curb drain at Market & 9th',
-    description: 'Water pooling across ADA ramp at Market and 9th.',
-    locationAddress: '900 Market St',
+    title: 'Flooded curb drain near Karol Bagh Metro Gate 2',
+    description: 'Waterlogging across pedestrian crossing at Ajmal Khan Road.',
+    locationAddress: 'Ajmal Khan Road, Karol Bagh, Delhi',
     latitude: realCandidate.latitude,
     longitude: realCandidate.longitude,
-    selectedCategoryId: 'water-drainage',
+    selectedCategoryId: 'drainage-waterlogging',
     categories: DEFAULT_CATEGORIES,
     existingIssues: DEMONSTRATION_ISSUES,
   });
@@ -125,16 +125,16 @@ test('recommendPriorityWithAI enforces human review for Critical priority', asyn
     JSON.stringify({
       recommendedPriority: 'Critical',
       confidence: 0.94,
-      explanation: 'Exposed energized wiring near school crosswalk.',
+      explanation: 'Exposed energized wiring near school crossing.',
       recommendedAction: 'Dispatch emergency electrical crew within 2 hours.',
       requiresHumanReview: false,
     })
   );
 
   const res = await svc.recommendPriorityWithAI({
-    title: 'Exposed electrical wire at pole',
-    description: 'Sparking wire hanging at pedestrian height.',
-    categoryName: 'Street Lighting',
+    title: 'Exposed electrical wire at feeder pole',
+    description: 'Sparking wire hanging at pedestrian height near school gate.',
+    categoryName: 'Streetlight failures',
   });
 
   assert.equal(res.recommendedPriority, 'Critical');
@@ -161,13 +161,13 @@ test('askAuthorityAssistantWithAI enforces department scope and detects insuffic
 
   const validSvc = makeMockService(
     JSON.stringify({
-      answer: 'Storm drain flooding at Market & 9th is currently Critical and In Progress.',
+      answer: 'Stormwater drain choking at Ajmal Khan Road is currently Critical and In Progress.',
       referencedComplaints: [
         {
           complaintNumber: 'CT-2026-1043',
-          title: 'Blocked storm drain causing curb flooding at Market & 9th',
+          title: 'Choked stormwater drain causing waterlogging at Ajmal Khan Road',
           status: 'In Progress',
-          areaWard: 'Ward 1 — Downtown',
+          areaWard: 'Ward 82 — Karol Bagh',
         },
         {
           complaintNumber: 'CT-FAKE-0000',
@@ -208,3 +208,56 @@ test('missing GEMINI_API_KEY throws GeminiConfigError instead of silently faking
     GeminiConfigError
   );
 });
+
+test('assistComplaintWritingWithAI returns clarified draft and Hindi/English structure', async () => {
+  const svc = makeMockService(
+    JSON.stringify({
+      suggestedTitle: 'Deep waterlogged pothole near Lajpat Nagar Market Gate 3',
+      improvedDescription:
+        'A deep pothole filled with rainwater near Lajpat Nagar Central Market Gate 3 is obstructing two-wheelers.',
+      translatedText:
+        'लाजपत नगर सेंट्रल मार्केट गेट 3 के पास गहरे गड्ढे में पानी भरा होने से दुपहिया वाहनों को बाधा हो रही है।',
+      targetLanguage: 'hi',
+      suggestedCategoryId: 'roads-potholes',
+      suggestedCategoryName: 'Roads & Potholes',
+      recommendedPriority: 'High',
+      missingDetailsChecklist: ['Approximate pothole width or landmark shop name'],
+      clarifyingSummary: 'Clarified hazard details without adding unsupported claims.',
+    })
+  );
+
+  const res = await svc.assistComplaintWritingWithAI({
+    title: 'Big pothole water',
+    description: 'Road broken near market gate bikes falling',
+    areaWard: 'Lajpat Nagar',
+    targetLanguage: 'hi',
+    categories: DEFAULT_CATEGORIES,
+  });
+
+  assert.equal(res.suggestedCategoryId, 'roads-potholes');
+  assert.equal(res.targetLanguage, 'hi');
+  assert.equal(res.missingDetailsChecklist.length, 1);
+});
+
+test('answerCivicKnowledgeWithAI filters out unknown route hallucinations', async () => {
+  const svc = makeMockService(
+    JSON.stringify({
+      answer: 'Use the 5-step Report Issue wizard to upload a geotagged photo and track your complaint.',
+      steps: ['Open Report Issue', 'Attach photo evidence', 'Pin location and submit'],
+      relatedRoutes: [
+        { label: 'Report Issue', path: '/report' },
+        { label: 'Fake Route', path: '/nonexistent-gov-portal' },
+      ],
+      emergencyDisclaimer: 'Dial 112 immediately for emergencies.',
+    })
+  );
+
+  const res = await svc.answerCivicKnowledgeWithAI({
+    question: 'How do I report a pothole with photos?',
+    language: 'en',
+  });
+
+  assert.equal(res.relatedRoutes.length, 1);
+  assert.equal(res.relatedRoutes[0].path, '/report');
+});
+

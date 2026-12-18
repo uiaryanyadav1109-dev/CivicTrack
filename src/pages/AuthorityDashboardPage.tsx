@@ -31,11 +31,13 @@ import {
   fetchDepartmentAnalytics,
 } from '../services/apiClient';
 import {
+  fetchAppealsForContext,
   fetchDepartments,
   fetchDepartmentInspections,
   fetchEscalations,
   fetchIssuesWithSource,
   fetchPlatformSettings,
+  reviewCitizenAppeal,
   updateEscalationStatus,
 } from '../services/civicService';
 import { computeCivicAnalytics } from '../utils/civicLogic';
@@ -45,9 +47,11 @@ import {
   evaluateEscalationTriggers,
   isIssueOverdueWithSettings,
 } from '../utils/authorityLogic';
+import { formatIstDate } from '../utils/indiaFormat';
 import type {
   AdminAnalyticsPayload,
   AiInsightsReport,
+  AppealRecord,
   CivicIssue,
   Department,
   EscalationRecord,
@@ -64,6 +68,8 @@ export default function AuthorityDashboardPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
   const [inspections, setInspections] = useState<InspectionRecord[]>([]);
   const [escalations, setEscalations] = useState<EscalationRecord[]>([]);
+  const [appeals, setAppeals] = useState<AppealRecord[]>([]);
+  const [appealReviewId, setAppealReviewId] = useState<string | null>(null);
   const [settings, setSettings] = useState<PlatformSettings>(DEFAULT_PLATFORM_SETTINGS);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
   const [loading, setLoading] = useState(true);
@@ -82,11 +88,18 @@ export default function AuthorityDashboardPage() {
   const loadDashboard = async () => {
     setLoading(true);
     const role = profile?.role ?? 'authority';
-    const [res, depts, insps, escs, cfg] = await Promise.all([
+    const [res, depts, insps, escs, apls, cfg] = await Promise.all([
       fetchIssuesWithSource(),
       fetchDepartments(),
       fetchDepartmentInspections({ actorRole: role, actorDepartmentId: actorDeptId }),
       fetchEscalations({ actorRole: role, actorDepartmentId: actorDeptId }),
+      firebaseUser
+        ? fetchAppealsForContext({
+            actorRole: role,
+            actorUid: firebaseUser.uid,
+            actorDepartmentId: actorDeptId,
+          })
+        : Promise.resolve([]),
       fetchPlatformSettings(),
     ]);
     setIssues(res.issues);
@@ -94,13 +107,14 @@ export default function AuthorityDashboardPage() {
     setDepartments(depts);
     setInspections(insps);
     setEscalations(escs);
+    setAppeals(apls);
     setSettings(cfg);
     setLoading(false);
   };
 
   useEffect(() => {
     void loadDashboard();
-  }, [actorDeptId, profile?.role]);
+  }, [actorDeptId, profile?.role, firebaseUser?.uid]);
 
   useEffect(() => {
     if (!firebaseUser) return;
@@ -189,6 +203,42 @@ export default function AuthorityDashboardPage() {
       });
     } finally {
       setAckId(null);
+    }
+  };
+
+  const handleReviewAppeal = async (
+    appeal: AppealRecord,
+    nextStatus: 'under_review' | 'upheld_reopened' | 'rejected'
+  ) => {
+    if (!firebaseUser || !profile) return;
+    setAppealReviewId(appeal.id);
+    try {
+      const linkedIssue = issues.find((i) => i.id === appeal.issueId) ?? null;
+      const defaultNote =
+        nextStatus === 'upheld_reopened'
+          ? 'Citizen appeal upheld by authority supervisor; ticket reopened for corrective field work.'
+          : nextStatus === 'rejected'
+          ? 'Appeal reviewed against field evidence and photographic closure record; original decision stands.'
+          : 'Appeal moved to active departmental supervisor review.';
+      await reviewCitizenAppeal({
+        appeal,
+        issue: linkedIssue,
+        status: nextStatus,
+        reviewedBy: firebaseUser.uid,
+        reviewerName: profile.fullName,
+        reviewerRole: profile.role,
+        reviewNote: defaultNote,
+      });
+      pushToast({ title: `Appeal ${appeal.complaintNumber} marked ${nextStatus}`, variant: 'success' });
+      await loadDashboard();
+    } catch (err) {
+      pushToast({
+        title: 'Appeal review failed',
+        message: err instanceof Error ? err.message : 'Permission denied.',
+        variant: 'error',
+      });
+    } finally {
+      setAppealReviewId(null);
     }
   };
 
@@ -452,7 +502,7 @@ export default function AuthorityDashboardPage() {
                               : `${dl.hoursRemaining}h left`}
                           </p>
                           <p className="text-[11px] text-[#64748B]">
-                            {new Date(dl.deadline).toLocaleDateString()}
+                            {formatIstDate(dl.deadline)}
                           </p>
                         </div>
                       </div>
@@ -695,6 +745,82 @@ export default function AuthorityDashboardPage() {
                 )}
               </div>
             )}
+
+            {/* Citizen Appeals Queue */}
+            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    Citizen Appeals in Scope ({appeals.filter((a) => a.status === 'submitted' || a.status === 'under_review').length} open)
+                  </h2>
+                  <p className="text-xs text-[#64748B]">
+                    Formal re-review requests filed by citizens after resolution closure or unsatisfactory repair.
+                  </p>
+                </div>
+              </div>
+              {appeals.length === 0 ? (
+                <p className="mt-3 text-xs text-[#64748B]">
+                  No citizen appeals filed in your department scope.
+                </p>
+              ) : (
+                <div className="mt-4 divide-y divide-slate-100">
+                  {appeals.slice(0, 6).map((apl) => (
+                    <div key={apl.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            to={`/issues/${apl.issueId}`}
+                            className="font-mono font-semibold text-[#14532D] hover:underline"
+                          >
+                            {apl.complaintNumber}
+                          </Link>
+                          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-semibold text-[#111827]">
+                            {apl.status.replace('_', ' ')}
+                          </span>
+                          <span className="text-[#64748B]">
+                            By {apl.citizenName} · {formatIstDate(apl.createdAt, true)}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[#111827]">{apl.reason}</p>
+                        {apl.reviewNote && (
+                          <p className="mt-0.5 text-[#64748B]">Review note: {apl.reviewNote}</p>
+                        )}
+                      </div>
+                      {(apl.status === 'submitted' || apl.status === 'under_review') && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {apl.status === 'submitted' && (
+                            <button
+                              type="button"
+                              disabled={appealReviewId === apl.id}
+                              onClick={() => handleReviewAppeal(apl, 'under_review')}
+                              className="rounded-lg border border-slate-200 px-2.5 py-1.5 font-medium text-[#111827] hover:bg-slate-50"
+                            >
+                              Mark Under Review
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={appealReviewId === apl.id}
+                            onClick={() => handleReviewAppeal(apl, 'upheld_reopened')}
+                            className="rounded-lg bg-[#14532D] px-2.5 py-1.5 font-semibold text-white hover:bg-[#166534]"
+                          >
+                            Uphold &amp; Reopen
+                          </button>
+                          <button
+                            type="button"
+                            disabled={appealReviewId === apl.id}
+                            onClick={() => handleReviewAppeal(apl, 'rejected')}
+                            className="rounded-lg border border-red-200 px-2.5 py-1.5 font-semibold text-[#DC2626] hover:bg-red-50"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
 
             <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
               <div className="flex items-center justify-between">

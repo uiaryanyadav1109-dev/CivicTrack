@@ -20,16 +20,19 @@ function makeIssue(overrides: Partial<CivicIssue> = {}): CivicIssue {
   return {
     id: 'issue-1',
     complaintNumber: 'CT-2026-0001',
-    title: 'Road pothole on Oak St',
+    title: 'Road pothole on 100 Feet Road, Indiranagar',
     description: 'Deep pothole near bus stop affecting commuters.',
     categoryId: 'roads-potholes',
-    categoryName: 'Roads & Potholes',
+    categoryName: 'Road damage and potholes',
     citizenId: 'secret-citizen-uid-999',
     citizenName: 'Private Reporter Name',
-    latitude: 37.774929,
-    longitude: -122.419416,
-    locationAddress: '123 Private Home St, Apt 4B',
-    areaWard: 'Ward 1 — Downtown',
+    latitude: 12.971612,
+    longitude: 77.641234,
+    locationAddress: '123 Private House No, Indiranagar 2nd Stage',
+    areaWard: 'Ward 80 — Indiranagar',
+    stateUt: 'Karnataka',
+    cityTown: 'Bengaluru (BBMP)',
+    pinCode: '560038',
     priority: 'High',
     status: 'Submitted',
     supportCount: 5,
@@ -153,8 +156,8 @@ test('buildTrendSeries aggregates daily, weekly, monthly, and yearly granulariti
 
 test('detectRecurringCivicHotspots detects repeated nearby/category incidents distinctly from duplicates', () => {
   const issues: CivicIssue[] = [
-    makeIssue({ id: 'h1', complaintNumber: 'CT-1', areaWard: 'Ward 2', categoryId: 'water-drainage', categoryName: 'Water & Drainage', latitude: 37.78123, longitude: -122.41123 }),
-    makeIssue({ id: 'h2', complaintNumber: 'CT-2', areaWard: 'Ward 2', categoryId: 'water-drainage', categoryName: 'Water & Drainage', latitude: 37.78145, longitude: -122.41155, reopenCount: 1 }),
+    makeIssue({ id: 'h1', complaintNumber: 'CT-1', areaWard: 'Ward 82 — Karol Bagh', categoryId: 'drainage-waterlogging', categoryName: 'Drainage and waterlogging', latitude: 28.64423, longitude: 77.18823 }),
+    makeIssue({ id: 'h2', complaintNumber: 'CT-2', areaWard: 'Ward 82 — Karol Bagh', categoryId: 'drainage-waterlogging', categoryName: 'Drainage and waterlogging', latitude: 28.64445, longitude: 77.18845, reopenCount: 1 }),
   ];
 
   const hotspots = detectRecurringCivicHotspots(issues, NOW_MS);
@@ -163,7 +166,7 @@ test('detectRecurringCivicHotspots detects repeated nearby/category incidents di
   assert.equal(hotspots[0].reopenTotal, 1);
   assert.match(hotspots[0].distinctionNote, /distinct|separate/i);
   // Public-safe rounded coordinates
-  assert.equal(hotspots[0].centerLatitude, 37.781);
+  assert.equal(hotspots[0].centerLatitude, 28.644);
 });
 
 test('buildPublicTransparencyPayload strips reporter PII, internal notes, and officer details', () => {
@@ -173,7 +176,7 @@ test('buildPublicTransparencyPayload strips reporter PII, internal notes, and of
     resolvedAt: '2026-12-12T10:00:00.000Z',
     officialRemarks: 'Secret internal crew note',
     assignedAuthorityId: 'officer-secret-uid',
-    assignedOfficerName: 'Officer John Doe',
+    assignedOfficerName: 'Officer Rajesh Kumar',
   });
 
   const payload = buildPublicTransparencyPayload({
@@ -185,10 +188,10 @@ test('buildPublicTransparencyPayload strips reporter PII, internal notes, and of
   const serialized = JSON.stringify(payload);
   assert.ok(!serialized.includes('secret-citizen-uid-999'));
   assert.ok(!serialized.includes('Private Reporter Name'));
-  assert.ok(!serialized.includes('123 Private Home St'));
+  assert.ok(!serialized.includes('123 Private House No'));
   assert.ok(!serialized.includes('Secret internal crew note'));
   assert.ok(!serialized.includes('officer-secret-uid'));
-  assert.ok(!serialized.includes('Officer John Doe'));
+  assert.ok(!serialized.includes('Officer Rajesh Kumar'));
   assert.equal(payload.recentlyResolved.length, 1);
   assert.equal(payload.recentlyResolved[0].complaintNumber, 'CT-2026-0001');
 });

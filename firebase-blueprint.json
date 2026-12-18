@@ -25,6 +25,10 @@
         "email": { "type": "string", "format": "email", "maxLength": 254 },
         "phone": { "type": "string", "maxLength": 32 },
         "address": { "type": "string", "maxLength": 240 },
+        "pinCode": { "type": "string", "maxLength": 10 },
+        "stateUt": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "maxLength": 100 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "email", "updatedAt"]
@@ -65,6 +69,13 @@
         "departmentName": { "type": "string", "minLength": 2, "maxLength": 120 },
         "description": { "type": "string", "maxLength": 500 },
         "contactEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "municipalityType": {
+          "type": "string",
+          "enum": ["Municipal Corporation", "Municipal Council", "Nagar Panchayat", "Urban Local Body"]
+        },
+        "stateUt": { "type": "string", "maxLength": 80 },
+        "cityTown": { "type": "string", "maxLength": 100 },
+        "wardCoverage": { "type": "string", "maxLength": 240 },
         "isActive": { "type": "boolean" },
         "headOfficerId": { "type": "string", "maxLength": 128 },
         "headOfficerName": { "type": "string", "maxLength": 120 },
@@ -82,6 +93,7 @@
         "name": { "type": "string", "minLength": 2, "maxLength": 80 },
         "description": { "type": "string", "maxLength": 300 },
         "icon": { "type": "string", "maxLength": 40 },
+        "subcategories": { "type": "array" },
         "defaultDepartmentId": { "type": "string", "maxLength": 128 },
         "isActive": { "type": "boolean" }
       },
@@ -98,12 +110,24 @@
         "description": { "type": "string", "minLength": 10, "maxLength": 4000 },
         "categoryId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "categoryName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "subcategory": { "type": "string", "maxLength": 100 },
         "citizenId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "citizenName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "latitude": { "type": "number" },
         "longitude": { "type": "number" },
         "locationAddress": { "type": "string", "minLength": 3, "maxLength": 300 },
         "areaWard": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 40 },
+        "stateUt": { "type": "string", "maxLength": 80 },
+        "district": { "type": "string", "maxLength": 100 },
+        "cityTown": { "type": "string", "maxLength": 100 },
+        "municipalityType": {
+          "type": "string",
+          "enum": ["Municipal Corporation", "Municipal Council", "Nagar Panchayat", "Urban Local Body"]
+        },
+        "pinCode": { "type": "string", "maxLength": 10 },
+        "landmark": { "type": "string", "maxLength": 160 },
+        "houseNumber": { "type": "string", "maxLength": 80 },
         "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
         "status": {
           "type": "string",
@@ -119,7 +143,10 @@
         "escalationLevel": { "type": "integer" },
         "officialRemarks": { "type": "string", "maxLength": 2000 },
         "supportCount": { "type": "integer" },
+        "followerCount": { "type": "integer" },
         "imageUrls": { "type": "array" },
+        "photoEvidence": { "type": "array" },
+        "locationSource": { "type": "string", "enum": ["camera_gps", "exif_photo", "device_gps", "map_pin", "manual_address"] },
         "beforeImageUrl": { "type": "string", "maxLength": 512 },
         "afterImageUrl": { "type": "string", "maxLength": 512 },
         "resolutionDescription": { "type": "string", "maxLength": 2000 },
@@ -127,6 +154,9 @@
         "resolvedAt": { "type": "string", "format": "date-time" },
         "citizenVerified": { "type": "boolean" },
         "verificationDate": { "type": "string", "format": "date-time" },
+        "resolutionRating": { "type": "integer" },
+        "resolutionFeedback": { "type": "string", "maxLength": 1000 },
+        "fieldCheckInAt": { "type": "string", "format": "date-time" },
         "aiExplainabilitySummary": { "type": "string", "maxLength": 1500 },
         "aiAnalysisStatus": { "type": "string", "enum": ["pending", "processing", "completed", "failed", "skipped"] },
         "aiRecommendedCategory": { "type": "string", "maxLength": 80 },
@@ -197,6 +227,17 @@
     "IssueSupporter": {
       "title": "Issue Supporter",
       "description": "Endorsement record keyed by supporter UID to enforce one vote per user.",
+      "type": "object",
+      "properties": {
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["issueId", "userId", "createdAt"]
+    },
+    "IssueFollower": {
+      "title": "Issue Follower",
+      "description": "Subscription record keyed by follower UID for live status update notifications.",
       "type": "object",
       "properties": {
         "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
@@ -298,6 +339,8 @@
         "inactivityEscalationHours": { "type": "integer" },
         "repeatedReopenThreshold": { "type": "integer" },
         "autoEscalateCriticalAfterHours": { "type": "integer" },
+        "workingHoursPolicy": { "type": "string", "enum": ["24x7_calendar", "working_hours_ist"] },
+        "categorySlaOverrides": { "type": "array" },
         "notifyOnAssignment": { "type": "boolean" },
         "notifyOnEscalation": { "type": "boolean" },
         "notifyOnResolution": { "type": "boolean" },
@@ -503,6 +546,67 @@
         "generatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "areaReference", "category", "observation", "supportingIssueIds", "confidence", "dataPeriod", "reviewStatus", "generatedAt"]
+    },
+    "AbuseReportRecord": {
+      "title": "Abuse Report",
+      "description": "Citizen flag reporting spam, fake issues, abusive text, or exposed personal data.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetType": { "type": "string", "enum": ["issue", "comment"] },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "complaintNumber": { "type": "string", "maxLength": 32 },
+        "reporterUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reporterName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reason": { "type": "string", "enum": ["spam_or_fake", "abusive_language", "privacy_pii_exposure", "duplicate_abuse", "other"] },
+        "details": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["open", "reviewed_valid", "dismissed"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "resolutionNote": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "targetType", "targetId", "issueId", "reporterUid", "reporterName", "reason", "details", "status", "createdAt", "updatedAt"]
+    },
+    "AppealRecord": {
+      "title": "Citizen Resolution Appeal",
+      "description": "Formal citizen appeal challenging a resolution closure with optional counter-evidence photographs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "complaintNumber": { "type": "string", "minLength": 3, "maxLength": 32 },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "citizenId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "citizenName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "reason": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "evidenceUrls": { "type": "array" },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "upheld_reopened", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewerName": { "type": "string", "maxLength": 120 },
+        "reviewNote": { "type": "string", "maxLength": 800 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "complaintNumber", "citizenId", "citizenName", "reason", "evidenceUrls", "status", "createdAt", "updatedAt"]
+    },
+    "FieldCheckInRecord": {
+      "title": "Field Officer Explicit Site Check-In",
+      "description": "Explicit, non-continuous officer check-in timestamp recorded on site for accountability.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "departmentId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "officerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "officerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "checkInNote": { "type": "string", "maxLength": 500 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "issueId", "departmentId", "officerUid", "officerName", "createdAt"]
     }
   },
   "firestore": {
@@ -545,6 +649,10 @@
     "/issues/{issueId}/supporters/{userId}": {
       "schema": { "$ref": "#/entities/IssueSupporter" },
       "description": "Citizen support endorsements keyed by supporter UID."
+    },
+    "/issues/{issueId}/followers/{userId}": {
+      "schema": { "$ref": "#/entities/IssueFollower" },
+      "description": "Citizen follow subscriptions keyed by follower UID."
     },
     "/issue_assignments/{assignmentId}": {
       "schema": { "$ref": "#/entities/IssueAssignmentRecord" },
@@ -597,6 +705,18 @@
     "/recurring_issue_insights/{insightId}": {
       "schema": { "$ref": "#/entities/RecurringIssueInsightRecord" },
       "description": "Authority-scoped recurring civic problem insights."
+    },
+    "/abuse_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReportRecord" },
+      "description": "Citizen-submitted abuse, fake report, or privacy exposure flags reviewed by admins."
+    },
+    "/appeals/{appealId}": {
+      "schema": { "$ref": "#/entities/AppealRecord" },
+      "description": "Citizen resolution appeals with counter-evidence reviewed by department heads and admins."
+    },
+    "/field_checkins/{checkInId}": {
+      "schema": { "$ref": "#/entities/FieldCheckInRecord" },
+      "description": "Explicit field officer site check-in timestamps for accountability."
     }
   }
 }

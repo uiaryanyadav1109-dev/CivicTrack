@@ -384,6 +384,25 @@ export function buildOpenApiSpec(serverUrl: string) {
           },
         },
       },
+      '/api/ai/assist-writing': {
+        post: {
+          summary: 'Clarify, structure, or translate citizen complaint drafts into English or Hindi without inventing facts',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Advisory title, description improvement, missing details, and category suggestion' },
+            '503': { description: 'Gemini API key not configured' },
+          },
+        },
+      },
+      '/api/help/ask': {
+        post: {
+          summary: 'Public CivicTrack India Citizen Help & Workflow Assistant with emergency service disclaimers',
+          responses: {
+            '200': { description: 'Grounded workflow guidance, step list, and verified route links' },
+            '503': { description: 'Gemini API key not configured' },
+          },
+        },
+      },
       '/api/authority/workspace': {
         get: {
           summary: 'Return department-isolated operational metrics, escalation triggers, and queue summary for authorities or admins',

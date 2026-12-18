@@ -1,0 +1,295 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Building2,
+  ChevronDown,
+  ChevronUp,
+  HelpCircle,
+  Loader2,
+  MapPin,
+  Send,
+  ShieldCheck,
+} from 'lucide-react';
+import { Navbar } from '../components/Navbar';
+import { EmergencyNotice } from '../components/EmergencyNotice';
+import { useLanguage } from '../context/LanguageContext';
+import { askCivicHelpAssistant } from '../services/apiClient';
+import type { CivicHelpAssistantResponse } from '../types/civic';
+
+interface FaqEntry {
+  qEn: string;
+  qHi: string;
+  aEn: string;
+  aHi: string;
+}
+
+const VERIFIED_FAQS: FaqEntry[] = [
+  {
+    qEn: 'How do I submit a complaint with geotagged evidence on CivicTrack India?',
+    qHi: 'CivicTrack भारत पर जियोटैग फ़ोटो के साथ शिकायत कैसे दर्ज करें?',
+    aEn: 'Open Report an Issue (/report). Step 1: Select category & subcategory. Step 2: Capture or upload up to 5 photos (JPEG/PNG/WebP — if JPEG EXIF GPS tags are present, you can apply them with one click). Step 3: Enter title, priority, voice or typed description, and optional Gemini AI writing assist. Step 4: Set State/UT, District, ULB, Ward, 6-digit PIN, and confirm the map pin. Step 5: Review and submit to get a verified CT-YYYY-XXXXXX ID.',
+    aHi: 'समस्या दर्ज करें (/report) खोलें। चरण 1: श्रेणी चुनें। चरण 2: 5 फ़ोटो तक अपलोड करें। चरण 3: शीर्षक, प्राथमिकता और विवरण दर्ज करें (वॉइस डिक्टेशन या AI लेखन सहायता उपलब्ध है)। चरण 4: राज्य, जिला, वार्ड, 6-अंकीय पिन और मैप पिन चुनें। चरण 5: समीक्षा करके सबमिट करें।',
+  },
+  {
+    qEn: 'What happens when my internet connection drops while filling out a report?',
+    qHi: 'शिकायत भरते समय इंटरनेट बंद हो जाए तो क्या होता है?',
+    aEn: 'CivicTrack stores your draft locally in your browser (IndexedDB + localStorage scoped to your account) as a saved draft / pending queue item. Keep your report open or return to Citizen Dashboard (/dashboard) when online to retry uploading and submitting. No fake complaint ID is issued until the server and Firestore commit the submission.',
+    aHi: 'इंटरनेट न होने पर आपका ड्राफ्ट ब्राउज़र में सुरक्षित सहेजा जाता है। ऑनलाइन आने पर आप डैशबोर्ड (/dashboard) से इसे पुनः अपलोड और सबमिट कर सकते हैं। सर्वर पर सबमिट होने से पहले कोई फर्जी शिकायत संख्या नहीं बनती।',
+  },
+  {
+    qEn: 'What is the difference between Supporting an issue and Following an issue?',
+    qHi: 'किसी समस्या का समर्थन करने (Support) और फ़ॉलो करने (Follow) में क्या अंतर है?',
+    aEn: 'Supporting adds community endorsement weight to highlight affected citizens without duplicating tickets. Following subscribes your account to receive in-app notifications whenever an authority posts an inspection, status update, or resolution on that complaint.',
+    aHi: 'समर्थन (Support) यह दर्शाता है कि यह समस्या कितने नागरिकों को प्रभावित कर रही है। फ़ॉलो (Follow) करने पर जब भी अधिकारी स्थिति अपडेट या समाधान करते हैं, आपको सूचना मिलती है।',
+  },
+  {
+    qEn: 'How can I verify completed work, reopen an incomplete repair, or file a formal appeal?',
+    qHi: 'कार्य पूरा होने पर सत्यापन, पुनः खोलना या अपील कैसे करें?',
+    aEn: 'When a municipal authority marks your complaint as Resolved and uploads after-repair photos, visit the issue tracking page (/issues/:id). Inspect the Before & After comparison, rate the resolution quality (1–5 stars), or click Reopen / Submit Appeal to attach counter-evidence photos for department head and admin review.',
+    aHi: 'अधिकारी द्वारा समाधान फ़ोटो अपलोड करने के बाद अपनी शिकायत पेज (/issues/:id) पर जाएं। पहले और बाद की फ़ोटो देखें, 1–5 स्टार रेटिंग दें, या अधूरे कार्य पर पुनः खोलें और साक्ष्य के साथ अपील दर्ज करें।',
+  },
+  {
+    qEn: 'How is my privacy protected under the DPDP 2023 framework?',
+    qHi: 'DPDP 2023 रूपरेखा के तहत मेरी गोपनीयता कैसे सुरक्षित रहती है?',
+    aEn: 'Your email, phone number, and personal residential address are stored in private account documents accessible only to your account and authorized governance workflows—never exposed publicly on public maps or transparency dashboards. Street locations on public maps describe the civic issue spot only.',
+    aHi: 'आपका ईमेल, मोबाइल नंबर और निजी पता केवल सुरक्षित खाते में रहता है और सार्वजनिक मानचित्र या डैशबोर्ड पर कभी प्रदर्शित नहीं होता।',
+  },
+];
+
+export default function CivicHelpPage() {
+  const { language } = useLanguage();
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [question, setQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [helpError, setHelpError] = useState<string | null>(null);
+  const [aiResponse, setAiResponse] = useState<CivicHelpAssistantResponse | null>(null);
+
+  const handleAskHelp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (question.trim().length < 5) {
+      setHelpError('Please enter a specific question (at least 5 characters).');
+      return;
+    }
+    setAsking(true);
+    setHelpError(null);
+    try {
+      const res = await askCivicHelpAssistant({
+        question: question.trim(),
+        language,
+      });
+      setAiResponse(res);
+    } catch (err) {
+      setHelpError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach the CivicTrack help assistant right now.'
+      );
+    } finally {
+      setAsking(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC]">
+      <Navbar />
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-[#111827] sm:text-3xl">
+              {language === 'hi'
+                ? 'CivicTrack भारत — सहायता केंद्र और ज्ञान मार्गदर्शिका'
+                : 'CivicTrack India — Help & Knowledge Center'}
+            </h1>
+            <p className="mt-1 text-sm text-[#64748B]">
+              {language === 'hi'
+                ? 'शिकायत प्रक्रिया, आधिकारिक भारतीय हेल्पलाइन और एआई मार्गदर्शन सहायता।'
+                : 'Step-by-step guidance on civic reporting, appeals, privacy safeguards, and verified Indian emergency contacts.'}
+            </p>
+          </div>
+          <Link
+            to="/report"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534]"
+          >
+            <span>Report an Issue</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        {/* Official Emergency Services Disclaimer */}
+        <div className="mt-6">
+          <EmergencyNotice />
+        </div>
+
+        {/* Interactive Gemini Civic Knowledge Assistant */}
+        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
+          <div className="flex items-center gap-2">
+            <HelpCircle className="h-4 w-4 text-[#14532D]" />
+            <h2 className="font-display text-lg font-semibold text-[#111827]">
+              {language === 'hi'
+                ? 'नागरिक प्रक्रिया सहायक (Gemini AI)'
+                : 'Civic Process Assistant (Verified Platform Workflows)'}
+            </h2>
+          </div>
+          <p className="mt-1 text-xs text-[#64748B]">
+            Ask how to report a complaint, attach geotagged photos, file an appeal, or contact
+            verified Indian municipal helplines. Answers reference actual CivicTrack workflows only.
+          </p>
+
+          <form onSubmit={handleAskHelp} className="mt-4 flex flex-col gap-2.5 sm:flex-row">
+            <input
+              type="text"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              placeholder={
+                language === 'hi'
+                  ? 'उदाहरण: मेरी शिकायत अधूरी बंद कर दी गई है, अपील कैसे करें?'
+                  : 'Ask e.g. "How do I reopen or appeal a resolved complaint?" or "Why did my EXIF photo show no GPS?"'
+              }
+              className="h-10 flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 text-sm text-[#111827] focus:border-[#14532D] focus:bg-white focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={asking}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+            >
+              {asking ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              <span>{asking ? 'Searching...' : 'Ask Assistant'}</span>
+            </button>
+          </form>
+
+          {helpError && <p className="mt-2.5 text-xs text-[#DC2626]">{helpError}</p>}
+
+          {aiResponse && (
+            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm">
+              <p className="leading-relaxed text-[#111827]">{aiResponse.answer}</p>
+
+              {aiResponse.steps.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+                    Recommended Steps
+                  </p>
+                  <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs text-[#111827]">
+                    {aiResponse.steps.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {aiResponse.relatedRoutes.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {aiResponse.relatedRoutes.map((r) => (
+                    <Link
+                      key={r.path + r.label}
+                      to={r.path}
+                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50"
+                    >
+                      {r.label} →
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <div className="border-t border-emerald-200/70 pt-2 text-[11px] text-[#64748B]">
+                <p>{aiResponse.groundingNotice}</p>
+                <p className="mt-0.5 font-medium text-amber-900">{aiResponse.emergencyDisclaimer}</p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* Honest Public Facilities & Local Services Guidance */}
+        <section className="mt-6 grid gap-5 md:grid-cols-2">
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#111827]">
+              <Building2 className="h-4 w-4 text-[#14532D]" />
+              <span>Finding Public Facilities &amp; Municipal Offices</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+              CivicTrack does not store an unverified nationwide directory of private clinics or
+              external agency offices. To inspect reported sanitation, streetlighting, or public
+              toilet complaints near a ward, use Nearby Issues or Live Map; to search mapped
+              municipal ward offices cleanly, use OpenStreetMap Nominatim search inside the Map
+              page.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                to="/nearby"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              >
+                Browse Nearby Issues
+              </Link>
+              <Link
+                to="/map"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              >
+                <MapPin className="h-3.5 w-3.5 text-[#14532D]" />
+                <span>Open India Map Search</span>
+              </Link>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#111827]">
+              <ShieldCheck className="h-4 w-4 text-[#14532D]" />
+              <span>Data Privacy &amp; Accountability</span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+              Every public report generates an audit trail of official reviews, field check-ins, and
+              citizen verification ratings. If any report or comment exposes personal phone numbers
+              or abusive content, signed-in users can flag it for admin moderation directly on the
+              issue tracking page.
+            </p>
+            <div className="mt-4">
+              <Link
+                to="/analytics"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#111827] hover:bg-slate-50"
+              >
+                View Public Transparency Metrics
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Verified FAQ Accordion */}
+        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6">
+          <h2 className="font-display text-lg font-semibold text-[#111827]">
+            {language === 'hi' ? 'अक्सर पूछे जाने वाले प्रश्न' : 'Frequently Asked Questions'}
+          </h2>
+          <div className="mt-4 divide-y divide-slate-100">
+            {VERIFIED_FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.qEn} className="py-3.5">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#111827] hover:text-[#14532D]"
+                  >
+                    <span>{language === 'hi' ? item.qHi : item.qEn}</span>
+                    {isOpen ? (
+                      <ChevronUp className="h-4 w-4 shrink-0 text-[#64748B]" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0 text-[#64748B]" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                      {language === 'hi' ? item.aHi : item.aEn}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -42,6 +42,10 @@ interface AuthContextValue {
     fullName: string;
     phone?: string;
     address?: string;
+    pinCode?: string;
+    stateUt?: string;
+    district?: string;
+    cityTown?: string;
     profileImage?: string;
     isActive?: boolean;
   }) => Promise<void>;
@@ -92,7 +96,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     setProfile(p);
     setPrivateInfo(priv);
-    if (p.role === 'authority') {
+    if (p.isActive === false) {
+      setError('This account has been deactivated by an administrator. Contact CivicTrack support for reactivation.');
+    }
+    if (p.role === 'authority' && p.isActive !== false) {
       const member = await fetchAuthorityMembership(user.uid);
       setAuthorityMember(member);
     } else {
@@ -227,6 +234,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       fullName: string;
       phone?: string;
       address?: string;
+      pinCode?: string;
+      stateUt?: string;
+      district?: string;
+      cityTown?: string;
       profileImage?: string;
       isActive?: boolean;
     }) => {

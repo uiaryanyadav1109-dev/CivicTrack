@@ -9,12 +9,19 @@ interface FirebaseAppletConfig {
 }
 
 function loadProjectId(): string {
-  const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-  if (fs.existsSync(configPath)) {
-    const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as FirebaseAppletConfig;
-    if (raw.projectId && raw.projectId !== 'remixed-project-id') {
-      return raw.projectId;
+  try {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(configPath)) {
+      const content = fs.readFileSync(configPath, 'utf-8').trim();
+      if (content) {
+        const raw = JSON.parse(content) as FirebaseAppletConfig;
+        if (raw.projectId && raw.projectId !== 'remixed-project-id') {
+          return raw.projectId;
+        }
+      }
     }
+  } catch {
+    // Fall back to environment configuration when config file is empty or unreadable
   }
   return process.env.FIREBASE_PROJECT_ID || '';
 }

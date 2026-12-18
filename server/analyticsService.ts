@@ -110,6 +110,7 @@ export function parseAnalyticsFiltersFromQuery(
     status: sanitizePlainText(query.status, 40) || 'all',
     priority: sanitizePlainText(query.priority, 20) || 'all',
     areaWard: sanitizePlainText(query.areaWard ?? query.area, 120) || 'all',
+    stateUt: sanitizePlainText(query.stateUt, 80) || 'all',
     officerId: sanitizePlainText(query.officerId, 128) || 'all',
     granularity: rawGranularity as AnalyticsFilterState['granularity'],
   });
@@ -122,6 +123,12 @@ function mapDepartments(docs: Record<string, unknown>[]): Department[] {
     departmentName: String(d.departmentName ?? ''),
     description: String(d.description ?? ''),
     contactEmail: String(d.contactEmail ?? ''),
+    municipalityType: d.municipalityType
+      ? (String(d.municipalityType) as Department['municipalityType'])
+      : undefined,
+    stateUt: d.stateUt ? String(d.stateUt) : undefined,
+    cityTown: d.cityTown ? String(d.cityTown) : undefined,
+    wardCoverage: d.wardCoverage ? String(d.wardCoverage) : undefined,
     isActive: d.isActive !== undefined ? Boolean(d.isActive) : true,
     headOfficerId: d.headOfficerId ? String(d.headOfficerId) : undefined,
     headOfficerName: d.headOfficerName ? String(d.headOfficerName) : undefined,
@@ -139,6 +146,7 @@ function mapCategories(docs: Record<string, unknown>[]): IssueCategory[] {
     name: String(d.name ?? ''),
     description: String(d.description ?? ''),
     icon: String(d.icon ?? 'FileText'),
+    subcategories: Array.isArray(d.subcategories) ? d.subcategories.map(String) : undefined,
     defaultDepartmentId: d.defaultDepartmentId ? String(d.defaultDepartmentId) : undefined,
     isActive: d.isActive !== undefined ? Boolean(d.isActive) : true,
   }));

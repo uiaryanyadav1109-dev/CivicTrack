@@ -38,6 +38,7 @@ export const DEFAULT_ANALYTICS_FILTERS: AnalyticsFilterState = {
   status: 'all',
   priority: 'all',
   areaWard: 'all',
+  stateUt: 'all',
   officerId: 'all',
   granularity: 'monthly',
 };
@@ -70,6 +71,7 @@ export function normalizeAnalyticsFilters(
     status: typeof raw?.status === 'string' && raw.status ? raw.status : 'all',
     priority: typeof raw?.priority === 'string' && raw.priority ? raw.priority : 'all',
     areaWard: typeof raw?.areaWard === 'string' && raw.areaWard ? raw.areaWard : 'all',
+    stateUt: typeof raw?.stateUt === 'string' && raw.stateUt ? raw.stateUt : 'all',
     officerId: typeof raw?.officerId === 'string' && raw.officerId ? raw.officerId : 'all',
     granularity,
   };
@@ -189,6 +191,13 @@ export function filterIssuesForAnalytics(
       return false;
     }
     if (filters.areaWard !== 'all' && (issue.areaWard || 'Unassigned Ward') !== filters.areaWard) {
+      return false;
+    }
+    if (
+      filters.stateUt &&
+      filters.stateUt !== 'all' &&
+      (issue.stateUt || '').toLowerCase() !== filters.stateUt.toLowerCase()
+    ) {
       return false;
     }
     if (
@@ -754,9 +763,9 @@ export function computePublicAreaStats(
       }
       // Coarse centroid (~110m rounding) avoids revealing exact residential street coordinates publicly
       const centerLatitude =
-        entry.coordCount > 0 ? Number((entry.latSum / entry.coordCount).toFixed(3)) : 37.777;
+        entry.coordCount > 0 ? Number((entry.latSum / entry.coordCount).toFixed(3)) : 22.594;
       const centerLongitude =
-        entry.coordCount > 0 ? Number((entry.lngSum / entry.coordCount).toFixed(3)) : -122.418;
+        entry.coordCount > 0 ? Number((entry.lngSum / entry.coordCount).toFixed(3)) : 78.963;
 
       return {
         areaWard,
@@ -810,11 +819,11 @@ export function detectRecurringCivicHotspots(
     const centerLat =
       validCoords.length > 0
         ? validCoords.reduce((s, i) => s + i.latitude, 0) / validCoords.length
-        : 37.777;
+        : 22.5937;
     const centerLng =
       validCoords.length > 0
         ? validCoords.reduce((s, i) => s + i.longitude, 0) / validCoords.length
-        : -122.418;
+        : 78.9629;
 
     let maxSpread = 350;
     if (validCoords.length >= 2) {
@@ -968,6 +977,9 @@ export function buildPublicTransparencyPayload(params: {
   const uniqueAreas = Array.from(
     new Set(params.issues.map((i) => i.areaWard || 'Unassigned Ward'))
   ).sort();
+  const uniqueStates = Array.from(
+    new Set(params.issues.map((i) => i.stateUt).filter((s): s is string => Boolean(s)))
+  ).sort();
 
   return {
     source: params.source,
@@ -978,6 +990,7 @@ export function buildPublicTransparencyPayload(params: {
       categories: categories.map((c) => ({ id: c.id, name: c.name })),
       departments: departments.map((d) => ({ id: d.id, name: d.departmentName })),
       areas: uniqueAreas,
+      states: uniqueStates,
     },
     kpis,
     trends,

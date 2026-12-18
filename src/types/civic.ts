@@ -42,6 +42,10 @@ export interface UserPrivateInfo {
   email: string;
   phone?: string;
   address?: string;
+  pinCode?: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
   updatedAt: string;
 }
 
@@ -50,6 +54,14 @@ export interface Department {
   departmentName: string;
   description: string;
   contactEmail: string;
+  municipalityType?:
+    | 'Municipal Corporation'
+    | 'Municipal Council'
+    | 'Nagar Panchayat'
+    | 'Urban Local Body';
+  stateUt?: string;
+  cityTown?: string;
+  wardCoverage?: string;
   isActive?: boolean;
   headOfficerId?: string;
   headOfficerName?: string;
@@ -62,6 +74,7 @@ export interface IssueCategory {
   name: string;
   description: string;
   icon: string;
+  subcategories?: string[];
   defaultDepartmentId?: string;
   isActive: boolean;
 }
@@ -73,12 +86,25 @@ export interface CivicIssue {
   description: string;
   categoryId: string;
   categoryName: string;
+  subcategory?: string;
   citizenId: string;
   citizenName: string;
   latitude: number;
   longitude: number;
   locationAddress: string;
   areaWard: string;
+  country?: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  municipalityType?:
+    | 'Municipal Corporation'
+    | 'Municipal Council'
+    | 'Nagar Panchayat'
+    | 'Urban Local Body';
+  pinCode?: string;
+  landmark?: string;
+  houseNumber?: string;
   priority: IssuePriority;
   status: IssueStatus;
   assignedDepartmentId?: string;
@@ -91,7 +117,17 @@ export interface CivicIssue {
   escalationLevel?: 1 | 2 | 3;
   officialRemarks?: string;
   supportCount: number;
+  followerCount?: number;
   imageUrls: string[];
+  photoEvidence?: Array<{
+    url: string;
+    caption?: string;
+    origin: 'camera_gps' | 'exif_photo' | 'device_gps' | 'map_pin' | 'manual_address';
+    capturedAt: string;
+    exifLatitude?: number;
+    exifLongitude?: number;
+  }>;
+  locationSource?: 'camera_gps' | 'exif_photo' | 'device_gps' | 'map_pin' | 'manual_address';
   beforeImageUrl?: string;
   afterImageUrl?: string;
   resolutionDescription?: string;
@@ -99,6 +135,9 @@ export interface CivicIssue {
   resolvedAt?: string;
   citizenVerified: boolean;
   verificationDate?: string;
+  resolutionRating?: number;
+  resolutionFeedback?: string;
+  fieldCheckInAt?: string;
   aiExplainabilitySummary?: string;
   aiAnalysisStatus?: AiAnalysisStatus;
   aiRecommendedCategory?: string;
@@ -128,6 +167,7 @@ export interface IssueComment {
   userId: string;
   authorName: string;
   authorRole: UserRole;
+  commentType?: 'public_comment' | 'info_request' | 'authority_update';
   comment: string;
   createdAt: string;
 }
@@ -138,15 +178,25 @@ export interface NotificationItem {
   title: string;
   message: string;
   notificationType:
+    | 'issue_submitted'
     | 'status_update'
     | 'assignment'
+    | 'comment'
     | 'inspection'
     | 'escalation'
     | 'resolution'
     | 'verification'
+    | 'ai_duplicate'
+    | 'department_alert'
     | 'system';
+  category?: 'issues' | 'assignments' | 'updates' | 'system';
   issueId?: string;
+  complaintNumber?: string;
+  departmentId?: string;
+  destinationRoute?: string;
   isRead: boolean;
+  readAt?: string;
+  deliveryStatus?: string;
   createdAt: string;
 }
 
@@ -228,6 +278,16 @@ export interface EscalationRecord {
   createdAt: string;
 }
 
+export type WorkingHoursPolicy = '24x7_calendar' | 'working_hours_ist';
+
+export interface CategorySlaOverride {
+  categoryId: string;
+  criticalSlaHours: number;
+  highSlaHours: number;
+  mediumSlaHours: number;
+  lowSlaHours: number;
+}
+
 export interface PlatformSettings {
   id: 'global';
   criticalSlaHours: number;
@@ -237,12 +297,66 @@ export interface PlatformSettings {
   inactivityEscalationHours: number;
   repeatedReopenThreshold: number;
   autoEscalateCriticalAfterHours: number;
+  workingHoursPolicy?: WorkingHoursPolicy;
+  categorySlaOverrides?: CategorySlaOverride[];
   notifyOnAssignment: boolean;
   notifyOnEscalation: boolean;
   notifyOnResolution: boolean;
   notifyOnReopen: boolean;
   updatedBy: string;
   updatedAt: string;
+}
+
+export interface IssueFollowRecord {
+  issueId: string;
+  userId: string;
+  createdAt: string;
+}
+
+export interface AbuseReportRecord {
+  id: string;
+  targetType: 'issue' | 'comment';
+  targetId: string;
+  issueId: string;
+  complaintNumber?: string;
+  reporterUid: string;
+  reporterName: string;
+  reason: 'spam_or_fake' | 'abusive_language' | 'privacy_pii_exposure' | 'duplicate_abuse' | 'other';
+  details: string;
+  status: 'open' | 'reviewed_valid' | 'dismissed';
+  reviewedBy?: string;
+  resolutionNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppealRecord {
+  id: string;
+  issueId: string;
+  complaintNumber: string;
+  departmentId?: string;
+  citizenId: string;
+  citizenName: string;
+  reason: string;
+  evidenceUrls: string[];
+  status: 'submitted' | 'under_review' | 'upheld_reopened' | 'rejected';
+  reviewedBy?: string;
+  reviewerName?: string;
+  reviewNote?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FieldCheckInRecord {
+  id: string;
+  issueId: string;
+  departmentId: string;
+  officerUid: string;
+  officerName: string;
+  checkInNote?: string;
+  latitude?: number;
+  longitude?: number;
+  createdAt: string;
 }
 
 export interface AiCategorySuggestion {
@@ -399,6 +513,10 @@ export interface GeocodeSuggestion {
   displayName: string;
   shortLabel: string;
   areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  pinCode?: string;
   latitude: number;
   longitude: number;
 }
@@ -406,12 +524,18 @@ export interface GeocodeSuggestion {
 export interface ReverseGeocodeResult {
   locationAddress: string;
   areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  pinCode?: string;
   latitude: number;
   longitude: number;
 }
 
 export interface AreaSummaryStat {
   areaWard: string;
+  stateUt?: string;
+  cityTown?: string;
   total: number;
   resolved: number;
   pending: number;
@@ -437,6 +561,7 @@ export interface AnalyticsFilterState {
   status: string;
   priority: string;
   areaWard: string;
+  stateUt?: string;
   officerId: string;
   granularity: TrendGranularity;
 }
@@ -564,6 +689,7 @@ export interface PublicTransparencyPayload {
     categories: Array<{ id: string; name: string }>;
     departments: Array<{ id: string; name: string }>;
     areas: string[];
+    states?: string[];
   };
   kpis: AnalyticsKpiSummary;
   trends: TrendBucketPoint[];
@@ -603,3 +729,27 @@ export interface CivicAiInsightsSummary {
   humanReviewNotice: string;
   modelName?: string;
 }
+
+export interface AiWritingAssistResponse {
+  suggestedTitle: string;
+  improvedDescription: string;
+  translatedText?: string;
+  targetLanguage: 'en' | 'hi';
+  suggestedCategoryId: string;
+  suggestedCategoryName: string;
+  recommendedPriority: IssuePriority;
+  missingDetailsChecklist: string[];
+  clarifyingSummary: string;
+  modelName?: string;
+  advisoryNotice: string;
+}
+
+export interface CivicHelpAssistantResponse {
+  answer: string;
+  steps: string[];
+  relatedRoutes: Array<{ label: string; path: string }>;
+  emergencyDisclaimer: string;
+  modelName?: string;
+  groundingNotice: string;
+}
+

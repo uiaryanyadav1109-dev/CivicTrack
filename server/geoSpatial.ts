@@ -16,10 +16,17 @@ export interface PublicMapIssue {
   description: string;
   categoryId: string;
   categoryName: string;
+  subcategory?: string;
   latitude: number;
   longitude: number;
   locationAddress: string;
   areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  municipalityType?: CivicIssue['municipalityType'];
+  pinCode?: string;
+  landmark?: string;
   priority: IssuePriority;
   status: IssueStatus;
   assignedDepartmentId?: string;
@@ -48,10 +55,17 @@ export function toPublicMapIssue(issue: CivicIssue): PublicMapIssue {
     description: issue.description,
     categoryId: issue.categoryId,
     categoryName: issue.categoryName,
+    subcategory: issue.subcategory,
     latitude: issue.latitude,
     longitude: issue.longitude,
     locationAddress: issue.locationAddress,
     areaWard: issue.areaWard,
+    stateUt: issue.stateUt,
+    district: issue.district,
+    cityTown: issue.cityTown,
+    municipalityType: issue.municipalityType,
+    pinCode: issue.pinCode,
+    landmark: issue.landmark,
     priority: issue.priority,
     status: issue.status,
     assignedDepartmentId: issue.assignedDepartmentId,
@@ -157,6 +171,7 @@ export function paginateList<T>(
 
 export interface AreaSummaryStat {
   areaWard: string;
+  stateUt?: string;
   total: number;
   resolved: number;
   pending: number;
@@ -202,9 +217,11 @@ export function computeAreaSummaries(issues: CivicIssue[]): {
 
       const topCategory =
         Array.from(catCount.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'General';
+      const stateUt = group.find((i) => i.stateUt)?.stateUt;
 
       return {
         areaWard,
+        ...(stateUt ? { stateUt } : {}),
         total: group.length,
         resolved,
         pending,
@@ -301,6 +318,7 @@ export function buildSpatialQueryResult(params: {
   const status = sanitizePlainText(params.query.status, 40) || undefined;
   const priority = sanitizePlainText(params.query.priority, 20) || undefined;
   const area = sanitizePlainText(params.query.area, 100) || undefined;
+  const stateUt = sanitizePlainText(params.query.stateUt, 80) || undefined;
   const search = sanitizePlainText(params.query.search, 120) || undefined;
 
   let center: { latitude: number; longitude: number } | undefined;
@@ -334,6 +352,7 @@ export function buildSpatialQueryResult(params: {
     status,
     priority,
     area,
+    stateUt,
     search,
     bounds,
     center,
@@ -381,6 +400,10 @@ export interface GeocodeSuggestion {
   displayName: string;
   shortLabel: string;
   areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  pinCode?: string;
   latitude: number;
   longitude: number;
 }
@@ -388,22 +411,50 @@ export interface GeocodeSuggestion {
 export interface ReverseGeocodeResult {
   locationAddress: string;
   areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  pinCode?: string;
   latitude: number;
   longitude: number;
 }
 
-function formatShortAddress(
+function formatIndianShortAddress(
   displayName: string,
   addr?: Record<string, string | undefined>
-): { shortLabel: string; areaWard: string } {
+): {
+  shortLabel: string;
+  areaWard: string;
+  stateUt?: string;
+  district?: string;
+  cityTown?: string;
+  pinCode?: string;
+} {
   const road = [addr?.house_number, addr?.road].filter(Boolean).join(' ').trim();
-  const neighborhood =
-    addr?.neighbourhood || addr?.suburb || addr?.quarter || addr?.city_district || '';
-  const city = addr?.city || addr?.town || addr?.village || '';
-  const parts = [road || displayName.split(',')[0], neighborhood, city].filter(Boolean);
+  const locality =
+    addr?.neighbourhood ||
+    addr?.suburb ||
+    addr?.residential ||
+    addr?.quarter ||
+    addr?.city_district ||
+    '';
+  const cityTown = addr?.city || addr?.town || addr?.village || addr?.municipality || '';
+  const district = (addr?.state_district || addr?.county || cityTown || '').replace(/\s+District$/i, '').trim();
+  const stateUt = addr?.state || addr?.region || '';
+  const rawPostcode = (addr?.postcode || '').replace(/\s+/g, '');
+  const pinCode = /^[1-9][0-9]{5}$/.test(rawPostcode) ? rawPostcode : undefined;
+
+  const parts = [road || displayName.split(',')[0], locality, cityTown, stateUt].filter(Boolean);
   const shortLabel = parts.join(', ').slice(0, 280) || displayName.slice(0, 280);
-  const areaWard = (neighborhood || city || 'Central District').slice(0, 100);
-  return { shortLabel, areaWard };
+  const areaWard = (locality || cityTown || district || 'Municipal Ward').slice(0, 100);
+  return {
+    shortLabel,
+    areaWard,
+    ...(stateUt ? { stateUt } : {}),
+    ...(district ? { district } : {}),
+    ...(cityTown ? { cityTown } : {}),
+    ...(pinCode ? { pinCode } : {}),
+  };
 }
 
 export async function geocodeAddressNominatim(
@@ -412,16 +463,16 @@ export async function geocodeAddressNominatim(
 ): Promise<GeocodeSuggestion[]> {
   const q = sanitizePlainText(rawQuery, 180);
   if (q.length < 3) {
-    throw new SpatialQueryError('Enter at least 3 characters to search a location.', 400);
+    throw new SpatialQueryError('Enter at least 3 characters to search a location in India.', 400);
   }
   const safeLimit = Math.min(8, Math.max(1, Math.floor(limitCount)));
-  const cacheKey = `${q.toLowerCase()}::${safeLimit}`;
+  const cacheKey = `in::${q.toLowerCase()}::${safeLimit}`;
   const cached = geocodeCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.value;
   }
 
-  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=${safeLimit}&q=${encodeURIComponent(
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=in&addressdetails=1&limit=${safeLimit}&q=${encodeURIComponent(
     q
   )}`;
 
@@ -431,7 +482,7 @@ export async function geocodeAddressNominatim(
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'CivicTrack-Municipal-Portal/1.0 (civic-issue-mapping)',
+        'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
         Accept: 'application/json',
       },
       signal: controller.signal,
@@ -457,8 +508,18 @@ export async function geocodeAddressNominatim(
         const latitude = Number(item.lat);
         const longitude = Number(item.lon);
         const displayName = sanitizePlainText(item.display_name, 300);
-        const { shortLabel, areaWard } = formatShortAddress(displayName, item.address);
-        return { displayName, shortLabel, areaWard, latitude, longitude };
+        const parsed = formatIndianShortAddress(displayName, item.address);
+        return {
+          displayName,
+          shortLabel: parsed.shortLabel,
+          areaWard: parsed.areaWard,
+          stateUt: parsed.stateUt,
+          district: parsed.district,
+          cityTown: parsed.cityTown,
+          pinCode: parsed.pinCode,
+          latitude,
+          longitude,
+        };
       })
       .filter((s) => isValidCoordinatePair(s.latitude, s.longitude));
 
@@ -498,7 +559,7 @@ export async function reverseGeocodeNominatim(
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'CivicTrack-Municipal-Portal/1.0 (civic-issue-mapping)',
+        'User-Agent': 'CivicTrack-India-Portal/1.0 (civic-issue-mapping)',
         Accept: 'application/json',
       },
       signal: controller.signal,
@@ -514,11 +575,15 @@ export async function reverseGeocodeNominatim(
       address?: Record<string, string | undefined>;
     };
     const displayName = sanitizePlainText(raw.display_name, 300) || `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-    const { shortLabel, areaWard } = formatShortAddress(displayName, raw.address);
+    const parsed = formatIndianShortAddress(displayName, raw.address);
 
     const result: ReverseGeocodeResult = {
-      locationAddress: shortLabel,
-      areaWard,
+      locationAddress: parsed.shortLabel,
+      areaWard: parsed.areaWard,
+      stateUt: parsed.stateUt,
+      district: parsed.district,
+      cityTown: parsed.cityTown,
+      pinCode: parsed.pinCode,
       latitude: Number(lat.toFixed(6)),
       longitude: Number(lng.toFixed(6)),
     };

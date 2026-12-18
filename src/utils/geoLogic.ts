@@ -34,6 +34,7 @@ export interface SpatialFilterParams {
   category?: string;
   status?: string;
   priority?: string;
+  stateUt?: string;
   area?: string;
   search?: string;
   bounds?: GeoBounds;
@@ -117,10 +118,21 @@ export function filterIssuesSpatial(
       return false;
     }
 
+    const stateLower = filters.stateUt?.trim().toLowerCase() ?? '';
+    if (
+      stateLower &&
+      stateLower !== 'all' &&
+      !(issue.stateUt ?? '').toLowerCase().includes(stateLower) &&
+      !issue.locationAddress.toLowerCase().includes(stateLower)
+    ) {
+      return false;
+    }
+
     if (
       areaLower &&
       areaLower !== 'all' &&
       !issue.areaWard.toLowerCase().includes(areaLower) &&
+      !(issue.cityTown ?? '').toLowerCase().includes(areaLower) &&
       !issue.locationAddress.toLowerCase().includes(areaLower)
     ) {
       return false;
@@ -136,6 +148,10 @@ export function filterIssuesSpatial(
         issue.title,
         issue.categoryName,
         issue.areaWard,
+        issue.cityTown ?? '',
+        issue.district ?? '',
+        issue.stateUt ?? '',
+        issue.pinCode ?? '',
         issue.locationAddress,
       ]
         .join(' ')
@@ -285,19 +301,34 @@ export function getCategoryMarkerMeta(
 ): CategoryMarkerMeta {
   const id = `${categoryId} ${categoryName ?? ''}`.toLowerCase();
 
-  if (id.includes('road') || id.includes('pothole')) {
+  if (id.includes('road') && !id.includes('sign')) {
     return {
       key: 'road',
-      label: 'Road Damage',
+      label: 'Road damage and potholes',
       accentHex: '#B45309',
-      // Road glyph
       svgPath: 'M4 19L8 5M20 19L16 5M12 7v2m0 4v2m0 3v1',
     };
   }
-  if (id.includes('garbage') || id.includes('waste') || id.includes('trash')) {
+  if (id.includes('pothole')) {
+    return {
+      key: 'road',
+      label: 'Road damage and potholes',
+      accentHex: '#B45309',
+      svgPath: 'M4 19L8 5M20 19L16 5M12 7v2m0 4v2m0 3v1',
+    };
+  }
+  if (id.includes('toilet')) {
+    return {
+      key: 'sanitation',
+      label: 'Public toilets and sanitation',
+      accentHex: '#0F766E',
+      svgPath: 'M12 3v3m-4 2h8l1 12H7L8 8zm-3 4h14',
+    };
+  }
+  if (id.includes('garbage') || id.includes('waste') || id.includes('trash') || id.includes('sanitation')) {
     return {
       key: 'garbage',
-      label: 'Garbage & Waste',
+      label: 'Garbage collection and sanitation',
       accentHex: '#4D7C0F',
       svgPath: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5',
     };
@@ -305,15 +336,15 @@ export function getCategoryMarkerMeta(
   if (id.includes('light') || id.includes('signal') || id.includes('traffic')) {
     return {
       key: 'streetlight',
-      label: 'Streetlights & Signals',
+      label: 'Streetlights & Traffic Signals',
       accentHex: '#D97706',
       svgPath: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.1 1.3 1.2 2.1h4.6c.1-.8.5-1.6 1.2-2.1A6 6 0 0 0 12 3z',
     };
   }
-  if (id.includes('drain') || id.includes('flood')) {
+  if (id.includes('drain') || id.includes('waterlogging') || id.includes('flood')) {
     return {
       key: 'drainage',
-      label: 'Drainage',
+      label: 'Drainage and waterlogging',
       accentHex: '#0369A1',
       svgPath: 'M3 8h18M5 12h14M7 16h10M8 8v8M12 8v8M16 8v8',
     };
@@ -321,36 +352,38 @@ export function getCategoryMarkerMeta(
   if (id.includes('water')) {
     return {
       key: 'water',
-      label: 'Water Supply',
+      label: 'Water supply problems',
       accentHex: '#0284C7',
       svgPath: 'M12 3s6 6.4 6 10.5a6 6 0 1 1-12 0C6 9.4 12 3 12 3z',
     };
   }
   if (
     id.includes('infra') ||
+    id.includes('footpath') ||
     id.includes('sidewalk') ||
+    id.includes('pedestrian') ||
     id.includes('park') ||
     id.includes('bridge') ||
     id.includes('construction')
   ) {
     return {
       key: 'infrastructure',
-      label: 'Public Infrastructure',
+      label: 'Public Infrastructure & Footpaths',
       accentHex: '#14532D',
       svgPath: 'M3 20h18M5 20V9l7-4 7 4v11M9 20v-5h6v5',
     };
   }
-  if (id.includes('sanitation') || id.includes('hygiene')) {
+  if (id.includes('stray') || id.includes('animal')) {
     return {
-      key: 'sanitation',
-      label: 'Sanitation',
-      accentHex: '#0F766E',
-      svgPath: 'M12 3v3m-4 2h8l1 12H7L8 8zm-3 4h14',
+      key: 'other',
+      label: 'Stray animal-related civic concerns',
+      accentHex: '#7C2D12',
+      svgPath: 'M12 13c-2.5 0-4.5 2-4.5 4.2 0 1.4 1.1 2.3 2.5 2.3.9 0 1.4-.3 2-.3s1.1.3 2 .3c1.4 0 2.5-.9 2.5-2.3C16.5 15 14.5 13 12 13z',
     };
   }
   return {
     key: 'other',
-    label: 'Public Hazard & Other',
+    label: 'Other civic issues',
     accentHex: '#475569',
     svgPath: 'M12 9v4m0 4h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
   };

@@ -424,6 +424,33 @@ export function validatePlatformSettingsInput(
     return n;
   };
 
+  const rawPolicy = body.workingHoursPolicy;
+  const workingHoursPolicy =
+    rawPolicy === 'working_hours_ist' || rawPolicy === '24x7_calendar'
+      ? rawPolicy
+      : '24x7_calendar';
+
+  const rawOverrides = Array.isArray(body.categorySlaOverrides)
+    ? body.categorySlaOverrides.slice(0, 15)
+    : [];
+  const categorySlaOverrides = rawOverrides
+    .map((entry) => {
+      if (!entry || typeof entry !== 'object') return null;
+      const item = entry as Record<string, unknown>;
+      const categoryId = sanitizePlainText(item.categoryId, 128);
+      if (!isValidFirestoreDocId(categoryId)) {
+        throw new AuthorityOpError('Category SLA override contains an invalid category identifier.', 400);
+      }
+      return {
+        categoryId,
+        criticalSlaHours: intRange(item.criticalSlaHours, `${categoryId} Critical SLA hours`, 1, 720),
+        highSlaHours: intRange(item.highSlaHours, `${categoryId} High SLA hours`, 1, 1440),
+        mediumSlaHours: intRange(item.mediumSlaHours, `${categoryId} Medium SLA hours`, 1, 2160),
+        lowSlaHours: intRange(item.lowSlaHours, `${categoryId} Low SLA hours`, 1, 4320),
+      };
+    })
+    .filter((v): v is NonNullable<typeof v> => v !== null);
+
   return {
     id: 'global',
     criticalSlaHours: intRange(body.criticalSlaHours, 'Critical SLA hours', 1, 720),
@@ -443,9 +470,12 @@ export function validatePlatformSettingsInput(
       1,
       168
     ),
+    workingHoursPolicy,
+    categorySlaOverrides,
     notifyOnAssignment: Boolean(body.notifyOnAssignment),
     notifyOnEscalation: Boolean(body.notifyOnEscalation),
     notifyOnResolution: Boolean(body.notifyOnResolution),
     notifyOnReopen: Boolean(body.notifyOnReopen),
   };
 }
+
