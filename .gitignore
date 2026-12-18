@@ -1,10 +1,48 @@
-node_modules/
-build/
-dist/
-coverage/
-.DS_Store
-*.log
-.env*
+# Environment files
+.env
+.env.*
 !.env.example
+!.env.template
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local configuration
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Private credentials and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+credentials.json
+service-account*.json
+firebase-adminsdk*.json
+
+# Temporary and runtime local files
 uploads/
+.cache/
+.tmp/
+temp/
+*.bak
+*.swp
 .playwright-cli/

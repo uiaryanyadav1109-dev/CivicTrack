@@ -188,6 +188,7 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
         "authorRole": { "type": "string", "enum": ["citizen", "authority", "admin"] },
+        "commentType": { "type": "string", "enum": ["public_comment", "info_request", "authority_update"] },
         "comment": { "type": "string", "minLength": 1, "maxLength": 1500 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
@@ -323,18 +324,92 @@
     },
     "Notification": {
       "title": "User Notification",
-      "description": "Targeted notification delivered to a citizen or authority user.",
+      "description": "Targeted notification delivered to a citizen, authority, department head, or admin user.",
       "type": "object",
       "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "title": { "type": "string", "minLength": 2, "maxLength": 140 },
         "message": { "type": "string", "minLength": 2, "maxLength": 600 },
-        "notificationType": { "type": "string", "enum": ["status_update", "assignment", "inspection", "escalation", "resolution", "verification", "system"] },
+        "notificationType": {
+          "type": "string",
+          "enum": [
+            "issue_submitted",
+            "status_update",
+            "assignment",
+            "comment",
+            "inspection",
+            "escalation",
+            "resolution",
+            "verification",
+            "ai_duplicate",
+            "department_alert",
+            "system"
+          ]
+        },
+        "category": { "type": "string", "enum": ["issues", "assignments", "updates", "system"] },
         "issueId": { "type": "string", "maxLength": 128 },
+        "complaintNumber": { "type": "string", "maxLength": 32 },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "destinationRoute": { "type": "string", "maxLength": 256 },
         "isRead": { "type": "boolean" },
+        "readAt": { "type": "string", "format": "date-time" },
+        "deliveryStatus": {
+          "type": "string",
+          "enum": ["in_app", "emailed", "email_skipped", "email_failed", "pending"]
+        },
+        "idempotencyKey": { "type": "string", "maxLength": 160 },
+        "metadata": { "type": "object" },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "title", "message", "notificationType", "isRead", "createdAt"]
+    },
+    "NotificationPreferences": {
+      "title": "User Notification Preferences",
+      "description": "User-configurable notification channels and category subscriptions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issueStatusUpdates": { "type": "boolean" },
+        "assignmentUpdates": { "type": "boolean" },
+        "commentsAndReplies": { "type": "boolean" },
+        "resolutionUpdates": { "type": "boolean" },
+        "departmentAnnouncements": { "type": "boolean" },
+        "systemNotifications": { "type": "boolean" },
+        "emailNotifications": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "issueStatusUpdates",
+        "assignmentUpdates",
+        "commentsAndReplies",
+        "resolutionUpdates",
+        "departmentAnnouncements",
+        "systemNotifications",
+        "emailNotifications",
+        "updatedAt"
+      ]
+    },
+    "NotificationOutboxEvent": {
+      "title": "Notification Outbox Event",
+      "description": "Idempotent event log tracking notification and email dispatch attempts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventType": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "issueId": { "type": "string", "maxLength": 128 },
+        "departmentId": { "type": "string", "maxLength": 128 },
+        "recipientIds": { "type": "array" },
+        "idempotencyKey": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "deliveryStatus": { "type": "string", "enum": ["pending", "delivered", "partial", "failed"] },
+        "attempts": { "type": "integer" },
+        "lastError": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "eventType", "actorUid", "recipientIds", "idempotencyKey", "deliveryStatus", "attempts", "createdAt", "updatedAt"]
     },
     "AuditLog": {
       "title": "Audit Log Entry",
@@ -493,7 +568,15 @@
     },
     "/notifications/{notificationId}": {
       "schema": { "$ref": "#/entities/Notification" },
-      "description": "User-scoped notification inbox."
+      "description": "User-scoped notification inbox with category, delivery status, and idempotency metadata."
+    },
+    "/notification_preferences/{userId}": {
+      "schema": { "$ref": "#/entities/NotificationPreferences" },
+      "description": "User notification channel and category preferences."
+    },
+    "/notification_outbox/{eventId}": {
+      "schema": { "$ref": "#/entities/NotificationOutboxEvent" },
+      "description": "Reliable event outbox tracking notification and optional email dispatch attempts."
     },
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },

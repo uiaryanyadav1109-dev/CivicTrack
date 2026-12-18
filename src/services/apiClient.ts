@@ -1,16 +1,21 @@
 import { auth } from '../lib/firebase';
 import type {
+  AdminAnalyticsPayload,
   AiCategorySuggestion,
   AiInsightsReport,
   AiIssueSummary,
   AiPriorityRecommendation,
   AiTriageAnalysis,
+  AnalyticsFilterState,
   AreaSummaryStat,
   AuthorityAssistantResponse,
+  CivicAiInsightsSummary,
   CivicIssue,
   GeocodeSuggestion,
   IssueCategory,
   IssuePriority,
+  PublicTransparencyPayload,
+  RecurringHotspotTrend,
   ReverseGeocodeResult,
 } from '../types/civic';
 import type { HeatmapPoint } from '../utils/geoLogic';
@@ -427,4 +432,125 @@ export async function validatePlatformSettingsApi(
     body: JSON.stringify(settings),
   });
   return parseJsonResponse<{ valid: boolean }>(res);
+}
+
+// --- Phase 10: Analytics, Public Transparency & Civic Intelligence APIs ---
+
+function buildAnalyticsQueryParams(filters: Partial<AnalyticsFilterState>): URLSearchParams {
+  const qs = new URLSearchParams();
+  if (filters.datePreset) qs.set('datePreset', filters.datePreset);
+  if (filters.fromDate) qs.set('fromDate', filters.fromDate);
+  if (filters.toDate) qs.set('toDate', filters.toDate);
+  if (filters.departmentId && filters.departmentId !== 'all') {
+    qs.set('departmentId', filters.departmentId);
+  }
+  if (filters.categoryId && filters.categoryId !== 'all') {
+    qs.set('categoryId', filters.categoryId);
+  }
+  if (filters.status && filters.status !== 'all') qs.set('status', filters.status);
+  if (filters.priority && filters.priority !== 'all') qs.set('priority', filters.priority);
+  if (filters.areaWard && filters.areaWard !== 'all') qs.set('areaWard', filters.areaWard);
+  if (filters.officerId && filters.officerId !== 'all') qs.set('officerId', filters.officerId);
+  if (filters.granularity) qs.set('granularity', filters.granularity);
+  return qs;
+}
+
+export async function fetchPublicAnalytics(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<PublicTransparencyPayload> {
+  const qs = buildAnalyticsQueryParams(filters);
+  const res = await fetch(`/api/analytics/public?${qs.toString()}`);
+  return parseJsonResponse(res);
+}
+
+export async function fetchAdminAnalytics(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<AdminAnalyticsPayload> {
+  const headers = await getAuthHeaders();
+  const qs = buildAnalyticsQueryParams(filters);
+  const res = await fetch(`/api/analytics/admin?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchDepartmentAnalytics(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<AdminAnalyticsPayload> {
+  const headers = await getAuthHeaders();
+  const qs = buildAnalyticsQueryParams(filters);
+  const res = await fetch(`/api/analytics/departments?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchOfficerAnalytics(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<AdminAnalyticsPayload> {
+  const headers = await getAuthHeaders();
+  const qs = buildAnalyticsQueryParams(filters);
+  const res = await fetch(`/api/analytics/officers?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchAnalyticsTrends(
+  filters: Partial<AnalyticsFilterState> = {},
+  useAuthorityToken = false
+): Promise<{
+  source: 'firestore' | 'demonstration';
+  generatedAt: string;
+  totalAnalyzed: number;
+  hotspots: RecurringHotspotTrend[];
+  methodologyNote: string;
+}> {
+  const headers = useAuthorityToken ? await getOptionalAuthHeaders() : {};
+  const qs = buildAnalyticsQueryParams(filters);
+  const res = await fetch(`/api/analytics/trends?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function generateAnalyticsAiSummary(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<CivicAiInsightsSummary> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/analytics/ai-summary', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filters }),
+  });
+  return parseJsonResponse(res);
+}
+
+export function buildPublicAnalyticsCsvUrl(filters: Partial<AnalyticsFilterState> = {}): string {
+  const qs = buildAnalyticsQueryParams(filters);
+  qs.set('scope', 'public');
+  qs.set('format', 'csv');
+  return `/api/analytics/export?${qs.toString()}`;
+}
+
+export async function downloadExecutiveAnalyticsCsv(
+  filters: Partial<AnalyticsFilterState> = {}
+): Promise<void> {
+  const headers = await getAuthHeaders();
+  const qs = buildAnalyticsQueryParams(filters);
+  qs.set('scope', 'executive');
+  qs.set('format', 'csv');
+
+  const res = await fetch(`/api/analytics/export?${qs.toString()}`, { headers });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: 'Export failed.' }));
+    throw new Error(typeof err.error === 'string' ? err.error : 'Export failed.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `civictrack-executive-analytics.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function invalidateAnalyticsCacheClient(): Promise<void> {
+  const headers = await getOptionalAuthHeaders();
+  if (!headers.Authorization) return;
+  await fetch('/api/analytics/cache/invalidate', { method: 'POST', headers }).catch(() => {});
 }

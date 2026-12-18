@@ -30,7 +30,7 @@ test('validateImageBuffer rejects executable or disguised HTML payloads', () => 
   const fakePayload = Buffer.from('<script>alert(1)</script>html payload');
   const res = validateImageBuffer(fakePayload, 'image/png');
   assert.equal(res.valid, false);
-  assert.match(res.error ?? '', /Unsupported file format/i);
+  assert.match(res.error ?? '', /Executable, markup, or SVG payloads are strictly prohibited/i);
 });
 
 test('validateImageBuffer rejects MIME spoofing mismatch', () => {

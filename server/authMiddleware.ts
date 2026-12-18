@@ -107,6 +107,24 @@ export async function requireAuth(
   }
 }
 
+export function requireVerifiedEmail(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+): void {
+  if (!req.authUser) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+  if (!req.authUser.emailVerified) {
+    res.status(403).json({
+      error: 'Email verification required before performing this action.',
+    });
+    return;
+  }
+  next();
+}
+
 export function getConfiguredProjectId(): string {
   return projectId;
 }

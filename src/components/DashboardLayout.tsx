@@ -55,7 +55,12 @@ export function DashboardLayout({
           { label: 'AI Insights & Assistant', to: '/authority/ai-insights', icon: Cpu },
         ]
       : []),
-    ...(role === 'admin' ? [{ label: 'Admin Governance', to: '/admin', icon: Shield }] : []),
+    ...(role === 'admin'
+      ? [
+          { label: 'Admin Governance', to: '/admin', icon: Shield },
+          { label: 'Executive Analytics', to: '/admin/analytics', icon: BarChart3 },
+        ]
+      : []),
     { label: 'Notifications', to: '/notifications', icon: Bell },
     { label: 'Profile Settings', to: '/profile', icon: UserCircle },
   ];

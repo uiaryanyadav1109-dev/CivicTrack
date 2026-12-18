@@ -233,11 +233,12 @@ service cloud.firestore {
 
     function isValidComment(data) {
       return data.keys().hasAll(['issueId', 'userId', 'authorName', 'authorRole', 'comment', 'createdAt']) &&
-        data.keys().hasOnly(['issueId', 'userId', 'authorName', 'authorRole', 'comment', 'createdAt']) &&
+        data.keys().hasOnly(['issueId', 'userId', 'authorName', 'authorRole', 'commentType', 'comment', 'createdAt']) &&
         isValidId(data.issueId) &&
         isValidId(data.userId) &&
         data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
         data.authorRole in ['citizen', 'authority', 'admin'] &&
+        (!('commentType' in data) || data.commentType in ['public_comment', 'info_request', 'authority_update']) &&
         data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1500 &&
         data.createdAt is timestamp;
     }
@@ -378,14 +379,77 @@ service cloud.firestore {
 
     function isValidNotification(data) {
       return data.keys().hasAll(['userId', 'title', 'message', 'notificationType', 'isRead', 'createdAt']) &&
-        data.keys().hasOnly(['userId', 'title', 'message', 'notificationType', 'issueId', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'title', 'message', 'notificationType', 'category',
+          'issueId', 'complaintNumber', 'departmentId', 'destinationRoute',
+          'isRead', 'readAt', 'deliveryStatus', 'idempotencyKey', 'metadata', 'createdAt'
+        ]) &&
         isValidId(data.userId) &&
         data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
         data.message is string && data.message.size() >= 2 && data.message.size() <= 600 &&
-        data.notificationType in ['status_update', 'assignment', 'inspection', 'escalation', 'resolution', 'verification', 'system'] &&
+        data.notificationType in [
+          'issue_submitted', 'status_update', 'assignment', 'comment',
+          'inspection', 'escalation', 'resolution', 'verification',
+          'ai_duplicate', 'department_alert', 'system'
+        ] &&
         data.isRead is bool &&
         data.createdAt is timestamp &&
-        (!('issueId' in data) || (data.issueId is string && data.issueId.size() <= 128));
+        (!('id' in data) || isValidId(data.id)) &&
+        (!('category' in data) || data.category in ['issues', 'assignments', 'updates', 'system']) &&
+        (!('issueId' in data) || (data.issueId is string && data.issueId.size() <= 128)) &&
+        (!('complaintNumber' in data) || (data.complaintNumber is string && data.complaintNumber.size() <= 32)) &&
+        (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('destinationRoute' in data) || (data.destinationRoute is string && data.destinationRoute.size() <= 256)) &&
+        (!('readAt' in data) || data.readAt is timestamp) &&
+        (!('deliveryStatus' in data) || data.deliveryStatus in ['in_app', 'emailed', 'email_skipped', 'email_failed', 'pending']) &&
+        (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 160)) &&
+        (!('metadata' in data) || (data.metadata is map && data.metadata.keys().size() <= 10));
+    }
+
+    function isValidNotificationPreferences(data) {
+      return data.keys().hasAll([
+          'uid', 'issueStatusUpdates', 'assignmentUpdates', 'commentsAndReplies',
+          'resolutionUpdates', 'departmentAnnouncements', 'systemNotifications',
+          'emailNotifications', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'issueStatusUpdates', 'assignmentUpdates', 'commentsAndReplies',
+          'resolutionUpdates', 'departmentAnnouncements', 'systemNotifications',
+          'emailNotifications', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.issueStatusUpdates is bool &&
+        data.assignmentUpdates is bool &&
+        data.commentsAndReplies is bool &&
+        data.resolutionUpdates is bool &&
+        data.departmentAnnouncements is bool &&
+        data.systemNotifications is bool &&
+        data.emailNotifications is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotificationOutbox(data) {
+      return data.keys().hasAll([
+          'id', 'eventType', 'actorUid', 'recipientIds', 'idempotencyKey',
+          'deliveryStatus', 'attempts', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'eventType', 'actorUid', 'issueId', 'departmentId', 'recipientIds',
+          'idempotencyKey', 'deliveryStatus', 'attempts', 'lastError', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.eventType is string && data.eventType.size() >= 2 && data.eventType.size() <= 80 &&
+        isValidId(data.actorUid) &&
+        data.recipientIds is list && data.recipientIds.size() <= 50 &&
+        (data.recipientIds.size() == 0 || (data.recipientIds[0] is string && data.recipientIds[0].size() <= 128)) &&
+        data.idempotencyKey is string && data.idempotencyKey.size() >= 2 && data.idempotencyKey.size() <= 160 &&
+        data.deliveryStatus in ['pending', 'delivered', 'partial', 'failed'] &&
+        data.attempts is int && data.attempts >= 0 && data.attempts <= 20 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('issueId' in data) || (data.issueId is string && data.issueId.size() <= 128)) &&
+        (!('departmentId' in data) || (data.departmentId is string && data.departmentId.size() <= 128)) &&
+        (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 400));
     }
 
     function isValidAuditLog(data) {
@@ -689,6 +753,7 @@ service cloud.firestore {
           incoming().issueId == issueId &&
           incoming().userId == request.auth.uid &&
           incoming().createdAt == request.time &&
+          (!('commentType' in incoming()) || incoming().commentType == 'public_comment' || isAuthority() || isAdmin()) &&
           exists(/databases/$(database)/documents/issues/$(issueId));
         allow update: if false;
         allow delete: if isValidId(issueId) && isValidId(commentId) && (
@@ -808,16 +873,68 @@ service cloud.firestore {
         (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isValidId(notificationId) && isVerifiedUser() &&
         isValidNotification(incoming()) &&
-        incoming().createdAt == request.time &&
-        (incoming().userId == request.auth.uid || isAuthority() || isAdmin());
+        incoming().createdAt == request.time && (
+          incoming().userId == request.auth.uid ||
+          isAuthority() ||
+          isAdmin() ||
+          (incoming().notificationType == 'comment' &&
+            ('issueId' in incoming()) &&
+            incoming().issueId is string &&
+            isValidId(incoming().issueId) &&
+            exists(/databases/$(database)/documents/issues/$(incoming().issueId)) && (
+              incoming().userId == get(/databases/$(database)/documents/issues/$(incoming().issueId)).data.citizenId ||
+              incoming().userId == get(/databases/$(database)/documents/issues/$(incoming().issueId)).data.assignedAuthorityId
+            ))
+        );
       allow update: if isValidId(notificationId) && isVerifiedUser() &&
         isValidNotification(incoming()) &&
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         (existing().userId == request.auth.uid || isAdmin()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+        incoming().diff(existing()).affectedKeys().hasOnly(['isRead', 'readAt']);
       allow delete: if isValidId(notificationId) && isSignedIn() &&
         (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /notification_preferences/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() &&
+        (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin()) &&
+        isValidNotificationPreferences(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isSignedIn() && (isOwner(userId) || isAdmin()) &&
+        isValidNotificationPreferences(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /notification_outbox/{eventId} {
+      allow get: if isValidId(eventId) && isSignedIn() && (
+        isAdmin() ||
+        existing().actorUid == request.auth.uid ||
+        ('departmentId' in existing() && isAuthorityInDept(existing().departmentId))
+      );
+      allow list: if isAdmin() ||
+        (isSignedIn() && resource.data.actorUid == request.auth.uid) ||
+        (isAuthority() && resource.data.departmentId == myAuthorityDoc().departmentId);
+      allow create: if isValidId(eventId) && isVerifiedUser() &&
+        isValidNotificationOutbox(incoming()) &&
+        incoming().id == eventId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId) && isVerifiedUser() &&
+        (isAdmin() || isAuthority() || existing().actorUid == request.auth.uid) &&
+        isValidNotificationOutbox(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().actorUid == existing().actorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['deliveryStatus', 'attempts', 'lastError', 'updatedAt']);
+      allow delete: if isValidId(eventId) && isAdmin();
     }
 
     match /audit_logs/{logId} {

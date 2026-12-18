@@ -8,20 +8,28 @@ import {
   ClipboardCheck,
   Clock,
   Cpu,
+  Flame,
   Inbox,
   Loader2,
   ShieldCheck,
   Timer,
+  Users,
   Wrench,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
-import { CategoryBreakdownChart } from '../components/AnalyticsCharts';
+import {
+  CategoryBreakdownChart,
+  ComplaintTrendChart,
+} from '../components/AnalyticsCharts';
 import { TableSkeleton } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { aiGenerateAuthorityInsights } from '../services/apiClient';
+import {
+  aiGenerateAuthorityInsights,
+  fetchDepartmentAnalytics,
+} from '../services/apiClient';
 import {
   fetchDepartments,
   fetchDepartmentInspections,
@@ -38,12 +46,14 @@ import {
   isIssueOverdueWithSettings,
 } from '../utils/authorityLogic';
 import type {
+  AdminAnalyticsPayload,
   AiInsightsReport,
   CivicIssue,
   Department,
   EscalationRecord,
   InspectionRecord,
   PlatformSettings,
+  TrendGranularity,
 } from '../types/civic';
 
 export default function AuthorityDashboardPage() {
@@ -61,9 +71,13 @@ export default function AuthorityDashboardPage() {
   const [aiLoading, setAiLoading] = useState(false);
   const [insights, setInsights] = useState<AiInsightsReport | null>(null);
   const [ackId, setAckId] = useState<string | null>(null);
+  const [deptAnalytics, setDeptAnalytics] = useState<AdminAnalyticsPayload | null>(null);
+  const [trendGranularity, setTrendGranularity] = useState<TrendGranularity>('monthly');
 
   const actorDeptId =
     profile?.role === 'authority' ? profile.departmentId || authorityMember?.departmentId : undefined;
+  const isHeadOrAdmin =
+    profile?.role === 'admin' || authorityMember?.authorityLevel === 'department_head';
 
   const loadDashboard = async () => {
     setLoading(true);
@@ -87,6 +101,18 @@ export default function AuthorityDashboardPage() {
   useEffect(() => {
     void loadDashboard();
   }, [actorDeptId, profile?.role]);
+
+  useEffect(() => {
+    if (!firebaseUser) return;
+    fetchDepartmentAnalytics({
+      granularity: trendGranularity,
+      departmentId: actorDeptId || 'all',
+    })
+      .then(setDeptAnalytics)
+      .catch(() => {
+        setDeptAnalytics(null);
+      });
+  }, [firebaseUser, actorDeptId, trendGranularity]);
 
   const activeDepartment = departments.find((d) => d.id === actorDeptId);
 
@@ -547,6 +573,128 @@ export default function AuthorityDashboardPage() {
                 </div>
               </section>
             </div>
+
+            {/* Department Analytics Trends & Officer Performance (Department Head / Admin) */}
+            {deptAnalytics && (
+              <div className="space-y-6">
+                <div className="grid gap-6 lg:grid-cols-12">
+                  <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-7">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-display text-lg font-semibold text-[#111827]">
+                          Department Resolution Trend
+                        </h2>
+                        <p className="text-xs text-[#64748B]">
+                          Submitted versus resolved volume scoped to your department.
+                        </p>
+                      </div>
+                      <select
+                        aria-label="Department trend granularity"
+                        value={trendGranularity}
+                        onChange={(e) => setTrendGranularity(e.target.value as TrendGranularity)}
+                        className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#111827]"
+                      >
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                        <option value="yearly">Yearly</option>
+                      </select>
+                    </div>
+                    <div className="mt-4">
+                      <ComplaintTrendChart
+                        data={deptAnalytics.trends}
+                        granularity={trendGranularity}
+                      />
+                    </div>
+                  </section>
+
+                  <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-5">
+                    <div className="flex items-center gap-2">
+                      <Flame className="h-4 w-4 text-amber-600" />
+                      <h2 className="font-display text-lg font-semibold text-[#111827]">
+                        Recurring Hotspots in Scope
+                      </h2>
+                    </div>
+                    <div className="mt-4 space-y-2.5">
+                      {deptAnalytics.recurringHotspots.length === 0 ? (
+                        <p className="text-xs text-[#64748B]">
+                          No recurring multi-incident clusters flagged within your department.
+                        </p>
+                      ) : (
+                        deptAnalytics.recurringHotspots.slice(0, 4).map((spot) => (
+                          <div
+                            key={spot.id}
+                            className="rounded-lg border border-amber-200 bg-amber-50/40 p-3 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2 font-semibold text-[#111827]">
+                              <span>{spot.areaWard}</span>
+                              <span className="font-mono text-amber-900">
+                                {spot.incidentCount} cases ({spot.unresolvedCount} open)
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[#64748B]">{spot.observation}</p>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </section>
+                </div>
+
+                {isHeadOrAdmin && deptAnalytics.officerPerformance.length > 0 && (
+                  <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-[#14532D]" />
+                      <div>
+                        <h2 className="font-display text-lg font-semibold text-[#111827]">
+                          Department Officer Workload Breakdown
+                        </h2>
+                        <p className="text-xs text-[#64748B]">
+                          {deptAnalytics.officerScopeNotice}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-slate-200 text-[#64748B]">
+                            <th className="py-2.5 pr-4">Officer</th>
+                            <th className="py-2.5 pr-4 text-right">Assigned</th>
+                            <th className="py-2.5 pr-4 text-right">Completed</th>
+                            <th className="py-2.5 pr-4 text-right">Pending</th>
+                            <th className="py-2.5 pr-4 text-right">Overdue</th>
+                            <th className="py-2.5 text-right">Avg Handling</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {deptAnalytics.officerPerformance.map((off) => (
+                            <tr key={off.officerId}>
+                              <td className="py-2.5 pr-4 font-semibold text-[#111827]">
+                                {off.officerName}
+                              </td>
+                              <td className="py-2.5 pr-4 text-right font-mono">
+                                {off.assignedCount}
+                              </td>
+                              <td className="py-2.5 pr-4 text-right font-mono text-[#14532D]">
+                                {off.completedCount}
+                              </td>
+                              <td className="py-2.5 pr-4 text-right font-mono">
+                                {off.pendingCount}
+                              </td>
+                              <td className="py-2.5 pr-4 text-right font-mono text-[#DC2626]">
+                                {off.overdueCount}
+                              </td>
+                              <td className="py-2.5 text-right font-mono">
+                                {off.avgHandlingHours > 0 ? `${off.avgHandlingHours}h` : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+              </div>
+            )}
 
             <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
               <div className="flex items-center justify-between">

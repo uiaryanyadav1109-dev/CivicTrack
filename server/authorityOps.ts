@@ -16,7 +16,7 @@ import {
   canDepartmentHandleCategory,
   isAuthorityWithinDepartment,
 } from '../src/utils/authorityLogic';
-import { sanitizePlainText } from './validation';
+import { isSafeMediaUrl, isValidFirestoreDocId, sanitizePlainText } from './validation';
 
 export class AuthorityOpError extends Error {
   statusCode: number;
@@ -53,6 +53,10 @@ export function authorizeAuthorityIssueAction(params: {
   targetDepartmentId?: string;
 }): void {
   const { actor, issue } = params;
+
+  if (!isValidFirestoreDocId(issue.id)) {
+    throw new AuthorityOpError('Invalid complaint identifier.', 400);
+  }
 
   if (actor.isActive === false) {
     throw new AuthorityOpError('Your account is currently deactivated. Contact an administrator.', 403);
@@ -216,6 +220,9 @@ export function validateStatusAndPriorityUpdate(params: {
 
   const resolutionDesc = sanitizePlainText(params.resolutionDescription, 2000);
   const afterImg = sanitizePlainText(params.afterImageUrl, 512);
+  if (afterImg && !isSafeMediaUrl(afterImg)) {
+    throw new AuthorityOpError('After-repair image URL must be an approved upload or HTTPS image.', 400);
+  }
   if (status === 'Resolved') {
     if (resolutionDesc.length < 10) {
       throw new AuthorityOpError(
@@ -270,8 +277,14 @@ export function validateInspectionSubmission(params: {
   const locationObservations = sanitizePlainText(params.locationObservations, 600);
   const recommendedNextAction = sanitizePlainText(params.recommendedNextAction, 500);
   const evidenceUrls = Array.isArray(params.evidenceUrls)
-    ? params.evidenceUrls.map((u) => sanitizePlainText(u, 512)).filter(Boolean).slice(0, 5)
+    ? params.evidenceUrls
+        .map((u) => sanitizePlainText(u, 512))
+        .filter(Boolean)
+        .slice(0, 5)
     : [];
+  if (evidenceUrls.some((url) => !isSafeMediaUrl(url))) {
+    throw new AuthorityOpError('Inspection evidence URLs must be approved uploads or HTTPS images.', 400);
+  }
 
   if (params.mode === 'complete' && findings.length < 8) {
     throw new AuthorityOpError(

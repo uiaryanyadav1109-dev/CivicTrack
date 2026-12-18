@@ -79,6 +79,25 @@ function toIso(val: unknown): string {
   return new Date().toISOString();
 }
 
+export function isSafeClientMediaUrl(url: unknown): url is string {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+  if (/^\/api\/uploads\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(trimmed)) return true;
+  if (/^\/src\/assets\/images\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp)$/.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
+    return !parsed.pathname.toLowerCase().endsWith('.svg');
+  } catch {
+    return false;
+  }
+}
+
+function filterSafeMediaUrls(urls: string[], max = 5): string[] {
+  return urls.filter((u) => isSafeClientMediaUrl(u)).map((u) => u.trim().slice(0, 512)).slice(0, max);
+}
+
 function mapIssueDoc(id: string, data: Record<string, unknown>): CivicIssue {
   return {
     id,
@@ -162,8 +181,8 @@ export async function ensureUserDocuments(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
-    if (params.photoURL) {
-      profilePayload.profileImage = params.photoURL.slice(0, 512);
+    if (params.photoURL && isSafeClientMediaUrl(params.photoURL)) {
+      profilePayload.profileImage = params.photoURL.trim().slice(0, 512);
     }
 
     const privatePayload: Record<string, unknown> = {
@@ -249,9 +268,9 @@ export async function updateUserProfileAndPrivateInfo(params: {
     if (existingUser.departmentId) {
       userUpdate.departmentId = existingUser.departmentId;
     }
-    if (params.profileImage !== undefined && params.profileImage.trim()) {
+    if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
       userUpdate.profileImage = params.profileImage.trim().slice(0, 512);
-    } else if (existingUser.profileImage) {
+    } else if (existingUser.profileImage && isSafeClientMediaUrl(existingUser.profileImage)) {
       userUpdate.profileImage = existingUser.profileImage;
     }
 
@@ -413,7 +432,7 @@ export async function createCivicIssue(params: {
     priority: params.priority,
     status: 'Submitted',
     supportCount: 0,
-    imageUrls: params.imageUrls.slice(0, 5),
+    imageUrls: filterSafeMediaUrls(params.imageUrls, 5),
     citizenVerified: false,
     aiAnalysisStatus: params.aiAnalysis ? 'completed' : params.aiAnalysisStatus ?? 'pending',
     isDemoSeed: false,
@@ -741,11 +760,11 @@ export async function authorityUpdateIssue(params: {
     if (params.resolutionDescription) {
       updateFields.resolutionDescription = params.resolutionDescription.trim().slice(0, 2000);
     }
-    if (params.beforeImageUrl) {
-      updateFields.beforeImageUrl = params.beforeImageUrl.slice(0, 512);
+    if (params.beforeImageUrl && isSafeClientMediaUrl(params.beforeImageUrl)) {
+      updateFields.beforeImageUrl = params.beforeImageUrl.trim().slice(0, 512);
     }
-    if (params.afterImageUrl) {
-      updateFields.afterImageUrl = params.afterImageUrl.slice(0, 512);
+    if (params.afterImageUrl && isSafeClientMediaUrl(params.afterImageUrl)) {
+      updateFields.afterImageUrl = params.afterImageUrl.trim().slice(0, 512);
     }
   }
 
@@ -1967,7 +1986,7 @@ export async function completeInspection(params: {
       const inspUpdate: Record<string, unknown> = {
         status: 'completed',
         findings: params.findings.trim().slice(0, 2000),
-        evidenceUrls: params.evidenceUrls.slice(0, 5),
+        evidenceUrls: filterSafeMediaUrls(params.evidenceUrls, 5),
         completedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };
@@ -1990,7 +2009,7 @@ export async function completeInspection(params: {
         completedAt: serverTimestamp(),
         status: 'completed',
         findings: params.findings.trim().slice(0, 2000),
-        evidenceUrls: params.evidenceUrls.slice(0, 5),
+        evidenceUrls: filterSafeMediaUrls(params.evidenceUrls, 5),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       };

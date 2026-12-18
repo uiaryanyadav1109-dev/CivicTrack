@@ -160,6 +160,15 @@ export const AuthorityAssistantSchema = z.object({
   insufficientData: z.boolean(),
 });
 
+export const AnalyticsInsightsSchema = z.object({
+  periodAnalyzed: z.string().min(2).max(160),
+  insufficientData: z.boolean(),
+  executiveSummary: z.string().min(10).max(1800),
+  observations: z.array(z.string().min(5).max(400)).min(1).max(6),
+  recommendations: z.array(z.string().min(5).max(400)).min(1).max(6),
+  dataLimitationsNote: z.string().min(5).max(600),
+});
+
 async function runWithTimeoutAndRetry<T>(
   operation: () => Promise<T>,
   options: { timeoutMs?: number; maxRetries?: number } = {}
@@ -740,6 +749,130 @@ export function createGeminiService(clientFactory: () => AiClientLike = defaultC
     };
   }
 
+  async function generateAnalyticsInsightsWithAI(params: {
+    periodLabel: string;
+    totalComplaints: number;
+    openComplaints: number;
+    resolvedComplaints: number;
+    overdueComplaints: number;
+    avgResolutionHours: number;
+    resolutionSuccessRatePercent: number;
+    topCategories: Array<{ name: string; total: number; resolved: number; overdue: number }>;
+    topHotspots: Array<{ areaWard: string; categoryName: string; incidentCount: number; unresolvedCount: number }>;
+    departmentSummary: Array<{ name: string; assigned: number; resolved: number; severityWeightedLoad: number }>;
+    scopeLabel: string;
+  }) {
+    if (params.totalComplaints < 2) {
+      return {
+        periodAnalyzed: params.periodLabel,
+        insufficientData: true,
+        executiveSummary:
+          `There are currently insufficient filtered complaints (${params.totalComplaints}) in ${params.scopeLabel} for "${params.periodLabel}" to establish reliable statistical trends.`,
+        observations: [
+          `Only ${params.totalComplaints} complaint record(s) matched the active filter criteria.`,
+        ],
+        recommendations: [
+          'Expand the date range or clear category/ward filters before generating trend-based recommendations.',
+        ],
+        dataLimitationsNote:
+          'Metrics reflect only recorded digital submissions; small sample sizes cannot support reliable comparative conclusions.',
+        humanReviewNotice:
+          'Advisory AI synthesis only. Municipal staff must verify underlying operational data before acting.',
+        modelName: MODEL_ID,
+      };
+    }
+
+    const ai = clientFactory();
+    const compactPayload = {
+      scope: sanitizeForAiPrompt(params.scopeLabel, 80),
+      period: sanitizeForAiPrompt(params.periodLabel, 120),
+      kpis: {
+        totalComplaints: params.totalComplaints,
+        openComplaints: params.openComplaints,
+        resolvedComplaints: params.resolvedComplaints,
+        overdueComplaints: params.overdueComplaints,
+        avgResolutionHours: params.avgResolutionHours,
+        resolutionSuccessRatePercent: params.resolutionSuccessRatePercent,
+      },
+      categories: params.topCategories.slice(0, 8).map((c) => ({
+        name: sanitizeForAiPrompt(c.name, 80),
+        total: c.total,
+        resolved: c.resolved,
+        overdue: c.overdue,
+      })),
+      hotspots: params.topHotspots.slice(0, 6).map((h) => ({
+        areaWard: sanitizeForAiPrompt(h.areaWard, 80),
+        categoryName: sanitizeForAiPrompt(h.categoryName, 80),
+        incidentCount: h.incidentCount,
+        unresolvedCount: h.unresolvedCount,
+      })),
+      departments: params.departmentSummary.slice(0, 8).map((d) => ({
+        name: sanitizeForAiPrompt(d.name, 80),
+        assigned: d.assigned,
+        resolved: d.resolved,
+        severityWeightedLoad: d.severityWeightedLoad,
+      })),
+    };
+
+    const prompt = [
+      'Generate a concise, grounded civic analytics briefing strictly from the aggregated JSON metrics below.',
+      'Rules:',
+      '- Identify the exact analysis period.',
+      '- Clearly separate factual Observations from advisory Recommendations.',
+      '- Never invent numbers, percentages, or department rankings not supported by the metrics.',
+      '- Do not judge departments solely on raw counts when severityWeightedLoad differs.',
+      '- Note sample-size or reporting limitations transparently.',
+      '',
+      `Aggregated Metrics JSON:\n${JSON.stringify(compactPayload)}`,
+    ].join('\n');
+
+    const interaction = await runWithTimeoutAndRetry(() =>
+      ai.interactions.create({
+        model: MODEL_ID,
+        input: prompt,
+        system_instruction:
+          'You are a civic data analyst for CivicTrack. Output valid JSON strictly adhering to provided aggregate statistics without PII or fabricated claims.',
+        generation_config: { thinking_level: 'low' },
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              periodAnalyzed: { type: 'string' },
+              insufficientData: { type: 'boolean' },
+              executiveSummary: { type: 'string' },
+              observations: { type: 'array', items: { type: 'string' } },
+              recommendations: { type: 'array', items: { type: 'string' } },
+              dataLimitationsNote: { type: 'string' },
+            },
+            required: [
+              'periodAnalyzed',
+              'insufficientData',
+              'executiveSummary',
+              'observations',
+              'recommendations',
+              'dataLimitationsNote',
+            ],
+          },
+        },
+      })
+    );
+
+    const validated = parseValidatedJson(
+      interaction.output_text,
+      AnalyticsInsightsSchema,
+      'analytics summary'
+    );
+    return {
+      ...validated,
+      modelName: MODEL_ID,
+      humanReviewNotice:
+        'Advisory AI analytical briefing generated from authorized aggregate statistics. Human interpretation is required before policy or resource decisions.',
+    };
+  }
+
   return {
     categorizeIssueWithAI,
     analyzeIssueWithAI,
@@ -747,6 +880,7 @@ export function createGeminiService(clientFactory: () => AiClientLike = defaultC
     summarizeIssueWithAI,
     generateAuthorityInsightsWithAI,
     askAuthorityAssistantWithAI,
+    generateAnalyticsInsightsWithAI,
   };
 }
 
@@ -757,3 +891,4 @@ export const recommendPriorityWithAI = defaultService.recommendPriorityWithAI;
 export const summarizeIssueWithAI = defaultService.summarizeIssueWithAI;
 export const generateAuthorityInsightsWithAI = defaultService.generateAuthorityInsightsWithAI;
 export const askAuthorityAssistantWithAI = defaultService.askAuthorityAssistantWithAI;
+export const generateAnalyticsInsightsWithAI = defaultService.generateAnalyticsInsightsWithAI;

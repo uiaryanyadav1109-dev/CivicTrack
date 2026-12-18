@@ -422,3 +422,184 @@ export interface AreaSummaryStat {
   centerLatitude: number;
   centerLongitude: number;
 }
+
+// --- Phase 10: Analytics, Transparency & Civic Intelligence Types ---
+
+export type AnalyticsDatePreset = '7d' | '30d' | '90d' | '365d' | 'all' | 'custom';
+export type TrendGranularity = 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+export interface AnalyticsFilterState {
+  datePreset: AnalyticsDatePreset;
+  fromDate: string;
+  toDate: string;
+  departmentId: string;
+  categoryId: string;
+  status: string;
+  priority: string;
+  areaWard: string;
+  officerId: string;
+  granularity: TrendGranularity;
+}
+
+export interface AnalyticsKpiSummary {
+  totalComplaints: number;
+  openComplaints: number;
+  resolvedComplaints: number;
+  pendingComplaints: number;
+  inProgressComplaints: number;
+  verifiedComplaints: number;
+  reopenedComplaints: number;
+  overdueComplaints: number;
+  criticalComplaints: number;
+  avgResolutionHours: number;
+  resolutionSuccessRatePercent: number;
+  citizenSatisfactionRatePercent: number | null;
+  periodReceived: number;
+  periodResolved: number;
+  periodReceivedDeltaPercent: number | null;
+  periodResolvedDeltaPercent: number | null;
+  periodLabel: string;
+}
+
+export interface TrendBucketPoint {
+  key: string;
+  label: string;
+  reported: number;
+  resolved: number;
+  reopened: number;
+  pendingAtSnapshot: number;
+}
+
+export interface CategoryAnalyticsRow {
+  categoryId: string;
+  categoryName: string;
+  total: number;
+  resolved: number;
+  pending: number;
+  overdue: number;
+  avgResolutionHours: number;
+  resolutionRatePercent: number;
+}
+
+export interface PriorityAnalyticsRow {
+  priority: IssuePriority;
+  count: number;
+  resolvedCount: number;
+  overdueCount: number;
+}
+
+export interface DepartmentPerformanceRow {
+  departmentId: string;
+  departmentName: string;
+  totalAssigned: number;
+  resolvedCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  avgResolutionHours: number;
+  resolutionRatePercent: number;
+  severityWeightedLoad: number;
+  workloadSharePercent: number;
+  activeOfficers: number;
+  contextNote: string;
+}
+
+export interface OfficerPerformanceRow {
+  officerId: string;
+  officerName: string;
+  departmentId: string;
+  departmentName: string;
+  authorityLevel: AuthorityLevel;
+  assignedCount: number;
+  completedCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  avgHandlingHours: number;
+  workloadPercent: number;
+  recentActivityAt: string | null;
+}
+
+export interface RecurringHotspotTrend {
+  id: string;
+  areaWard: string;
+  categoryId: string;
+  categoryName: string;
+  incidentCount: number;
+  unresolvedCount: number;
+  reopenTotal: number;
+  growthPercent: number | null;
+  centerLatitude: number;
+  centerLongitude: number;
+  radiusMeters: number;
+  supportingComplaintNumbers: string[];
+  observation: string;
+  distinctionNote: string;
+}
+
+export interface PublicResolvedSample {
+  id: string;
+  complaintNumber: string;
+  title: string;
+  categoryName: string;
+  areaWard: string;
+  status: IssueStatus;
+  priority: IssuePriority;
+  resolvedAt?: string;
+  resolutionHours?: number;
+  citizenVerified: boolean;
+}
+
+export interface AnalyticsMethodologyNote {
+  periodWindow: string;
+  comparisonWindow: string;
+  calculationNotes: string[];
+  limitations: string[];
+}
+
+export interface PublicTransparencyPayload {
+  source: 'firestore' | 'demonstration';
+  generatedAt: string;
+  cached: boolean;
+  filtersApplied: AnalyticsFilterState;
+  filterOptions: {
+    categories: Array<{ id: string; name: string }>;
+    departments: Array<{ id: string; name: string }>;
+    areas: string[];
+  };
+  kpis: AnalyticsKpiSummary;
+  trends: TrendBucketPoint[];
+  byCategory: CategoryAnalyticsRow[];
+  byStatus: Array<{ status: IssueStatus; count: number }>;
+  byPriority: PriorityAnalyticsRow[];
+  departmentAggregates: Array<{
+    departmentId: string;
+    departmentName: string;
+    totalAssigned: number;
+    resolvedCount: number;
+    pendingCount: number;
+    avgResolutionHours: number;
+    resolutionRatePercent: number;
+    severityWeightedLoad: number;
+    contextNote: string;
+  }>;
+  areaStats: AreaSummaryStat[];
+  recurringHotspots: RecurringHotspotTrend[];
+  recentlyResolved: PublicResolvedSample[];
+  methodology: AnalyticsMethodologyNote;
+}
+
+export interface AdminAnalyticsPayload extends PublicTransparencyPayload {
+  departmentPerformance: DepartmentPerformanceRow[];
+  officerPerformance: OfficerPerformanceRow[];
+  officerScopeNotice: string;
+}
+
+export interface CivicAiInsightsSummary {
+  periodAnalyzed: string;
+  insufficientData: boolean;
+  executiveSummary: string;
+  observations: string[];
+  recommendations: string[];
+  dataLimitationsNote: string;
+  humanReviewNotice: string;
+  modelName?: string;
+}

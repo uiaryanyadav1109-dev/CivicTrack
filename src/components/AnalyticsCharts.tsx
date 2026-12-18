@@ -1,4 +1,18 @@
+import { Cpu, Filter, RotateCcw } from 'lucide-react';
+import type {
+  AnalyticsDatePreset,
+  AnalyticsFilterState,
+  CategoryAnalyticsRow,
+  CivicAiInsightsSummary,
+  IssuePriority,
+  IssueStatus,
+  PriorityAnalyticsRow,
+  TrendBucketPoint,
+  TrendGranularity,
+} from '../types/civic';
+import { ISSUE_PRIORITIES, ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
 import type { CivicAnalyticsSummary } from '../utils/civicLogic';
+import { DEFAULT_ANALYTICS_FILTERS } from '../utils/analyticsLogic';
 
 export function CategoryBreakdownChart({
   data,
@@ -160,6 +174,556 @@ export function ResolutionTrendChart({
           <span className="h-2.5 w-2.5 rounded-sm bg-[#10B981]" />
           Resolved / Verified
         </span>
+      </div>
+    </div>
+  );
+}
+
+// --- Phase 10 Interactive Analytics Components ---
+
+export function CivicAnalyticsFilterBar({
+  filters,
+  onChange,
+  onReset,
+  categories,
+  departments,
+  areas,
+  officers,
+  hideDepartmentFilter = false,
+}: {
+  filters: AnalyticsFilterState;
+  onChange: (next: AnalyticsFilterState) => void;
+  onReset?: () => void;
+  categories: Array<{ id: string; name: string }>;
+  departments: Array<{ id: string; name: string }>;
+  areas: string[];
+  officers?: Array<{ officerId: string; officerName: string }>;
+  hideDepartmentFilter?: boolean;
+}) {
+  const update = <K extends keyof AnalyticsFilterState>(key: K, value: AnalyticsFilterState[K]) => {
+    onChange({ ...filters, [key]: value });
+  };
+
+  const resetAll = () => {
+    if (onReset) {
+      onReset();
+    } else {
+      onChange({ ...DEFAULT_ANALYTICS_FILTERS });
+    }
+  };
+
+  return (
+    <section
+      aria-label="Analytics filters"
+      className="print:hidden rounded-xl border border-[#E2E8F0] bg-white p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-[#14532D]" />
+          <span className="text-xs font-semibold text-[#111827]">
+            Interactive Analytical Filters
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-slate-200 bg-[#F8FAFC] p-0.5 text-[11px]">
+            {(
+              [
+                { id: '7d', label: '7D' },
+                { id: '30d', label: '30D' },
+                { id: '90d', label: '90D' },
+                { id: '365d', label: '1Y' },
+                { id: 'all', label: 'All' },
+                { id: 'custom', label: 'Custom' },
+              ] as Array<{ id: AnalyticsDatePreset; label: string }>
+            ).map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => update('datePreset', preset.id)}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  filters.datePreset === preset.id
+                    ? 'bg-[#14532D] text-white'
+                    : 'text-[#64748B] hover:text-[#111827]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            aria-label="Trend time granularity"
+            value={filters.granularity}
+            onChange={(e) => update('granularity', e.target.value as TrendGranularity)}
+            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#111827]"
+          >
+            <option value="daily">Daily Trend</option>
+            <option value="weekly">Weekly Trend</option>
+            <option value="monthly">Monthly Trend</option>
+            <option value="yearly">Yearly Trend</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={resetAll}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-[#64748B] hover:bg-slate-50 hover:text-[#111827]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+        {filters.datePreset === 'custom' && (
+          <>
+            <input
+              type="date"
+              aria-label="From date"
+              value={filters.fromDate}
+              onChange={(e) => update('fromDate', e.target.value)}
+              className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827]"
+            />
+            <input
+              type="date"
+              aria-label="To date"
+              value={filters.toDate}
+              onChange={(e) => update('toDate', e.target.value)}
+              className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#111827]"
+            />
+          </>
+        )}
+
+        {!hideDepartmentFilter && (
+          <select
+            aria-label="Filter by department"
+            value={filters.departmentId}
+            onChange={(e) => update('departmentId', e.target.value)}
+            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          >
+            <option value="all">All Departments</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <select
+          aria-label="Filter by category"
+          value={filters.categoryId}
+          onChange={(e) => update('categoryId', e.target.value)}
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        >
+          <option value="all">All Categories</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by status"
+          value={filters.status}
+          onChange={(e) => update('status', e.target.value)}
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        >
+          <option value="all">All Statuses</option>
+          {ISSUE_STATUS_PIPELINE.map((st) => (
+            <option key={st} value={st}>
+              {st}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by priority"
+          value={filters.priority}
+          onChange={(e) => update('priority', e.target.value)}
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        >
+          <option value="all">All Priorities</option>
+          {ISSUE_PRIORITIES.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+
+        <select
+          aria-label="Filter by area or ward"
+          value={filters.areaWard}
+          onChange={(e) => update('areaWard', e.target.value)}
+          className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+        >
+          <option value="all">All Wards / Areas</option>
+          {areas.map((a) => (
+            <option key={a} value={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+
+        {officers && officers.length > 0 && (
+          <select
+            aria-label="Filter by assigned officer"
+            value={filters.officerId}
+            onChange={(e) => update('officerId', e.target.value)}
+            className="rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#111827]"
+          >
+            <option value="all">All Officers</option>
+            {officers.map((off) => (
+              <option key={off.officerId} value={off.officerId}>
+                {off.officerName}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function ComplaintTrendChart({
+  data,
+  granularity,
+}: {
+  data: TrendBucketPoint[];
+  granularity: TrendGranularity;
+}) {
+  if (data.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-[#64748B]">
+        No complaint trend intervals match the active filters.
+      </p>
+    );
+  }
+
+  const maxVal = Math.max(1, ...data.flatMap((d) => [d.reported, d.resolved, d.reopened]));
+  const barWidth = 20;
+  const groupWidth = 86;
+  const chartHeight = 185;
+  const svgWidth = Math.max(360, data.length * groupWidth + 44);
+
+  return (
+    <div className="overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${svgWidth} ${chartHeight + 42}`}
+        className="h-56 w-full min-w-[300px]"
+        role="img"
+        aria-label={`Complaint volume and resolution trend (${granularity})`}
+      >
+        {[0, 0.25, 0.5, 0.75, 1].map((tick) => {
+          const y = chartHeight - tick * (chartHeight - 24);
+          return (
+            <g key={tick}>
+              <line
+                x1="28"
+                y1={y}
+                x2={svgWidth - 10}
+                y2={y}
+                stroke="#E2E8F0"
+                strokeDasharray="3 3"
+              />
+              <text x="6" y={y + 4} fontSize="10" fill="#94A3B8">
+                {Math.round(maxVal * tick)}
+              </text>
+            </g>
+          );
+        })}
+
+        {data.map((d, idx) => {
+          const xBase = 40 + idx * groupWidth;
+          const repH = d.reported > 0 ? Math.max(4, (d.reported / maxVal) * (chartHeight - 28)) : 0;
+          const resH = d.resolved > 0 ? Math.max(4, (d.resolved / maxVal) * (chartHeight - 28)) : 0;
+          const reoH = d.reopened > 0 ? Math.max(4, (d.reopened / maxVal) * (chartHeight - 28)) : 0;
+          return (
+            <g key={d.key}>
+              <rect
+                x={xBase}
+                y={chartHeight - repH}
+                width={barWidth}
+                height={repH}
+                rx="3"
+                fill="#14532D"
+              >
+                <title>{`${d.label}: ${d.reported} reported`}</title>
+              </rect>
+              <rect
+                x={xBase + barWidth + 4}
+                y={chartHeight - resH}
+                width={barWidth}
+                height={resH}
+                rx="3"
+                fill="#10B981"
+              >
+                <title>{`${d.label}: ${d.resolved} resolved`}</title>
+              </rect>
+              {d.reopened > 0 && (
+                <rect
+                  x={xBase + (barWidth + 4) * 2}
+                  y={chartHeight - reoH}
+                  width={10}
+                  height={reoH}
+                  rx="2"
+                  fill="#DC2626"
+                >
+                  <title>{`${d.label}: ${d.reopened} reopened`}</title>
+                </rect>
+              )}
+              <text
+                x={xBase + barWidth + 4}
+                y={chartHeight + 22}
+                textAnchor="middle"
+                fontSize="10.5"
+                fill="#64748B"
+              >
+                {d.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+
+      <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-[#64748B]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#14532D]" />
+          Submitted ({granularity})
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#10B981]" />
+          Resolved / Verified
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#DC2626]" />
+          Reopened
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function StatusDistributionChart({
+  data,
+}: {
+  data: Array<{ status: IssueStatus; count: number }>;
+}) {
+  const total = Math.max(
+    1,
+    data.reduce((sum, item) => sum + item.count, 0)
+  );
+  const colorByStatus: Record<IssueStatus, string> = {
+    Submitted: 'bg-slate-500',
+    'Under Review': 'bg-amber-500',
+    Assigned: 'bg-sky-600',
+    'In Progress': 'bg-blue-600',
+    Resolved: 'bg-[#10B981]',
+    Verified: 'bg-[#14532D]',
+    Reopened: 'bg-[#DC2626]',
+  };
+
+  return (
+    <div className="space-y-2.5">
+      {data.map((row) => {
+        const pct = Math.round((row.count / total) * 100);
+        return (
+          <div key={row.status} className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[#111827]">{row.status}</span>
+              <span className="font-mono text-[#64748B] tabular-nums">
+                {row.count} ({pct}%)
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full ${colorByStatus[row.status]} transition-all`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PriorityDistributionChart({
+  data,
+}: {
+  data: PriorityAnalyticsRow[];
+}) {
+  const maxCount = Math.max(1, ...data.map((d) => d.count));
+  const colorByPriority: Record<IssuePriority, string> = {
+    Critical: 'bg-[#DC2626]',
+    High: 'bg-[#F59E0B]',
+    Medium: 'bg-[#0284C7]',
+    Low: 'bg-slate-500',
+  };
+
+  return (
+    <div className="space-y-2.5">
+      {data.map((row) => {
+        const pct = Math.round((row.count / maxCount) * 100);
+        return (
+          <div key={row.priority} className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-[#111827]">{row.priority}</span>
+              <span className="font-mono text-[#64748B] tabular-nums">
+                {row.count} total · {row.resolvedCount} resolved
+                {row.overdueCount > 0 ? ` · ${row.overdueCount} overdue` : ''}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full ${colorByPriority[row.priority]} transition-all`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ResolutionPerformanceChart({
+  data,
+}: {
+  data: CategoryAnalyticsRow[];
+}) {
+  if (data.length === 0) {
+    return (
+      <p className="py-6 text-center text-sm text-[#64748B]">
+        No category analytics records in current filter window.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {data.map((row) => (
+        <div key={row.categoryId} className="space-y-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-[#111827]">{row.categoryName}</span>
+            <span className="font-mono text-[#64748B] tabular-nums">
+              {row.resolved}/{row.total} ({row.resolutionRatePercent}%) ·{' '}
+              {row.avgResolutionHours > 0 ? `${row.avgResolutionHours}h avg` : 'Pending resolution'}
+            </span>
+          </div>
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-[#10B981] transition-all"
+              style={{ width: `${row.resolutionRatePercent}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function DepartmentComparisonChart({
+  data,
+}: {
+  data: Array<{
+    departmentId: string;
+    departmentName: string;
+    totalAssigned: number;
+    resolvedCount: number;
+    avgResolutionHours: number;
+    resolutionRatePercent: number;
+    severityWeightedLoad: number;
+    contextNote: string;
+  }>;
+}) {
+  if (data.length === 0) {
+    return (
+      <p className="py-6 text-center text-sm text-[#64748B]">
+        No departmental activity in current filter window.
+      </p>
+    );
+  }
+
+  return (
+    <div className="space-y-3.5">
+      {data.map((dept) => (
+        <div
+          key={dept.departmentId}
+          className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3 text-xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-[#111827]">{dept.departmentName}</span>
+            <span className="font-mono text-[#14532D] tabular-nums">
+              {dept.resolvedCount}/{dept.totalAssigned} resolved ({dept.resolutionRatePercent}%) ·
+              Weighted load {dept.severityWeightedLoad}
+            </span>
+          </div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200">
+            <div
+              className="h-full rounded-full bg-[#14532D]"
+              style={{ width: `${dept.resolutionRatePercent}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] text-[#64748B]">{dept.contextNote}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function AiCivicBriefingPanel({
+  briefing,
+}: {
+  briefing: CivicAiInsightsSummary;
+}) {
+  return (
+    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[#F8FAFC] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+        <div className="flex items-center gap-2">
+          <Cpu className="h-4 w-4 text-[#14532D]" />
+          <span className="text-xs font-semibold text-[#14532D]">
+            Period Analyzed: {briefing.periodAnalyzed}
+          </span>
+        </div>
+        <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] text-[#64748B] border border-slate-200">
+          {briefing.modelName}
+        </span>
+      </div>
+
+      <p className="text-sm leading-relaxed text-[#111827]">{briefing.executiveSummary}</p>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-[#14532D]">
+            Grounded Observations (Facts)
+          </h4>
+          <ul className="mt-2 list-disc pl-4 space-y-1.5 text-xs text-[#111827]">
+            {briefing.observations.map((obs) => (
+              <li key={obs}>{obs}</li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-amber-800">
+            Advisory Recommendations (Requires Review)
+          </h4>
+          <ul className="mt-2 list-disc pl-4 space-y-1.5 text-xs text-[#111827]">
+            {briefing.recommendations.map((rec) => (
+              <li key={rec}>{rec}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <div className="space-y-1 border-t border-slate-200 pt-3 text-[11px] text-[#64748B]">
+        <p>
+          <strong>Data Limitations:</strong> {briefing.dataLimitationsNote}
+        </p>
+        <p>{briefing.humanReviewNotice}</p>
       </div>
     </div>
   );

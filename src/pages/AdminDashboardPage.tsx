@@ -2,12 +2,17 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertOctagon,
+  BarChart3,
   Building2,
   ClipboardList,
+  Cpu,
   Database,
+  Download,
   Edit3,
   FileText,
+  Flame,
   LayoutDashboard,
+  Loader2,
   Power,
   Save,
   Settings,
@@ -19,10 +24,28 @@ import {
 import { DashboardLayout } from '../components/DashboardLayout';
 import { StatCard } from '../components/StatCard';
 import { PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
+import {
+  AiCivicBriefingPanel,
+  CivicAnalyticsFilterBar,
+  ComplaintTrendChart,
+  PriorityDistributionChart,
+  ResolutionPerformanceChart,
+  StatusDistributionChart,
+} from '../components/AnalyticsCharts';
+import {
+  CivicPrintReportButton,
+  CivicReportPrintView,
+} from '../components/CivicReportPrintView';
 import { FormField, SearchFilterBar, TableSkeleton } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { checkBackendHealth } from '../services/apiClient';
+import {
+  checkBackendHealth,
+  downloadExecutiveAnalyticsCsv,
+  fetchAdminAnalytics,
+  generateAnalyticsAiSummary,
+  invalidateAnalyticsCacheClient,
+} from '../services/apiClient';
 import {
   adminCreateCategory,
   adminCreateDepartment,
@@ -44,15 +67,19 @@ import {
   updateEscalationStatus,
 } from '../services/civicService';
 import { computeCivicAnalytics } from '../utils/civicLogic';
+import { DEFAULT_ANALYTICS_FILTERS } from '../utils/analyticsLogic';
 import {
   canDepartmentBeDeleted,
   DEFAULT_PLATFORM_SETTINGS,
   isIssueOverdueWithSettings,
 } from '../utils/authorityLogic';
 import type {
+  AdminAnalyticsPayload,
+  AnalyticsFilterState,
   AuditLogEntry,
   AuthorityLevel,
   AuthorityMember,
+  CivicAiInsightsSummary,
   CivicIssue,
   Department,
   EscalationRecord,
@@ -64,6 +91,7 @@ import type {
 
 type AdminTab =
   | 'overview'
+  | 'analytics'
   | 'users'
   | 'departments'
   | 'oversight'
@@ -71,11 +99,23 @@ type AdminTab =
   | 'audit'
   | 'settings';
 
-export default function AdminDashboardPage() {
+export default function AdminDashboardPage({
+  initialTab = 'overview',
+}: {
+  initialTab?: AdminTab;
+}) {
   const { firebaseUser, profile } = useAuth();
   const { pushToast } = useToast();
 
-  const [tab, setTab] = useState<AdminTab>('overview');
+  const [tab, setTab] = useState<AdminTab>(initialTab);
+  const [analyticsFilters, setAnalyticsFilters] = useState<AnalyticsFilterState>(
+    DEFAULT_ANALYTICS_FILTERS
+  );
+  const [adminAnalytics, setAdminAnalytics] = useState<AdminAnalyticsPayload | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [aiBriefing, setAiBriefing] = useState<CivicAiInsightsSummary | null>(null);
+  const [aiBriefingLoading, setAiBriefingLoading] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [authorities, setAuthorities] = useState<AuthorityMember[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -152,8 +192,71 @@ export default function AdminDashboardPage() {
   };
 
   useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
     void loadAll();
   }, []);
+
+  useEffect(() => {
+    if (tab !== 'analytics') return;
+    let active = true;
+    setAnalyticsLoading(true);
+    const timer = setTimeout(() => {
+      fetchAdminAnalytics(analyticsFilters)
+        .then((res) => {
+          if (!active) return;
+          setAdminAnalytics(res);
+          setAnalyticsLoading(false);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setAnalyticsLoading(false);
+          pushToast({
+            title: 'Analytics fetch failed',
+            message: err instanceof Error ? err.message : 'Unable to compute executive metrics.',
+            variant: 'error',
+          });
+        });
+    }, 100);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [tab, analyticsFilters, pushToast]);
+
+  const handleGenerateExecutiveBriefing = async () => {
+    setAiBriefingLoading(true);
+    try {
+      const report = await generateAnalyticsAiSummary(analyticsFilters);
+      setAiBriefing(report);
+    } catch (err) {
+      pushToast({
+        title: 'AI analytical summary unavailable',
+        message: err instanceof Error ? err.message : 'Unable to generate executive briefing.',
+        variant: 'error',
+      });
+    } finally {
+      setAiBriefingLoading(false);
+    }
+  };
+
+  const handleExportExecutiveCsv = async () => {
+    setExportingCsv(true);
+    try {
+      await downloadExecutiveAnalyticsCsv(analyticsFilters);
+      pushToast({ title: 'Executive analytics CSV downloaded', variant: 'success' });
+    } catch (err) {
+      pushToast({
+        title: 'Export failed',
+        message: err instanceof Error ? err.message : 'Unable to download executive CSV.',
+        variant: 'error',
+      });
+    } finally {
+      setExportingCsv(false);
+    }
+  };
 
   const summary = useMemo(() => computeCivicAnalytics(issues), [issues]);
   const overdueIssues = useMemo(
@@ -469,6 +572,7 @@ export default function AdminDashboardPage() {
         actorUid: firebaseUser.uid,
         actorName: profile.fullName,
       });
+      await invalidateAnalyticsCacheClient();
       pushToast({
         title: `Seeded ${count} demonstration records to Firestore`,
         variant: 'success',
@@ -579,10 +683,11 @@ export default function AdminDashboardPage() {
           />
         </div>
 
-        {/* 7-Section Governance Navigation */}
-        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
+        {/* 8-Section Governance Navigation */}
+        <div className="print:hidden flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1.5">
           {[
             { id: 'overview' as const, label: 'Overview', icon: LayoutDashboard },
+            { id: 'analytics' as const, label: 'Executive Analytics', icon: BarChart3 },
             { id: 'users' as const, label: 'Users & Authorities', icon: Users },
             { id: 'departments' as const, label: 'Departments', icon: Building2 },
             { id: 'oversight' as const, label: 'Complaint Oversight', icon: ClipboardList },
@@ -613,6 +718,321 @@ export default function AdminDashboardPage() {
           <TableSkeleton rows={5} />
         ) : (
           <>
+            {/* Executive Analytics & Civic Intelligence */}
+            {tab === 'analytics' && (
+              <div className="space-y-6">
+                <div className="print:hidden flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-[#111827]">
+                      Executive Civic Intelligence &amp; Performance Analytics
+                    </h2>
+                    <p className="text-xs text-[#64748B]">
+                      Severity-weighted departmental accountability, officer workload balance, and
+                      recurring hotspot trends.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={exportingCsv}
+                      onClick={handleExportExecutiveCsv}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#111827] hover:bg-slate-50 disabled:opacity-50"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#14532D]" />
+                      <span>{exportingCsv ? 'Exporting...' : 'Export Executive CSV'}</span>
+                    </button>
+                    <CivicPrintReportButton label="Print Executive Report" />
+                  </div>
+                </div>
+
+                <CivicAnalyticsFilterBar
+                  filters={analyticsFilters}
+                  onChange={setAnalyticsFilters}
+                  onReset={() => setAnalyticsFilters({ ...DEFAULT_ANALYTICS_FILTERS })}
+                  categories={adminAnalytics?.filterOptions.categories ?? []}
+                  departments={adminAnalytics?.filterOptions.departments ?? []}
+                  areas={adminAnalytics?.filterOptions.areas ?? []}
+                  officers={adminAnalytics?.officerPerformance ?? []}
+                />
+
+                {analyticsLoading && !adminAnalytics ? (
+                  <TableSkeleton rows={5} />
+                ) : adminAnalytics ? (
+                  <>
+                    <CivicReportPrintView
+                      title="Executive Municipal Governance & Analytics Report"
+                      scopeLabel="Platform Administrator — City-Wide Scope"
+                      payload={adminAnalytics}
+                    />
+
+                    <div className="print:hidden space-y-6">
+                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <StatCard
+                          label="Filtered Complaints"
+                          value={adminAnalytics.kpis.totalComplaints}
+                          sublabel={
+                            adminAnalytics.kpis.periodReceivedDeltaPercent !== null
+                              ? `${adminAnalytics.kpis.periodReceivedDeltaPercent >= 0 ? '+' : ''}${adminAnalytics.kpis.periodReceivedDeltaPercent}% vs prior period`
+                              : `${adminAnalytics.kpis.openComplaints} currently open`
+                          }
+                        />
+                        <StatCard
+                          label="Resolved & Verified"
+                          value={adminAnalytics.kpis.resolvedComplaints}
+                          tone="emerald"
+                          sublabel={
+                            adminAnalytics.kpis.citizenSatisfactionRatePercent !== null
+                              ? `${adminAnalytics.kpis.citizenSatisfactionRatePercent}% verified satisfaction`
+                              : 'Awaiting citizen verification'
+                          }
+                        />
+                        <StatCard
+                          label="Overdue & Critical"
+                          value={adminAnalytics.kpis.overdueComplaints}
+                          tone={adminAnalytics.kpis.overdueComplaints > 0 ? 'critical' : 'neutral'}
+                          sublabel={`${adminAnalytics.kpis.criticalComplaints} critical open · ${adminAnalytics.kpis.reopenedComplaints} reopened`}
+                        />
+                        <StatCard
+                          label="Avg Resolution Speed"
+                          value={
+                            adminAnalytics.kpis.avgResolutionHours > 0
+                              ? `${adminAnalytics.kpis.avgResolutionHours} hrs`
+                              : '—'
+                          }
+                          sublabel={`${adminAnalytics.kpis.resolutionSuccessRatePercent}% success rate`}
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-8">
+                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                            Complaint Lifecycle Trend ({analyticsFilters.granularity})
+                          </h3>
+                          <div className="mt-4">
+                            <ComplaintTrendChart
+                              data={adminAnalytics.trends}
+                              granularity={analyticsFilters.granularity}
+                            />
+                          </div>
+                        </section>
+
+                        <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 lg:col-span-4 space-y-5">
+                          <div>
+                            <h3 className="font-display text-sm font-semibold text-[#111827]">
+                              Status Pipeline
+                            </h3>
+                            <div className="mt-3">
+                              <StatusDistributionChart data={adminAnalytics.byStatus} />
+                            </div>
+                          </div>
+                          <div className="border-t border-slate-100 pt-4">
+                            <h3 className="font-display text-sm font-semibold text-[#111827]">
+                              Priority Load
+                            </h3>
+                            <div className="mt-3">
+                              <PriorityDistributionChart data={adminAnalytics.byPriority} />
+                            </div>
+                          </div>
+                        </section>
+                      </div>
+
+                      {/* Severity-Weighted Department Performance Table */}
+                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                        <div className="border-b border-slate-200 px-5 py-4">
+                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                            Department Performance &amp; Severity-Weighted Workload
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[#64748B]">
+                            Complexity-adjusted load ensures departments handling severe emergencies are
+                            evaluated fairly alongside turnaround speed.
+                          </p>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[#64748B]">
+                                <th className="px-4 py-3">Department</th>
+                                <th className="px-4 py-3 text-right">Assigned</th>
+                                <th className="px-4 py-3 text-right">Resolved</th>
+                                <th className="px-4 py-3 text-right">Overdue</th>
+                                <th className="px-4 py-3 text-right">Avg Hours</th>
+                                <th className="px-4 py-3 text-right">Severity Score</th>
+                                <th className="px-4 py-3 text-right">Rate</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {adminAnalytics.departmentPerformance.map((row) => (
+                                <tr key={row.departmentId}>
+                                  <td className="px-4 py-3">
+                                    <p className="font-semibold text-[#111827]">{row.departmentName}</p>
+                                    <p className="text-[11px] text-[#64748B]">{row.contextNote}</p>
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono">{row.totalAssigned}</td>
+                                  <td className="px-4 py-3 text-right font-mono text-[#14532D]">
+                                    {row.resolvedCount}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono text-[#DC2626]">
+                                    {row.overdueCount}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono">
+                                    {row.avgResolutionHours > 0 ? `${row.avgResolutionHours}h` : '—'}
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono">
+                                    {row.severityWeightedLoad} ({row.workloadSharePercent}%)
+                                  </td>
+                                  <td className="px-4 py-3 text-right font-mono font-semibold text-[#14532D]">
+                                    {row.resolutionRatePercent}%
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </section>
+
+                      {/* Officer Workload Insights (Operational Metrics Only) */}
+                      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+                        <div className="border-b border-slate-200 px-5 py-4">
+                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                            Officer Workload &amp; Handling Insights ({adminAnalytics.officerPerformance.length})
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[#64748B]">
+                            {adminAnalytics.officerScopeNotice}
+                          </p>
+                        </div>
+                        {adminAnalytics.officerPerformance.length === 0 ? (
+                          <p className="p-5 text-xs text-[#64748B]">
+                            No officer assignments recorded in the active filter scope.
+                          </p>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs">
+                              <thead>
+                                <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[#64748B]">
+                                  <th className="px-4 py-3">Officer</th>
+                                  <th className="px-4 py-3">Department</th>
+                                  <th className="px-4 py-3 text-right">Assigned</th>
+                                  <th className="px-4 py-3 text-right">Completed</th>
+                                  <th className="px-4 py-3 text-right">Pending</th>
+                                  <th className="px-4 py-3 text-right">Overdue</th>
+                                  <th className="px-4 py-3 text-right">Avg Handling</th>
+                                  <th className="px-4 py-3 text-right">Workload Share</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {adminAnalytics.officerPerformance.map((off) => (
+                                  <tr key={off.officerId}>
+                                    <td className="px-4 py-3">
+                                      <p className="font-semibold text-[#111827]">{off.officerName}</p>
+                                      <p className="text-[11px] capitalize text-[#64748B]">
+                                        {off.authorityLevel.replace('_', ' ')}
+                                      </p>
+                                    </td>
+                                    <td className="px-4 py-3 text-[#64748B]">{off.departmentName}</td>
+                                    <td className="px-4 py-3 text-right font-mono">{off.assignedCount}</td>
+                                    <td className="px-4 py-3 text-right font-mono text-[#14532D]">
+                                      {off.completedCount}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono">{off.pendingCount}</td>
+                                    <td className="px-4 py-3 text-right font-mono text-[#DC2626]">
+                                      {off.overdueCount}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono">
+                                      {off.avgHandlingHours > 0 ? `${off.avgHandlingHours}h` : '—'}
+                                    </td>
+                                    <td className="px-4 py-3 text-right font-mono">
+                                      {off.workloadPercent}%
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </section>
+
+                      {/* Category Speed + Recurring Hotspots */}
+                      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                          <h3 className="font-display text-base font-semibold text-[#111827]">
+                            Category Resolution &amp; Turnaround
+                          </h3>
+                          <div className="mt-4">
+                            <ResolutionPerformanceChart data={adminAnalytics.byCategory} />
+                          </div>
+                        </section>
+
+                        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                          <div className="flex items-center gap-2">
+                            <Flame className="h-4 w-4 text-amber-600" />
+                            <h3 className="font-display text-base font-semibold text-[#111827]">
+                              Recurring Civic Hotspots ({adminAnalytics.recurringHotspots.length})
+                            </h3>
+                          </div>
+                          <div className="mt-4 space-y-2.5">
+                            {adminAnalytics.recurringHotspots.length === 0 ? (
+                              <p className="text-xs text-[#64748B]">
+                                No recurring multi-incident hotspots under current filters.
+                              </p>
+                            ) : (
+                              adminAnalytics.recurringHotspots.map((spot) => (
+                                <div
+                                  key={spot.id}
+                                  className="rounded-lg border border-amber-200 bg-amber-50/40 p-3 text-xs"
+                                >
+                                  <div className="flex items-center justify-between gap-2 font-semibold text-[#111827]">
+                                    <span>
+                                      {spot.areaWard} · {spot.categoryName}
+                                    </span>
+                                    <span className="font-mono text-amber-900">
+                                      {spot.incidentCount} cases ({spot.unresolvedCount} open)
+                                    </span>
+                                  </div>
+                                  <p className="mt-1 text-[#64748B]">{spot.observation}</p>
+                                </div>
+                              ))
+                            )}
+                          </div>
+                        </section>
+                      </div>
+
+                      {/* Gemini Analytical Briefing */}
+                      <section className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex items-center gap-2">
+                            <Cpu className="h-5 w-5 text-[#14532D]" />
+                            <div>
+                              <h3 className="font-display text-base font-semibold text-[#111827]">
+                                Gemini Analytical Executive Briefing
+                              </h3>
+                              <p className="text-xs text-[#64748B]">
+                                Synthesized strictly from aggregated dashboard KPIs, hotspots, and
+                                severity-weighted department summaries (zero PII transmitted).
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={aiBriefingLoading}
+                            onClick={handleGenerateExecutiveBriefing}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                          >
+                            {aiBriefingLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                            <span>
+                              {aiBriefingLoading
+                                ? 'Analyzing Metrics...'
+                                : 'Generate Executive AI Summary'}
+                            </span>
+                          </button>
+                        </div>
+
+                        {aiBriefing && <AiCivicBriefingPanel briefing={aiBriefing} />}
+                      </section>
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            )}
             {/* 1. Overview Section */}
             {tab === 'overview' && (
               <div className="space-y-6">

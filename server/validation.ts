@@ -7,10 +7,22 @@ export interface ImageValidationResult {
   error?: string;
 }
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB
+
+const FORBIDDEN_DECLARED_MIMES = new Set([
+  'image/svg+xml',
+  'text/html',
+  'application/xhtml+xml',
+  'application/javascript',
+  'text/javascript',
+  'application/x-msdownload',
+  'application/x-sh',
+  'application/pdf',
+]);
 
 /**
- * Verifies real binary magic bytes rather than trusting client-supplied file extensions or headers.
+ * Verifies real binary magic bytes rather than trusting client-supplied file extensions or headers,
+ * and rejects SVG/script/executable payloads.
  */
 export function validateImageBuffer(
   buffer: Buffer,
@@ -24,6 +36,33 @@ export function validateImageBuffer(
   }
   if (buffer.length < 12) {
     return { valid: false, error: 'File is too small to be a valid image.' };
+  }
+
+  const normalizedMime = declaredMime?.toLowerCase().split(';')[0].trim();
+  if (normalizedMime && FORBIDDEN_DECLARED_MIMES.has(normalizedMime)) {
+    return {
+      valid: false,
+      error: `Forbidden file type (${normalizedMime}). Only JPEG, PNG, and WebP photographs are allowed.`,
+    };
+  }
+
+  // Reject text/script/executable headers early (SVG, HTML, PHP, shell scripts, Windows PE, ELF)
+  const headText = buffer.subarray(0, 64).toString('utf8').trimStart().toLowerCase();
+  if (
+    headText.startsWith('<svg') ||
+    headText.startsWith('<?xml') ||
+    headText.startsWith('<!doctype') ||
+    headText.startsWith('<html') ||
+    headText.startsWith('<script') ||
+    headText.startsWith('<?php') ||
+    headText.startsWith('#!') ||
+    (buffer[0] === 0x4d && buffer[1] === 0x5a) || // MZ executable
+    (buffer[0] === 0x7f && buffer[1] === 0x45 && buffer[2] === 0x4c && buffer[3] === 0x46) // ELF
+  ) {
+    return {
+      valid: false,
+      error: 'Executable, markup, or SVG payloads are strictly prohibited.',
+    };
   }
 
   let detectedMime: AllowedImageMime | undefined;
@@ -71,14 +110,14 @@ export function validateImageBuffer(
   }
 
   if (
-    declaredMime &&
-    declaredMime !== 'application/octet-stream' &&
-    declaredMime !== detectedMime &&
-    !(declaredMime === 'image/jpg' && detectedMime === 'image/jpeg')
+    normalizedMime &&
+    normalizedMime !== 'application/octet-stream' &&
+    normalizedMime !== detectedMime &&
+    !(normalizedMime === 'image/jpg' && detectedMime === 'image/jpeg')
   ) {
     return {
       valid: false,
-      error: `MIME mismatch: file header indicates ${detectedMime} but ${declaredMime} was declared.`,
+      error: `MIME mismatch: file header indicates ${detectedMime} but ${normalizedMime} was declared.`,
     };
   }
 
@@ -96,8 +135,80 @@ export function sanitizePlainText(input: unknown, maxLength = 2000): string {
     .slice(0, maxLength);
 }
 
+export function isValidFirestoreDocId(id: unknown): id is string {
+  return typeof id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
+}
+
 export function isSafeUploadFilename(filename: string): boolean {
   return /^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(filename);
+}
+
+export function getMimeForSafeFilename(filename: string): AllowedImageMime | null {
+  if (!isSafeUploadFilename(filename)) return null;
+  if (filename.endsWith('.jpg')) return 'image/jpeg';
+  if (filename.endsWith('.png')) return 'image/png';
+  if (filename.endsWith('.webp')) return 'image/webp';
+  return null;
+}
+
+export function isSafeMediaUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+  if (/^\/api\/uploads\/[a-f0-9-]{36}\.(jpg|png|webp)$/.test(trimmed)) return true;
+  if (/^\/src\/assets\/images\/[a-zA-Z0-9_.-]+\.(jpg|jpeg|png|webp)$/.test(trimmed)) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
+    return !parsed.pathname.toLowerCase().endsWith('.svg');
+  } catch {
+    return false;
+  }
+}
+
+export function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const SENSITIVE_KEY_PATTERN = /(authorization|token|apikey|api_key|secret|password|email|phone|cookie|bearer)/i;
+const SECRET_VALUE_REGEX =
+  /(Bearer\s+[A-Za-z0-9\-._~+/]+=*|AIza[0-9A-Za-z\-_]{20,}|sk-[A-Za-z0-9\-_]{16,}|SG\.[A-Za-z0-9\-_.]{16,}|re_[A-Za-z0-9\-_]{16,})/gi;
+
+export function redactSensitiveText(input: string): string {
+  return input
+    .replace(SECRET_VALUE_REGEX, '[REDACTED_SECRET]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[REDACTED_EMAIL]');
+}
+
+export function redactSensitiveData(value: unknown, depth = 0): unknown {
+  if (depth > 4) return '[TRUNCATED]';
+  if (typeof value === 'string') return redactSensitiveText(value);
+  if (Array.isArray(value)) return value.map((v) => redactSensitiveData(v, depth + 1));
+  if (value && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (SENSITIVE_KEY_PATTERN.test(k)) {
+        out[k] = '[REDACTED]';
+      } else {
+        out[k] = redactSensitiveData(v, depth + 1);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+
+export function sanitizeInternalErrorMessage(error: unknown, fallback: string, nodeEnv?: string): string {
+  if (nodeEnv === 'production') {
+    return fallback;
+  }
+  const msg = error instanceof Error ? error.message : fallback;
+  return redactSensitiveText(msg).slice(0, 300);
 }
 
 export function buildOpenApiSpec(serverUrl: string) {
@@ -123,7 +234,7 @@ export function buildOpenApiSpec(serverUrl: string) {
     paths: {
       '/api/health': {
         get: {
-          summary: 'Service health and integration status',
+          summary: 'Service health and integration status (non-secret booleans only)',
           responses: {
             '200': { description: 'Backend operational status' },
           },
@@ -141,12 +252,13 @@ export function buildOpenApiSpec(serverUrl: string) {
       },
       '/api/uploads/image': {
         post: {
-          summary: 'Validate and store civic issue or resolution photograph (JPEG/PNG/WebP, max 5MB)',
+          summary: 'Validate and store civic issue or resolution photograph (JPEG/PNG/WebP, max 5MB, verified active users only)',
           security: [{ FirebaseBearerAuth: [] }],
           responses: {
             '201': { description: 'Validated image stored and URL returned' },
             '400': { description: 'Invalid image signature or oversized file' },
             '401': { description: 'Unauthorized' },
+            '403': { description: 'Email verification or active account required' },
           },
         },
       },
@@ -356,6 +468,75 @@ export function buildOpenApiSpec(serverUrl: string) {
           responses: {
             '200': { description: 'Platform settings validated' },
             '403': { description: 'Administrator role required' },
+          },
+        },
+      },
+      '/api/analytics/public': {
+        get: {
+          summary: 'Public civic transparency KPIs, trends, area aggregates, and sanitized resolved highlights (PII stripped)',
+          responses: {
+            '200': { description: 'Aggregated public transparency payload' },
+            '400': { description: 'Invalid filter or date range parameter' },
+          },
+        },
+      },
+      '/api/analytics/admin': {
+        get: {
+          summary: 'Administrator executive analytics, severity-weighted department performance, and city-wide officer workload insights',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Executive analytics payload' },
+            '401': { description: 'Unauthorized' },
+            '403': { description: 'Administrator role required' },
+          },
+        },
+      },
+      '/api/analytics/departments': {
+        get: {
+          summary: 'Department performance analytics for authenticated authorities and administrators',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Department performance analytics payload' },
+            '403': { description: 'Authority or Administrator role required' },
+          },
+        },
+      },
+      '/api/analytics/officers': {
+        get: {
+          summary: 'Department-isolated officer handling metrics (Department Head or Administrator only)',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'Officer workload metrics payload' },
+            '403': { description: 'Department Head or Administrator role required' },
+          },
+        },
+      },
+      '/api/analytics/trends': {
+        get: {
+          summary: 'Recurring civic hotspot pattern detection (distinct from duplicate complaints)',
+          responses: {
+            '200': { description: 'Recurring area and category hotspot trends' },
+          },
+        },
+      },
+      '/api/analytics/ai-summary': {
+        post: {
+          summary: 'Generate grounded Gemini analytical briefing from authorized aggregated civic metrics',
+          security: [{ FirebaseBearerAuth: [] }],
+          responses: {
+            '200': { description: 'AI executive briefing with observations, recommendations, and limitations' },
+            '403': { description: 'Authority or Administrator role required' },
+            '503': { description: 'Gemini API key not configured' },
+          },
+        },
+      },
+      '/api/analytics/export': {
+        get: {
+          summary: 'Export formula-safe RFC 4180 CSV or printable report JSON (public or executive scope)',
+          responses: {
+            '200': { description: 'Downloadable CSV or JSON export' },
+            '401': { description: 'Unauthorized for executive scope' },
+            '403': { description: 'Insufficient role for executive export' },
           },
         },
       },

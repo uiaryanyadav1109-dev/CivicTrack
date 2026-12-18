@@ -9,15 +9,25 @@ import multer from 'multer';
 import { createServer as createViteServer } from 'vite';
 import {
   requireAuth,
+  requireVerifiedEmail,
   verifyFirebaseIdToken,
   AuthTokenError,
   getConfiguredProjectId,
   type AuthenticatedRequest,
 } from './server/authMiddleware';
 import {
+  validateServerEnv,
+  getSafeEnvDiagnostics,
+  isOriginAllowed,
+} from './server/env';
+import {
   validateImageBuffer,
   sanitizePlainText,
-  isSafeUploadFilename,
+  isValidFirestoreDocId,
+  getMimeForSafeFilename,
+  escapeHtml,
+  sanitizeInternalErrorMessage,
+  redactSensitiveText,
   buildOpenApiSpec,
 } from './server/validation';
 import {
@@ -62,40 +72,85 @@ import {
   summarizeIssueWithAI,
   generateAuthorityInsightsWithAI,
   askAuthorityAssistantWithAI,
+  generateAnalyticsInsightsWithAI,
   GeminiConfigError,
   GeminiUpstreamError,
   type CategoryOption,
   type ExistingIssueCandidate,
 } from './server/geminiService';
+import {
+  AnalyticsQueryError,
+  getAuthorizedAnalyticsService,
+  getPublicAnalyticsService,
+  getTrendsAnalyticsService,
+  invalidateAnalyticsCache,
+  parseAnalyticsFiltersFromQuery,
+} from './server/analyticsService';
+import { buildAnalyticsCsv } from './src/utils/analyticsLogic';
+
+const envReport = validateServerEnv(process.env, getConfiguredProjectId() || null);
+for (const warn of envReport.warnings) {
+  console.warn(`[CivicTrack Env] ${warn}`);
+}
+if (!envReport.valid) {
+  for (const err of envReport.errors) {
+    console.error(`[CivicTrack Env Error] ${err}`);
+  }
+  if (process.env.NODE_ENV === 'production') {
+    process.exit(1);
+  }
+}
 
 const PORT = Number(process.env.PORT) || 3000;
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-const allowedOrigins = new Set<string>([
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-]);
-if (process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL') {
-  try {
-    allowedOrigins.add(new URL(process.env.APP_URL).origin);
-  } catch {
-    // Ignore malformed APP_URL
+// HTTP Security Headers compatible with Leaflet/OSM, Google Fonts, Firebase Auth popups, and iframe preview
+app.use((req, res, next) => {
+  const isProd = process.env.NODE_ENV === 'production';
+  const scriptSrc = isProd
+    ? "script-src 'self' https://apis.google.com https://accounts.google.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://accounts.google.com";
+  const csp = [
+    "default-src 'self'",
+    scriptSrc,
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.googleusercontent.com",
+    "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://nominatim.openstreetmap.org",
+    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+
+  res.setHeader('Content-Security-Policy', csp);
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  if (isProd || req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   }
-}
+  next();
+});
+
+const allowedOrigins = envReport.allowedOrigins;
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin) || origin.endsWith('.run.app')) {
+      if (isOriginAllowed(origin, allowedOrigins, process.env.NODE_ENV)) {
         callback(null, true);
       } else {
         callback(new Error('Origin not permitted by CORS policy.'));
       }
     },
+    credentials: false,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   })
@@ -127,21 +182,59 @@ const geocodeRateLimiter = rateLimit({
   message: { error: 'Location search rate limit reached. Please wait a moment.' },
 });
 
+const mapReadRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Map query rate limit reached. Please wait a moment.' },
+});
+
+const authRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Authentication verification rate limit reached. Please wait a moment.' },
+});
+
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
 });
 
+async function requireActiveAccount(
+  req: AuthenticatedRequest,
+  res: express.Response,
+  next: express.NextFunction
+): Promise<void> {
+  try {
+    const idToken = (req.headers.authorization || '').slice('Bearer '.length).trim();
+    const actor = await resolveActorRoleFromToken({
+      uid: req.authUser!.uid,
+      email: req.authUser!.email ?? undefined,
+      emailVerified: req.authUser!.emailVerified,
+      idToken,
+    });
+    if (actor.isActive === false) {
+      res.status(403).json({ error: 'Account is deactivated. Contact an administrator.' });
+      return;
+    }
+    next();
+  } catch {
+    res.status(403).json({ error: 'Unable to verify active account status.' });
+  }
+}
+
 // --- Health & Documentation Routes ---
 app.get('/api/health', (_req, res) => {
-  const geminiConfigured = Boolean(
-    process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'
-  );
+  const safeDiagnostics = getSafeEnvDiagnostics(validateServerEnv(process.env, getConfiguredProjectId() || null));
   res.json({
     status: 'ok',
     service: 'CivicTrack Backend',
     firebaseProjectId: getConfiguredProjectId() || null,
-    geminiConfigured,
+    geminiConfigured: safeDiagnostics.geminiConfigured,
+    emailConfigured: safeDiagnostics.emailConfigured,
     timestamp: new Date().toISOString(),
   });
 });
@@ -161,9 +254,9 @@ app.get('/api/docs', (_req, res) => {
         .map(
           ([method, meta]) =>
             `<div style="margin:12px 0;padding:12px 16px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;">
-              <strong style="text-transform:uppercase;color:#14532d;font-family:monospace;">${method}</strong>
-              <code style="margin-left:8px;font-weight:600;">${route}</code>
-              <p style="margin:6px 0 0;color:#475569;font-size:14px;">${meta.summary}</p>
+              <strong style="text-transform:uppercase;color:#14532d;font-family:monospace;">${escapeHtml(method)}</strong>
+              <code style="margin-left:8px;font-weight:600;">${escapeHtml(route)}</code>
+              <p style="margin:6px 0 0;color:#475569;font-size:14px;">${escapeHtml(meta.summary)}</p>
             </div>`
         )
         .join('');
@@ -191,7 +284,7 @@ app.get('/api/docs', (_req, res) => {
 });
 
 // --- Authenticated Session Verification ---
-app.get('/api/auth/me', requireAuth, (req: AuthenticatedRequest, res) => {
+app.get('/api/auth/me', authRateLimiter, requireAuth, (req: AuthenticatedRequest, res) => {
   res.json({ user: req.authUser });
 });
 
@@ -200,6 +293,8 @@ app.post(
   '/api/uploads/image',
   uploadRateLimiter,
   requireAuth,
+  requireVerifiedEmail,
+  requireActiveAccount,
   upload.single('image'),
   async (req: AuthenticatedRequest, res) => {
     try {
@@ -221,7 +316,7 @@ app.post(
         return;
       }
 
-      await fs.promises.writeFile(destination, req.file.buffer);
+      await fs.promises.writeFile(destination, req.file.buffer, { mode: 0o640 });
 
       res.status(201).json({
         url: `/api/uploads/${filename}`,
@@ -231,15 +326,16 @@ app.post(
       });
     } catch (error) {
       res.status(500).json({
-        error: error instanceof Error ? error.message : 'Failed to process image upload.',
+        error: sanitizeInternalErrorMessage(error, 'Failed to process image upload.', process.env.NODE_ENV),
       });
     }
   }
 );
 
-app.get('/api/uploads/:filename', (req, res) => {
-  const { filename } = req.params;
-  if (!isSafeUploadFilename(filename)) {
+app.get('/api/uploads/:filename', mapReadRateLimiter, (req, res) => {
+  const filename = String(req.params.filename || '');
+  const mimeType = getMimeForSafeFilename(filename);
+  if (!mimeType) {
     res.status(400).json({ error: 'Invalid filename format.' });
     return;
   }
@@ -250,7 +346,10 @@ app.get('/api/uploads/:filename', (req, res) => {
     return;
   }
 
+  res.setHeader('Content-Type', mimeType);
+  res.setHeader('Content-Disposition', 'inline');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
   res.setHeader('Cache-Control', 'public, max-age=86400');
   res.sendFile(target);
 });
@@ -262,7 +361,7 @@ function handleSpatialError(res: express.Response, error: unknown) {
     return;
   }
   res.status(500).json({
-    error: error instanceof Error ? error.message : 'Geospatial query failed.',
+    error: sanitizeInternalErrorMessage(error, 'Geospatial query failed.', process.env.NODE_ENV),
   });
 }
 
@@ -294,7 +393,7 @@ async function resolveOptionalAuthorityContext(req: express.Request): Promise<{
   };
 }
 
-app.get('/api/map/issues', async (req, res) => {
+app.get('/api/map/issues', mapReadRateLimiter, async (req, res) => {
   try {
     const ctx = await resolveOptionalAuthorityContext(req);
     const { issues, source } = await fetchIssuesFromFirestoreRest();
@@ -315,7 +414,7 @@ app.get('/api/map/issues', async (req, res) => {
   }
 });
 
-app.get('/api/map/issues/bounds', async (req, res) => {
+app.get('/api/map/issues/bounds', mapReadRateLimiter, async (req, res) => {
   try {
     const boundsCheck = validateBoundsQuery(req.query as Record<string, unknown>);
     if (!boundsCheck.valid) {
@@ -335,7 +434,7 @@ app.get('/api/map/issues/bounds', async (req, res) => {
   }
 });
 
-app.get('/api/map/issues/nearby', async (req, res) => {
+app.get('/api/map/issues/nearby', mapReadRateLimiter, async (req, res) => {
   try {
     const coordCheck = validateCoordinateQuery(req.query.lat, req.query.lng);
     if (!coordCheck.valid) {
@@ -359,7 +458,7 @@ app.get('/api/map/issues/nearby', async (req, res) => {
   }
 });
 
-app.get('/api/map/areas/summary', async (_req, res) => {
+app.get('/api/map/areas/summary', mapReadRateLimiter, async (_req, res) => {
   try {
     const { issues, source } = await fetchIssuesFromFirestoreRest();
     const summary = computeAreaSummaries(issues);
@@ -369,7 +468,7 @@ app.get('/api/map/areas/summary', async (_req, res) => {
   }
 });
 
-app.get('/api/map/heatmap', async (req, res) => {
+app.get('/api/map/heatmap', mapReadRateLimiter, async (req, res) => {
   try {
     const { issues, source } = await fetchIssuesFromFirestoreRest();
     const filtered = filterIssuesSpatial(issues, {
@@ -421,10 +520,14 @@ function handleAiError(res: express.Response, error: unknown) {
   }
   const msg = error instanceof Error ? error.message : 'Gemini AI request failed.';
   const status = msg.includes('PERMISSION_DENIED') || msg.includes('API_KEY_INVALID') ? 502 : 500;
-  res.status(status).json({ error: msg });
+  res.status(status).json({
+    error: status === 502
+      ? 'Upstream AI authentication failed on server.'
+      : sanitizeInternalErrorMessage(error, 'Gemini AI request failed.', process.env.NODE_ENV),
+  });
 }
 
-app.post('/api/ai/categorize', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/categorize', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const title = sanitizePlainText(req.body?.title, 200);
     const description = sanitizePlainText(req.body?.description, 3000);
@@ -446,7 +549,7 @@ app.post('/api/ai/categorize', aiRateLimiter, requireAuth, async (req: Authentic
   }
 });
 
-app.post('/api/ai/analyze', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/analyze', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const title = sanitizePlainText(req.body?.title, 200);
     const description = sanitizePlainText(req.body?.description, 3000);
@@ -500,7 +603,7 @@ app.post('/api/ai/analyze', aiRateLimiter, requireAuth, async (req: Authenticate
   }
 });
 
-app.post('/api/ai/similar', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/similar', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const title = sanitizePlainText(req.body?.title, 200);
     const description = sanitizePlainText(req.body?.description, 3000);
@@ -555,7 +658,7 @@ app.post('/api/ai/similar', aiRateLimiter, requireAuth, async (req: Authenticate
   }
 });
 
-app.post('/api/ai/priority', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/priority', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const title = sanitizePlainText(req.body?.title, 200);
     const description = sanitizePlainText(req.body?.description, 2500);
@@ -579,7 +682,7 @@ app.post('/api/ai/priority', aiRateLimiter, requireAuth, async (req: Authenticat
   }
 });
 
-app.post('/api/ai/summarize', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/summarize', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const complaintNumber = sanitizePlainText(req.body?.complaintNumber, 32) || 'CT-ISSUE';
     const title = sanitizePlainText(req.body?.title, 200);
@@ -611,7 +714,7 @@ app.post('/api/ai/summarize', aiRateLimiter, requireAuth, async (req: Authentica
   }
 });
 
-app.post('/api/ai/insights', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/insights', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const idToken = (req.headers.authorization || '').slice('Bearer '.length).trim();
     const actor = await resolveActorRoleFromToken({
@@ -657,7 +760,7 @@ app.post('/api/ai/insights', aiRateLimiter, requireAuth, async (req: Authenticat
   }
 });
 
-app.post('/api/ai/assistant', aiRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+app.post('/api/ai/assistant', aiRateLimiter, requireAuth, requireVerifiedEmail, requireActiveAccount, async (req: AuthenticatedRequest, res) => {
   try {
     const idToken = (req.headers.authorization || '').slice('Bearer '.length).trim();
     const actor = await resolveActorRoleFromToken({
@@ -710,7 +813,7 @@ function handleAuthorityOpError(res: express.Response, error: unknown) {
     return;
   }
   res.status(500).json({
-    error: error instanceof Error ? error.message : 'Authority operation validation failed.',
+    error: sanitizeInternalErrorMessage(error, 'Authority operation validation failed.', process.env.NODE_ENV),
   });
 }
 
@@ -789,6 +892,10 @@ app.post('/api/authority/issues/:id/assign', authorityRateLimiter, requireAuth, 
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -824,6 +931,7 @@ app.post('/api/authority/issues/:id/assign', authorityRateLimiter, requireAuth, 
       inspectionDeadline: req.body?.inspectionDeadline,
       assignmentNote: req.body?.assignmentNote,
     });
+    invalidateAnalyticsCache();
     res.json({ valid: true, validated });
   } catch (error) {
     handleAuthorityOpError(res, error);
@@ -834,6 +942,10 @@ app.post('/api/authority/issues/:id/status', authorityRateLimiter, requireAuth, 
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -850,6 +962,7 @@ app.post('/api/authority/issues/:id/status', authorityRateLimiter, requireAuth, 
       resolutionDescription: req.body?.resolutionDescription,
       afterImageUrl: req.body?.afterImageUrl,
     });
+    invalidateAnalyticsCache();
     res.json({ valid: true, validated });
   } catch (error) {
     handleAuthorityOpError(res, error);
@@ -860,6 +973,10 @@ app.post('/api/authority/issues/:id/inspect', authorityRateLimiter, requireAuth,
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -887,6 +1004,10 @@ app.post('/api/authority/issues/:id/notes', authorityRateLimiter, requireAuth, a
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -909,6 +1030,10 @@ app.post('/api/authority/issues/:id/escalate', authorityRateLimiter, requireAuth
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -932,6 +1057,10 @@ app.post('/api/authority/issues/:id/resolve', authorityRateLimiter, requireAuth,
   try {
     const { actor, idToken } = await resolveAuthorityActor(req);
     const issueId = sanitizePlainText(req.params.id, 128);
+    if (!isValidFirestoreDocId(issueId)) {
+      res.status(400).json({ error: 'Invalid issue identifier.' });
+      return;
+    }
     const issueRaw = await fetchDocRest(`issues/${encodeURIComponent(issueId)}`, idToken);
     if (!issueRaw) {
       res.status(404).json({ error: 'Complaint record not found in Firestore.' });
@@ -948,6 +1077,7 @@ app.post('/api/authority/issues/:id/resolve', authorityRateLimiter, requireAuth,
       resolutionDescription: req.body?.resolutionDescription,
       afterImageUrl: req.body?.afterImageUrl,
     });
+    invalidateAnalyticsCache();
     res.json({ valid: true, validated });
   } catch (error) {
     handleAuthorityOpError(res, error);
@@ -970,6 +1100,7 @@ app.post('/api/admin/departments/validate', authorityRateLimiter, requireAuth, a
       contactEmail: req.body?.contactEmail,
       issues,
     });
+    invalidateAnalyticsCache();
     res.json(result);
   } catch (error) {
     handleAuthorityOpError(res, error);
@@ -980,19 +1111,261 @@ app.put('/api/admin/settings/validate', authorityRateLimiter, requireAuth, async
   try {
     const { actor } = await resolveAuthorityActor(req);
     const validated = validatePlatformSettingsInput(actor, (req.body ?? {}) as Record<string, unknown>);
+    invalidateAnalyticsCache();
     res.json({ valid: true, validated });
   } catch (error) {
     handleAuthorityOpError(res, error);
   }
 });
 
-// Multer & CORS JSON error handler
+// --- Phase 10: Advanced Analytics, Public Transparency & Civic Intelligence APIs ---
+const analyticsRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Analytics query rate limit reached. Please wait a moment.' },
+});
+
+function handleAnalyticsError(res: express.Response, error: unknown) {
+  if (error instanceof AnalyticsQueryError || error instanceof AuthTokenError) {
+    res.status(error.statusCode).json({ error: error.message });
+    return;
+  }
+  res.status(500).json({
+    error: sanitizeInternalErrorMessage(error, 'Analytics computation failed.', process.env.NODE_ENV),
+  });
+}
+
+async function resolveOptionalAnalyticsActor(req: express.Request) {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) {
+    return undefined;
+  }
+  const idToken = header.slice('Bearer '.length).trim();
+  if (!idToken) return undefined;
+  const decoded = await verifyFirebaseIdToken(idToken);
+  return resolveActorRoleFromToken({
+    uid: decoded.uid,
+    email: decoded.email ?? undefined,
+    emailVerified: decoded.emailVerified,
+    idToken,
+  });
+}
+
+app.get('/api/analytics/public', analyticsRateLimiter, async (req, res) => {
+  try {
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+    const payload = await getPublicAnalyticsService({ filters });
+    res.json(payload);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.get('/api/analytics/trends', analyticsRateLimiter, async (req, res) => {
+  try {
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+    const actor = await resolveOptionalAnalyticsActor(req);
+    const payload = await getTrendsAnalyticsService({ filters, actor });
+    res.json(payload);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.get('/api/analytics/admin', analyticsRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { actor, idToken } = await resolveAuthorityActor(req);
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+    const payload = await getAuthorizedAnalyticsService({
+      actor: { ...actor, uid: req.authUser!.uid },
+      filters,
+      scope: 'admin',
+      idToken,
+    });
+    res.json(payload);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.get('/api/analytics/departments', analyticsRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { actor, idToken } = await resolveAuthorityActor(req);
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+    const payload = await getAuthorizedAnalyticsService({
+      actor: { ...actor, uid: req.authUser!.uid },
+      filters,
+      scope: 'departments',
+      idToken,
+    });
+    res.json(payload);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.get('/api/analytics/officers', analyticsRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { actor, idToken } = await resolveAuthorityActor(req);
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+    const payload = await getAuthorizedAnalyticsService({
+      actor: { ...actor, uid: req.authUser!.uid },
+      filters,
+      scope: 'officers',
+      idToken,
+    });
+    res.json(payload);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.post(
+  '/api/analytics/ai-summary',
+  aiRateLimiter,
+  requireAuth,
+  requireVerifiedEmail,
+  requireActiveAccount,
+  async (req: AuthenticatedRequest, res) => {
+    try {
+      const { actor, idToken } = await resolveAuthorityActor(req);
+      if (actor.role !== 'admin' && actor.role !== 'authority') {
+        res.status(403).json({
+          error: 'Authority or Administrator access required to generate analytics briefings.',
+        });
+        return;
+      }
+
+      const filters = parseAnalyticsFiltersFromQuery((req.body?.filters ?? {}) as Record<string, unknown>);
+      const payload = await getAuthorizedAnalyticsService({
+        actor: { ...actor, uid: req.authUser!.uid },
+        filters,
+        scope: actor.role === 'admin' ? 'admin' : 'departments',
+        idToken,
+      });
+
+      const summary = await generateAnalyticsInsightsWithAI({
+        periodLabel: payload.methodology.periodWindow,
+        totalComplaints: payload.kpis.totalComplaints,
+        openComplaints: payload.kpis.openComplaints,
+        resolvedComplaints: payload.kpis.resolvedComplaints,
+        overdueComplaints: payload.kpis.overdueComplaints,
+        avgResolutionHours: payload.kpis.avgResolutionHours,
+        resolutionSuccessRatePercent: payload.kpis.resolutionSuccessRatePercent,
+        topCategories: payload.byCategory.map((c) => ({
+          name: c.categoryName,
+          total: c.total,
+          resolved: c.resolved,
+          overdue: c.overdue,
+        })),
+        topHotspots: payload.recurringHotspots.map((h) => ({
+          areaWard: h.areaWard,
+          categoryName: h.categoryName,
+          incidentCount: h.incidentCount,
+          unresolvedCount: h.unresolvedCount,
+        })),
+        departmentSummary: payload.departmentPerformance.map((d) => ({
+          name: d.departmentName,
+          assigned: d.totalAssigned,
+          resolved: d.resolvedCount,
+          severityWeightedLoad: d.severityWeightedLoad,
+        })),
+        scopeLabel:
+          actor.role === 'admin'
+            ? 'City-Wide Executive View'
+            : `Department ${actor.departmentId || 'Assigned Scope'}`,
+      });
+
+      res.json(summary);
+    } catch (error) {
+      if (error instanceof AnalyticsQueryError || error instanceof AuthTokenError) {
+        handleAnalyticsError(res, error);
+      } else {
+        handleAiError(res, error);
+      }
+    }
+  }
+);
+
+app.get('/api/analytics/export', analyticsRateLimiter, async (req, res) => {
+  try {
+    const scope = req.query.scope === 'executive' ? 'executive' : 'public';
+    const format = req.query.format === 'json' ? 'json' : 'csv';
+    const filters = parseAnalyticsFiltersFromQuery(req.query as Record<string, unknown>);
+
+    let payload;
+    if (scope === 'executive') {
+      const header = req.headers.authorization;
+      if (!header || !header.startsWith('Bearer ')) {
+        res.status(401).json({ error: 'Authentication required for executive analytics export.' });
+        return;
+      }
+      const idToken = header.slice('Bearer '.length).trim();
+      const decoded = await verifyFirebaseIdToken(idToken);
+      const actorRole = await resolveActorRoleFromToken({
+        uid: decoded.uid,
+        email: decoded.email ?? undefined,
+        emailVerified: decoded.emailVerified,
+        idToken,
+      });
+      if (actorRole.isActive === false) {
+        res.status(403).json({ error: 'Account is deactivated.' });
+        return;
+      }
+      if (actorRole.role !== 'admin' && actorRole.role !== 'authority') {
+        res.status(403).json({ error: 'Authority or Administrator role required for executive export.' });
+        return;
+      }
+      payload = await getAuthorizedAnalyticsService({
+        actor: { ...actorRole, uid: decoded.uid },
+        filters,
+        scope: actorRole.role === 'admin' ? 'admin' : 'departments',
+        idToken,
+      });
+    } else {
+      payload = await getPublicAnalyticsService({ filters });
+    }
+
+    if (format === 'json') {
+      res.setHeader('Content-Disposition', `attachment; filename="civictrack-${scope}-report.json"`);
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.json(payload);
+      return;
+    }
+
+    const csv = buildAnalyticsCsv(payload, scope);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="civictrack-${scope}-analytics.csv"`);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.send(csv);
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+app.post('/api/analytics/cache/invalidate', analyticsRateLimiter, requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { actor } = await resolveAuthorityActor(req);
+    if (actor.role !== 'admin' && actor.role !== 'authority') {
+      res.status(403).json({ error: 'Authority or Administrator permission required.' });
+      return;
+    }
+    invalidateAnalyticsCache();
+    res.json({ invalidated: true });
+  } catch (error) {
+    handleAnalyticsError(res, error);
+  }
+});
+
+// Multer, CORS & Safe Fallback JSON error handler
 app.use(
   (
     err: unknown,
     _req: express.Request,
     res: express.Response,
-    next: express.NextFunction
+    _next: express.NextFunction
   ) => {
     if (err instanceof multer.MulterError) {
       res.status(400).json({ error: `Upload validation error: ${err.message}` });
@@ -1002,7 +1375,13 @@ app.use(
       res.status(403).json({ error: err.message });
       return;
     }
-    next(err);
+    const safeMsg = err instanceof Error ? redactSensitiveText(err.message) : 'Unexpected server error.';
+    if (process.env.NODE_ENV !== 'test') {
+      console.error('[CivicTrack API Error]', safeMsg);
+    }
+    res.status(500).json({
+      error: process.env.NODE_ENV === 'production' ? 'An internal server error occurred.' : safeMsg,
+    });
   }
 );
 

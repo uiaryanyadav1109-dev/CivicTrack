@@ -49,3 +49,13 @@ test('firestore.rules enforces department-level isolation on assignments, inspec
   assert.match(rulesText, /match\s+\/escalations\/\{escalationId\}[\s\S]*isAuthorityInDept\(resource\.data\.departmentId\)/);
   assert.match(rulesText, /match\s+\/platform_settings\/\{settingId\}[\s\S]*allow\s+create,\s*update:[\s\S]*isAdmin\(\)/);
 });
+
+test('firestore.rules enforces notification preference ownership, outbox integrity, and authority-only comment types', () => {
+  assert.match(rulesText, /match\s+\/notification_preferences\/\{userId\}[\s\S]*allow\s+list:\s*if\s+isAdmin\(\)/);
+  assert.match(rulesText, /match\s+\/notification_preferences\/\{userId\}[\s\S]*incoming\(\)\.uid\s*==\s*userId/);
+  assert.match(rulesText, /match\s+\/notification_outbox\/\{eventId\}[\s\S]*incoming\(\)\.actorUid\s*==\s*request\.auth\.uid/);
+  assert.match(rulesText, /match\s+\/notifications\/\{notificationId\}[\s\S]*affectedKeys\(\)\.hasOnly\(\['isRead',\s*'readAt'\]\)/);
+  assert.match(rulesText, /match\s+\/comments\/\{commentId\}[\s\S]*incoming\(\)\.commentType\s*==\s*'public_comment'\s*\|\|\s*isAuthority\(\)\s*\|\|\s*isAdmin\(\)/);
+  assert.match(rulesText, /incoming\(\)\.notificationType\s*==\s*'comment'/);
+  assert.match(rulesText, /match\s+\/notification_preferences\/\{userId\}[\s\S]*allow\s+get:[\s\S]*\(isOwner\(userId\)\s*\|\|\s*isAdmin\(\)\)/);
+});

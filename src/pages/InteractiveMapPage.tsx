@@ -21,6 +21,7 @@ import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/
 import { EmptyState } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import {
+  fetchAnalyticsTrends,
   fetchMapAreaSummaries,
   fetchMapIssues,
   geocodeAddress,
@@ -33,6 +34,7 @@ import type {
   CivicIssue,
   GeocodeSuggestion,
   IssueCategory,
+  RecurringHotspotTrend,
 } from '../types/civic';
 
 export default function InteractiveMapPage() {
@@ -47,6 +49,8 @@ export default function InteractiveMapPage() {
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [heatmapPoints, setHeatmapPoints] = useState<HeatmapPoint[]>([]);
   const [areaSummaries, setAreaSummaries] = useState<AreaSummaryStat[]>([]);
+  const [recurringHotspots, setRecurringHotspots] = useState<RecurringHotspotTrend[]>([]);
+  const [hotspotMethodNote, setHotspotMethodNote] = useState('');
   const [reportingBiasNotice, setReportingBiasNotice] = useState('');
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
@@ -100,6 +104,25 @@ export default function InteractiveMapPage() {
         // Handled gracefully if backend restarts momentarily
       });
   }, []);
+
+  useEffect(() => {
+    fetchAnalyticsTrends(
+      {
+        categoryId: categoryFilter,
+        status: statusFilter,
+        priority: priorityFilter,
+        areaWard: areaFilter,
+      },
+      mapMode === 'authority' && isAuthorityOrAdmin
+    )
+      .then((res) => {
+        setRecurringHotspots(res.hotspots);
+        setHotspotMethodNote(res.methodologyNote);
+      })
+      .catch(() => {
+        setRecurringHotspots([]);
+      });
+  }, [categoryFilter, statusFilter, priorityFilter, areaFilter, mapMode, isAuthorityOrAdmin]);
 
   const loadMapIssues = useCallback(async () => {
     setLoading(true);
@@ -787,6 +810,65 @@ export default function InteractiveMapPage() {
                 {reportingBiasNotice}
               </p>
             )}
+          </section>
+        )}
+
+        {/* Recurring Civic Hotspots (Distinct from Duplicate Reports) */}
+        {recurringHotspots.length > 0 && (
+          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Flame className="h-4 w-4 text-amber-600" />
+                  <h2 className="font-display text-lg font-semibold text-[#111827]">
+                    Recurring Civic Hotspots ({recurringHotspots.length})
+                  </h2>
+                </div>
+                <p className="mt-1 text-xs text-[#64748B]">
+                  {hotspotMethodNote ||
+                    'Detects repeated infrastructure defects by ward & category over time (distinct from duplicate complaint reports).'}
+                </p>
+              </div>
+              <Link
+                to="/analytics"
+                className="text-xs font-semibold text-[#14532D] hover:underline"
+              >
+                Open Full Analytics →
+              </Link>
+            </div>
+
+            <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {recurringHotspots.slice(0, 6).map((spot) => (
+                <button
+                  key={spot.id}
+                  type="button"
+                  onClick={() => {
+                    setAreaFilter(spot.areaWard);
+                    setCategoryFilter(spot.categoryId);
+                    setFlyToTarget({
+                      lat: spot.centerLatitude,
+                      lng: spot.centerLongitude,
+                      zoom: 15,
+                    });
+                    setViewMode('map');
+                  }}
+                  className="rounded-xl border border-amber-200 bg-amber-50/40 p-4 text-left transition-colors hover:bg-amber-50"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[#111827]">
+                      {spot.areaWard}
+                    </span>
+                    <span className="font-mono text-[11px] font-semibold text-amber-900">
+                      {spot.incidentCount} incidents
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs font-medium text-[#14532D]">{spot.categoryName}</p>
+                  <p className="mt-1.5 line-clamp-2 text-[11px] text-[#64748B]">
+                    {spot.observation}
+                  </p>
+                </button>
+              ))}
+            </div>
           </section>
         )}
       </main>

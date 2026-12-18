@@ -4,6 +4,7 @@ import { Navbar } from '../components/Navbar';
 import { FormField, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { sanitizeRedirectPath } from '../utils/civicLogic';
 
 export default function LoginPage() {
   const { signInWithGoogle, signInWithEmail, sendResetEmail, loading, error, clearError } =
@@ -11,7 +12,7 @@ export default function LoginPage() {
   const { pushToast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const redirectTarget = searchParams.get('redirect') || '/dashboard';
+  const redirectTarget = sanitizeRedirectPath(searchParams.get('redirect'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

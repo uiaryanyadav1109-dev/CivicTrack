@@ -558,3 +558,13 @@ export function validateReportStep(
 
   return { valid: Object.keys(errors).length === 0, errors };
 }
+
+export function sanitizeRedirectPath(raw: string | null, fallback = '/dashboard'): string {
+  if (!raw) return fallback;
+  const trimmed = raw.trim();
+  if (/^\/(?!\/)[^\s\\]*$/.test(trimmed)) {
+    return trimmed;
+  }
+  return fallback;
+}
+

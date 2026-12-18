@@ -389,10 +389,10 @@ export async function resolveActorRoleFromToken(params: {
       const doc = decodeFirestoreDocument(
         (await authRes.json()) as { fields?: Record<string, FirestoreValue> }
       );
-      if (doc.isActive !== false) {
+      if (doc.isActive !== false && doc.departmentId) {
         return {
           role: 'authority',
-          departmentId: doc.departmentId ? String(doc.departmentId) : userDeptId,
+          departmentId: String(doc.departmentId),
           authorityLevel:
             doc.authorityLevel === 'officer' || doc.authorityLevel === 'department_head'
               ? doc.authorityLevel
@@ -402,16 +402,6 @@ export async function resolveActorRoleFromToken(params: {
           fullName: doc.officerName ? String(doc.officerName) : fullName,
         };
       }
-    }
-
-    if (userDocRole === 'admin' || userDocRole === 'authority') {
-      return {
-        role: userDocRole,
-        departmentId: userDeptId,
-        authorityLevel: userDocRole === 'authority' ? 'department_head' : undefined,
-        isActive: true,
-        fullName,
-      };
     }
 
     return { role: 'citizen', isActive: true, fullName };
