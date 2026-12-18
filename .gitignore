@@ -9,6 +9,8 @@
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
+firebase-applet-config.json
+!firebase-applet-config.example.json
 
 # Dependencies
 node_modules/
