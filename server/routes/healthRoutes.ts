@@ -9,6 +9,15 @@ export function createHealthRouter(): Router {
   const router = Router();
 
   router.get('/health', (_req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      res.json({
+        status: 'ok',
+        service: 'CivicTrack Backend',
+        timestamp: new Date().toISOString(),
+      });
+      return;
+    }
+
     const safeDiagnostics = getSafeEnvDiagnostics(
       validateServerEnv(process.env, getConfiguredProjectId() || null)
     );
@@ -28,6 +37,10 @@ export function createHealthRouter(): Router {
   });
 
   router.get('/openapi.json', (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(404).json({ error: 'Not found.' });
+      return;
+    }
     const rawHost = req.get('host') || 'localhost:3000';
     const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : 'localhost:3000';
     const baseUrl =
@@ -38,6 +51,10 @@ export function createHealthRouter(): Router {
   });
 
   router.get('/docs', (_req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+      res.status(404).json({ error: 'Not found.' });
+      return;
+    }
     const spec = buildOpenApiSpec('');
     const pathsHtml = Object.entries(spec.paths)
       .map(([route, methods]) =>
