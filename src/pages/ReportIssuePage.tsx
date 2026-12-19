@@ -178,7 +178,9 @@ export default function ReportIssuePage() {
   const [whenStarted, setWhenStarted] = useState('2_3_days');
   const [isOngoing, setIsOngoing] = useState(true);
   const [writingAssistLoading, setWritingAssistLoading] = useState(false);
-  const [writingAssistLang, setWritingAssistLang] = useState<'en' | 'hi'>(language);
+  const [writingAssistLang, setWritingAssistLang] = useState<'en' | 'hi'>(
+    language === 'hi' ? 'hi' : 'en'
+  );
   const [writingAssist, setWritingAssist] = useState<AiWritingAssistResponse | null>(null);
 
   const [aiLoading, setAiLoading] = useState(false);

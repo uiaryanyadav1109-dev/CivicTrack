@@ -13,6 +13,7 @@ import type {
   CivicAiInsightsSummary,
   CivicHelpAssistantResponse,
   CivicIssue,
+  ConnectedServiceStatus,
   DepartmentRecommendationResponse,
   FieldOfficerTasksResponse,
   GeocodeSuggestion,
@@ -22,6 +23,8 @@ import type {
   PublicTransparencyPayload,
   RecurringHotspotTrend,
   ReverseGeocodeResult,
+  UserSessionSummary,
+  UserSettings,
 } from '../types/civic';
 import type { HeatmapPoint } from '../utils/geoLogic';
 
@@ -784,6 +787,87 @@ export async function saveNotificationPreferencesApi(
     method: 'PUT',
     headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify(preferences),
+  });
+  return parseJsonResponse(res);
+}
+
+// --- User Profile, Settings, Connected Services & Data Export API ---
+
+export async function fetchUserSettingsApi(): Promise<{
+  settings: UserSettings;
+  source: 'firestore' | 'default';
+  actor: {
+    role: string;
+    authorityLevel: string | null;
+    organizationId: string | null;
+    organizationName: string | null;
+    departmentId: string | null;
+    isActive: boolean;
+  };
+  session: UserSessionSummary;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/settings/me', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function saveUserSettingsApi(
+  settings: Partial<UserSettings>
+): Promise<{ valid: boolean; settings: UserSettings }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/settings/me', {
+    method: 'PUT',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(settings),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function fetchConnectedServicesApi(): Promise<{
+  services: ConnectedServiceStatus[];
+  checkedAt: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/settings/connected-services', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function exportUserDataApi(format: 'json' | 'csv'): Promise<Blob> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/settings/export?format=${format}`, { headers });
+  if (!res.ok) {
+    throw new Error(`Export failed with status ${res.status}`);
+  }
+  return res.blob();
+}
+
+export async function requestAccountDeletionApi(params: {
+  confirmation: string;
+  reason?: string;
+}): Promise<{
+  accepted: boolean;
+  uid: string;
+  requestedAt: string;
+  retentionNotice: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/settings/deletion-request', {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function revokeSessionsApi(): Promise<{
+  revoked: boolean;
+  mode: string;
+  message: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/settings/revoke-sessions', {
+    method: 'POST',
+    headers,
   });
   return parseJsonResponse(res);
 }

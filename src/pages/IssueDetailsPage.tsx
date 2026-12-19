@@ -18,6 +18,7 @@ import {
   Star,
   ThumbsUp,
   Trash2,
+  Volume2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
@@ -68,7 +69,7 @@ export default function IssueDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { firebaseUser, profile } = useAuth();
-  const { language, translateCategoryName } = useLanguage();
+  const { language, speakText, translateCategoryName } = useLanguage();
   const { pushToast } = useToast();
 
   const [issue, setIssue] = useState<CivicIssue | null>(null);
@@ -596,7 +597,29 @@ export default function IssueDetailsPage() {
             Back to Public Map
           </Link>
           <div className="flex flex-wrap items-center gap-3">
-            {issue && <CivicComplaintReceiptButton label="Print Receipt" />}
+            {issue && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ok = speakText(
+                      `${issue.complaintNumber}. ${issue.title}. Status: ${issue.status}. ${issue.description}`
+                    );
+                    if (!ok) {
+                      pushToast({
+                        title: 'Speech playback unavailable in this browser',
+                        variant: 'info',
+                      });
+                    }
+                  }}
+                  className="print:hidden ct-neu ct-btn-press inline-flex h-[38px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+                >
+                  <Volume2 className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+                  <span>Read Aloud</span>
+                </button>
+                <CivicComplaintReceiptButton label="Print Receipt" />
+              </>
+            )}
             <Link
               to="/nearby"
               className="text-xs font-semibold text-[var(--ct-accent)] hover:underline"

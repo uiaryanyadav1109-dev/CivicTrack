@@ -732,7 +732,9 @@ service cloud.firestore {
         data.keys().hasOnly([
           'uid', 'issueStatusUpdates', 'assignmentUpdates', 'commentsAndReplies',
           'resolutionUpdates', 'departmentAnnouncements', 'systemNotifications',
-          'emailNotifications', 'updatedAt'
+          'emailNotifications', 'securityAlerts', 'communityActivity',
+          'slaWarnings', 'escalationAlerts', 'quietHoursEnabled',
+          'quietHoursStart', 'quietHoursEnd', 'digestFrequency', 'updatedAt'
         ]) &&
         isValidId(data.uid) &&
         data.issueStatusUpdates is bool &&
@@ -742,7 +744,74 @@ service cloud.firestore {
         data.departmentAnnouncements is bool &&
         data.systemNotifications is bool &&
         data.emailNotifications is bool &&
+        (!('securityAlerts' in data) || data.securityAlerts == true) &&
+        (!('communityActivity' in data) || data.communityActivity is bool) &&
+        (!('slaWarnings' in data) || data.slaWarnings is bool) &&
+        (!('escalationAlerts' in data) || data.escalationAlerts is bool) &&
+        (!('quietHoursEnabled' in data) || data.quietHoursEnabled is bool) &&
+        (!('quietHoursStart' in data) || (data.quietHoursStart is string && data.quietHoursStart.size() <= 10)) &&
+        (!('quietHoursEnd' in data) || (data.quietHoursEnd is string && data.quietHoursEnd.size() <= 10)) &&
+        (!('digestFrequency' in data) || data.digestFrequency in ['instant', 'daily', 'weekly']) &&
         data.updatedAt is timestamp;
+    }
+
+    function isValidUserSettings(data) {
+      return data.keys().hasAll(['uid', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'bio', 'locality', 'dateOfBirth',
+          'profileVisibility', 'showDisplayName', 'showLocality',
+          'themePreference', 'colorTheme', 'interfaceDensity', 'textScale',
+          'highContrast', 'reducedMotion',
+          'language', 'dateFormat', 'timeFormat', 'timezone',
+          'simpleLanguage', 'voiceInputEnabled', 'readAloudEnabled',
+          'defaultMapStyle', 'defaultMapZoom', 'locationSharingEnabled',
+          'defaultSearchArea', 'distanceUnit', 'publicLocationPrecision',
+          'complaintVisibilityDefault', 'notificationPrivacy',
+          'defaultDashboardView', 'autoSaveDrafts',
+          'showNearbyAlerts', 'defaultQueueSort', 'showUnassignedFirst',
+          'autoOpenNavigation', 'preferLowDataUploads', 'requireReasonForOverrides',
+          'deletionRequestedAt', 'deletionReason', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.updatedAt is timestamp &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80)) &&
+        (!('bio' in data) || (data.bio is string && data.bio.size() <= 400)) &&
+        (!('locality' in data) || (data.locality is string && data.locality.size() <= 120)) &&
+        (!('dateOfBirth' in data) || (data.dateOfBirth is string && data.dateOfBirth.size() <= 16)) &&
+        (!('profileVisibility' in data) || data.profileVisibility in ['public_minimal', 'authority_only', 'private']) &&
+        (!('showDisplayName' in data) || data.showDisplayName is bool) &&
+        (!('showLocality' in data) || data.showLocality is bool) &&
+        (!('themePreference' in data) || data.themePreference in ['light', 'dark', 'system']) &&
+        (!('colorTheme' in data) || data.colorTheme in ['aurora', 'emerald', 'sunset', 'midnight', 'paper']) &&
+        (!('interfaceDensity' in data) || data.interfaceDensity in ['comfortable', 'compact']) &&
+        (!('textScale' in data) || data.textScale in ['100', '112', '125']) &&
+        (!('highContrast' in data) || data.highContrast is bool) &&
+        (!('reducedMotion' in data) || data.reducedMotion is bool) &&
+        (!('language' in data) || data.language in ['en', 'hi', 'bn']) &&
+        (!('dateFormat' in data) || data.dateFormat in ['DD/MM/YYYY', 'YYYY-MM-DD', 'DD MMM YYYY']) &&
+        (!('timeFormat' in data) || data.timeFormat in ['12h', '24h']) &&
+        (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64)) &&
+        (!('simpleLanguage' in data) || data.simpleLanguage is bool) &&
+        (!('voiceInputEnabled' in data) || data.voiceInputEnabled is bool) &&
+        (!('readAloudEnabled' in data) || data.readAloudEnabled is bool) &&
+        (!('defaultMapStyle' in data) || data.defaultMapStyle in ['street', 'light', 'dark', 'terrain', 'satellite', 'hybrid']) &&
+        (!('defaultMapZoom' in data) || (data.defaultMapZoom is int && data.defaultMapZoom >= 5 && data.defaultMapZoom <= 18)) &&
+        (!('locationSharingEnabled' in data) || data.locationSharingEnabled is bool) &&
+        (!('defaultSearchArea' in data) || (data.defaultSearchArea is string && data.defaultSearchArea.size() <= 120)) &&
+        (!('distanceUnit' in data) || data.distanceUnit in ['km', 'm']) &&
+        (!('publicLocationPrecision' in data) || data.publicLocationPrecision in ['ward_area', 'city_only']) &&
+        (!('complaintVisibilityDefault' in data) || data.complaintVisibilityDefault in ['public_anonymized', 'ward_aggregated']) &&
+        (!('notificationPrivacy' in data) || data.notificationPrivacy in ['full_preview', 'hide_sensitive']) &&
+        (!('defaultDashboardView' in data) || data.defaultDashboardView in ['overview', 'map', 'reports']) &&
+        (!('autoSaveDrafts' in data) || data.autoSaveDrafts is bool) &&
+        (!('showNearbyAlerts' in data) || data.showNearbyAlerts is bool) &&
+        (!('defaultQueueSort' in data) || data.defaultQueueSort in ['priority', 'newest', 'sla_due']) &&
+        (!('showUnassignedFirst' in data) || data.showUnassignedFirst is bool) &&
+        (!('autoOpenNavigation' in data) || data.autoOpenNavigation is bool) &&
+        (!('preferLowDataUploads' in data) || data.preferLowDataUploads is bool) &&
+        (!('requireReasonForOverrides' in data) || data.requireReasonForOverrides is bool) &&
+        (!('deletionRequestedAt' in data) || (data.deletionRequestedAt is string && data.deletionRequestedAt.size() <= 64)) &&
+        (!('deletionReason' in data) || (data.deletionReason is string && data.deletionReason.size() <= 500));
     }
 
     function isValidNotificationOutbox(data) {
@@ -977,16 +1046,20 @@ service cloud.firestore {
       match /private/{docId} {
         allow get: if isValidId(userId) && isValidId(docId) && (isOwner(userId) || isAdmin());
         allow list: if false;
-        allow create: if isValidId(userId) && isValidId(docId) && docId == 'info' &&
+        allow create: if isValidId(userId) && isValidId(docId) &&
           isSignedIn() && (isOwner(userId) || isAdmin()) &&
-          isValidUserPrivateInfo(incoming()) &&
           incoming().uid == userId &&
-          incoming().updatedAt == request.time;
-        allow update: if isValidId(userId) && isValidId(docId) && docId == 'info' &&
+          incoming().updatedAt == request.time && (
+            (docId == 'info' && isValidUserPrivateInfo(incoming())) ||
+            (docId == 'settings' && isValidUserSettings(incoming()))
+          );
+        allow update: if isValidId(userId) && isValidId(docId) &&
           isSignedIn() && (isOwner(userId) || isAdmin()) &&
-          isValidUserPrivateInfo(incoming()) &&
           incoming().uid == existing().uid &&
-          incoming().updatedAt == request.time;
+          incoming().updatedAt == request.time && (
+            (docId == 'info' && isValidUserPrivateInfo(incoming())) ||
+            (docId == 'settings' && isValidUserSettings(incoming()))
+          );
         allow delete: if isValidId(userId) && isAdmin();
       }
     }

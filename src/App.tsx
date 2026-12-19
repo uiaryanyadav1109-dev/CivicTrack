@@ -90,6 +90,22 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/settings"
+                  element={
+                    <ProtectedRoute>
+                      <UserProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/settings/:section"
+                  element={
+                    <ProtectedRoute>
+                      <UserProfilePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/notifications"
                   element={
                     <ProtectedRoute>

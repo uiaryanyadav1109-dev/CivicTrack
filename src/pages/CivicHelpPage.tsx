@@ -77,7 +77,7 @@ export default function CivicHelpPage() {
     try {
       const res = await askCivicHelpAssistant({
         question: question.trim(),
-        language,
+        language: language === 'hi' ? 'hi' : 'en',
       });
       setAiResponse(res);
     } catch (err) {

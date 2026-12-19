@@ -930,7 +930,93 @@ export interface NotificationPreferences {
   departmentAnnouncements: boolean;
   systemNotifications: boolean;
   emailNotifications: boolean;
+  securityAlerts?: boolean;
+  communityActivity?: boolean;
+  slaWarnings?: boolean;
+  escalationAlerts?: boolean;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  digestFrequency?: 'instant' | 'daily' | 'weekly';
   updatedAt?: string;
+}
+
+export type InterfaceDensity = 'comfortable' | 'compact';
+export type DateFormatPreference = 'DD/MM/YYYY' | 'YYYY-MM-DD' | 'DD MMM YYYY';
+export type TimeFormatPreference = '12h' | '24h';
+export type ProfileVisibilityLevel = 'public_minimal' | 'authority_only' | 'private';
+export type PublicLocationPrecision = 'ward_area' | 'city_only';
+export type DistanceUnit = 'km' | 'm';
+
+export interface UserSettings {
+  uid: string;
+  // Profile & visibility
+  displayName?: string;
+  bio?: string;
+  locality?: string;
+  dateOfBirth?: string;
+  profileVisibility: ProfileVisibilityLevel;
+  showDisplayName: boolean;
+  showLocality: boolean;
+  // Appearance
+  themePreference: 'light' | 'dark' | 'system';
+  colorTheme: 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper';
+  interfaceDensity: InterfaceDensity;
+  textScale: '100' | '112' | '125';
+  highContrast: boolean;
+  reducedMotion: boolean;
+  // Language & Accessibility
+  language: 'en' | 'hi' | 'bn';
+  dateFormat: DateFormatPreference;
+  timeFormat: TimeFormatPreference;
+  timezone: string;
+  simpleLanguage: boolean;
+  voiceInputEnabled: boolean;
+  readAloudEnabled: boolean;
+  // Location & Maps
+  defaultMapStyle: 'street' | 'light' | 'dark' | 'terrain' | 'satellite' | 'hybrid';
+  defaultMapZoom: number;
+  locationSharingEnabled: boolean;
+  defaultSearchArea: string;
+  distanceUnit: DistanceUnit;
+  publicLocationPrecision: PublicLocationPrecision;
+  // Privacy & Workspace Preferences
+  complaintVisibilityDefault: 'public_anonymized' | 'ward_aggregated';
+  notificationPrivacy: 'full_preview' | 'hide_sensitive';
+  defaultDashboardView: 'overview' | 'map' | 'reports';
+  autoSaveDrafts: boolean;
+  // Role-specific preferences
+  showNearbyAlerts: boolean;
+  defaultQueueSort: 'priority' | 'newest' | 'sla_due';
+  showUnassignedFirst: boolean;
+  autoOpenNavigation: boolean;
+  preferLowDataUploads: boolean;
+  requireReasonForOverrides: boolean;
+  // Account deletion request metadata
+  deletionRequestedAt?: string;
+  deletionReason?: string;
+  updatedAt?: string;
+}
+
+export interface ConnectedServiceStatus {
+  id: string;
+  name: string;
+  category: 'authentication' | 'database' | 'ai' | 'maps' | 'email' | 'storage';
+  status: 'connected' | 'not_configured' | 'fallback';
+  purpose: string;
+  detail: string;
+  canDisconnect: boolean;
+}
+
+export interface UserSessionSummary {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  signInProvider: string;
+  authTime: string | null;
+  tokenIssuedAt: string | null;
+  tokenExpiresAt: string | null;
+  userAgent: string;
 }
 
 export interface DepartmentRecommendationResponse {

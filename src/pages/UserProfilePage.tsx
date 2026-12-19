@@ -60,7 +60,7 @@ export default function UserProfilePage() {
     refreshSession,
     signOutUser,
   } = useAuth();
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, simpleLanguage, setSimpleLanguage, t } = useLanguage();
   const {
     themePreference,
     resolvedTheme,
@@ -530,7 +530,7 @@ export default function UserProfilePage() {
                   type="checkbox"
                   checked={highContrast}
                   onChange={(e) => setHighContrast(e.target.checked)}
-                  className="h-4 w-4 accent-[#14532D]"
+                  className="h-4 w-4 accent-[var(--color-control-checked)]"
                 />
               </label>
 
@@ -547,7 +547,7 @@ export default function UserProfilePage() {
                   type="checkbox"
                   checked={reducedMotion}
                   onChange={(e) => setReducedMotion(e.target.checked)}
-                  className="h-4 w-4 accent-[#14532D]"
+                  className="h-4 w-4 accent-[var(--color-control-checked)]"
                 />
               </label>
             </div>
@@ -625,7 +625,7 @@ export default function UserProfilePage() {
                       onChange={(e) =>
                         setNotifPrefs((prev) => ({ ...prev, [item.key]: e.target.checked }))
                       }
-                      className="h-4 w-4 accent-[#14532D]"
+                      className="h-4 w-4 accent-[var(--color-control-checked)]"
                     />
                   </label>
                 ))}
@@ -658,20 +658,20 @@ export default function UserProfilePage() {
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => setLanguage('en')}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'en'
-                    ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
-                    : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
+                    ? 'ct-selected'
+                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >
-                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                <p className="text-sm font-semibold text-[var(--ct-ink)]">
                   English (India)
                 </p>
-                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ct-muted)]">
                   Default civic taxonomy &amp; SLA administrative terminology
                 </p>
               </button>
@@ -681,18 +681,52 @@ export default function UserProfilePage() {
                 onClick={() => setLanguage('hi')}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'hi'
-                    ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
-                    : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
+                    ? 'ct-selected'
+                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >
-                <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                <p className="text-sm font-semibold text-[var(--ct-ink)]">
                   हिन्दी (Hindi)
                 </p>
-                <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+                <p className="mt-1 text-xs text-[var(--ct-muted)]">
                   द्विभाषी नेविगेशन, शिकायत प्रपत्र और नागरिक सहायता मार्गदर्शिका
                 </p>
               </button>
+
+              <button
+                type="button"
+                onClick={() => setLanguage('bn')}
+                className={`rounded-xl border p-4 text-left transition-colors ${
+                  language === 'bn'
+                    ? 'ct-selected'
+                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
+                }`}
+              >
+                <p className="text-sm font-semibold text-[var(--ct-ink)]">
+                  বাংলা (Bengali)
+                </p>
+                <p className="mt-1 text-xs text-[var(--ct-muted)]">
+                  বাংলা নেভিগেশন, বিভাগ এবং নাগরিক অভিযোগ ফর্ম
+                </p>
+              </button>
             </div>
+
+            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4 dark:bg-[var(--ct-surface-subtle)]">
+              <div>
+                <p className="text-sm font-semibold text-[var(--ct-ink)]">
+                  Simple Language Guidance
+                </p>
+                <p className="text-xs text-[var(--ct-muted)]">
+                  Prefer shorter, plain-language prompts and status explanations where available.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={simpleLanguage}
+                onChange={(e) => setSimpleLanguage(e.target.checked)}
+                className="h-4 w-4 accent-[var(--color-control-checked)]"
+              />
+            </label>
 
             <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] sm:grid-cols-3">
               <div>

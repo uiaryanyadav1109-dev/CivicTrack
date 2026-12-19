@@ -107,7 +107,16 @@ export function sanitizePreferencePayload(
   raw: Record<string, unknown>
 ): NotificationPreferenceSettings {
   const base = cachedPreferences.get(uid) ?? DEFAULT_NOTIFICATION_PREFERENCES(uid);
-  const next: NotificationPreferenceSettings = {
+  const next: NotificationPreferenceSettings & {
+    securityAlerts: boolean;
+    communityActivity: boolean;
+    slaWarnings: boolean;
+    escalationAlerts: boolean;
+    quietHoursEnabled: boolean;
+    quietHoursStart: string;
+    quietHoursEnd: string;
+    digestFrequency: 'instant' | 'daily' | 'weekly';
+  } = {
     uid,
     issueStatusUpdates:
       typeof raw.issueStatusUpdates === 'boolean' ? raw.issueStatusUpdates : base.issueStatusUpdates,
@@ -127,6 +136,28 @@ export function sanitizePreferencePayload(
         : base.systemNotifications,
     emailNotifications:
       typeof raw.emailNotifications === 'boolean' ? raw.emailNotifications : base.emailNotifications,
+    // Mandatory security alerts cannot be disabled by users
+    securityAlerts: true,
+    communityActivity:
+      typeof raw.communityActivity === 'boolean' ? raw.communityActivity : true,
+    slaWarnings:
+      typeof raw.slaWarnings === 'boolean' ? raw.slaWarnings : true,
+    escalationAlerts:
+      typeof raw.escalationAlerts === 'boolean' ? raw.escalationAlerts : true,
+    quietHoursEnabled:
+      typeof raw.quietHoursEnabled === 'boolean' ? raw.quietHoursEnabled : false,
+    quietHoursStart:
+      typeof raw.quietHoursStart === 'string' && /^\d{2}:\d{2}$/.test(raw.quietHoursStart)
+        ? raw.quietHoursStart
+        : '22:00',
+    quietHoursEnd:
+      typeof raw.quietHoursEnd === 'string' && /^\d{2}:\d{2}$/.test(raw.quietHoursEnd)
+        ? raw.quietHoursEnd
+        : '07:00',
+    digestFrequency:
+      raw.digestFrequency === 'daily' || raw.digestFrequency === 'weekly'
+        ? raw.digestFrequency
+        : 'instant',
     updatedAt: new Date().toISOString(),
   };
   cachedPreferences.set(uid, next);

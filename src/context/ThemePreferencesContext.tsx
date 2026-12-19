@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ColorThemeId = 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper';
 export type TextScale = '100' | '112' | '125';
+export type InterfaceDensity = 'comfortable' | 'compact';
 
 export interface ColorThemeOption {
   id: ColorThemeId;
@@ -49,6 +50,7 @@ const COLOR_THEME_KEY = 'civictrack_color_theme';
 const SCALE_KEY = 'civictrack_text_scale';
 const CONTRAST_KEY = 'civictrack_high_contrast';
 const MOTION_KEY = 'civictrack_reduced_motion';
+const DENSITY_KEY = 'civictrack_interface_density';
 
 interface ThemePreferencesContextValue {
   themePreference: ThemePreference;
@@ -57,6 +59,8 @@ interface ThemePreferencesContextValue {
   cycleTheme: () => void;
   colorTheme: ColorThemeId;
   setColorTheme: (theme: ColorThemeId) => void;
+  interfaceDensity: InterfaceDensity;
+  setInterfaceDensity: (density: InterfaceDensity) => void;
   textScale: TextScale;
   setTextScale: (scale: TextScale) => void;
   highContrast: boolean;
@@ -127,6 +131,13 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
   const [reducedMotion, setReducedMotionState] = useState<boolean>(() =>
     readInitialBool(MOTION_KEY)
   );
+  const [interfaceDensity, setInterfaceDensityState] = useState<InterfaceDensity>(() => {
+    try {
+      return window.localStorage.getItem(DENSITY_KEY) === 'compact' ? 'compact' : 'comfortable';
+    } catch {
+      return 'comfortable';
+    }
+  });
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -176,6 +187,15 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
       root.removeAttribute('data-reduced-motion');
     }
   }, [reducedMotion]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (interfaceDensity === 'compact') {
+      root.setAttribute('data-density', 'compact');
+    } else {
+      root.removeAttribute('data-density');
+    }
+  }, [interfaceDensity]);
 
   const setThemePreference = useCallback((pref: ThemePreference) => {
     setThemePreferenceState(pref);
@@ -228,6 +248,15 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
     }
   }, []);
 
+  const setInterfaceDensity = useCallback((density: InterfaceDensity) => {
+    setInterfaceDensityState(density);
+    try {
+      window.localStorage.setItem(DENSITY_KEY, density);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   return (
     <ThemePreferencesContext.Provider
       value={{
@@ -237,6 +266,8 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
         cycleTheme,
         colorTheme,
         setColorTheme,
+        interfaceDensity,
+        setInterfaceDensity,
         textScale,
         setTextScale,
         highContrast,

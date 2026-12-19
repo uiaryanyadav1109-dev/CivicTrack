@@ -383,7 +383,9 @@ export async function updateUserProfileAndPrivateInfo(params: {
         isActive: nextIsActive,
         updatedAt: serverTimestamp(),
       };
-      if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
+      if (params.profileImage === '') {
+        userUpdate.profileImage = deleteField();
+      } else if (params.profileImage !== undefined && isSafeClientMediaUrl(params.profileImage)) {
         userUpdate.profileImage = params.profileImage.trim().slice(0, 512);
       }
       batch.update(userRef, userUpdate);
@@ -3581,6 +3583,14 @@ export async function fetchNotificationPreferences(
     departmentAnnouncements: true,
     systemNotifications: true,
     emailNotifications: false,
+    securityAlerts: true,
+    communityActivity: true,
+    slaWarnings: true,
+    escalationAlerts: true,
+    quietHoursEnabled: false,
+    quietHoursStart: '22:00',
+    quietHoursEnd: '07:00',
+    digestFrequency: 'instant',
   };
   try {
     const snap = await getDoc(doc(db, 'notification_preferences', uid));
@@ -3595,6 +3605,17 @@ export async function fetchNotificationPreferences(
       departmentAnnouncements: data.departmentAnnouncements !== false,
       systemNotifications: data.systemNotifications !== false,
       emailNotifications: Boolean(data.emailNotifications),
+      securityAlerts: true,
+      communityActivity: data.communityActivity !== false,
+      slaWarnings: data.slaWarnings !== false,
+      escalationAlerts: data.escalationAlerts !== false,
+      quietHoursEnabled: Boolean(data.quietHoursEnabled),
+      quietHoursStart: typeof data.quietHoursStart === 'string' ? data.quietHoursStart : '22:00',
+      quietHoursEnd: typeof data.quietHoursEnd === 'string' ? data.quietHoursEnd : '07:00',
+      digestFrequency:
+        data.digestFrequency === 'daily' || data.digestFrequency === 'weekly'
+          ? data.digestFrequency
+          : 'instant',
       updatedAt: toIso(data.updatedAt),
     };
   } catch {
@@ -3615,6 +3636,23 @@ export async function saveNotificationPreferences(
     departmentAnnouncements: Boolean(prefs.departmentAnnouncements),
     systemNotifications: Boolean(prefs.systemNotifications),
     emailNotifications: Boolean(prefs.emailNotifications),
+    securityAlerts: true,
+    communityActivity: prefs.communityActivity !== false,
+    slaWarnings: prefs.slaWarnings !== false,
+    escalationAlerts: prefs.escalationAlerts !== false,
+    quietHoursEnabled: Boolean(prefs.quietHoursEnabled),
+    quietHoursStart:
+      typeof prefs.quietHoursStart === 'string' && /^\d{2}:\d{2}$/.test(prefs.quietHoursStart)
+        ? prefs.quietHoursStart
+        : '22:00',
+    quietHoursEnd:
+      typeof prefs.quietHoursEnd === 'string' && /^\d{2}:\d{2}$/.test(prefs.quietHoursEnd)
+        ? prefs.quietHoursEnd
+        : '07:00',
+    digestFrequency:
+      prefs.digestFrequency === 'daily' || prefs.digestFrequency === 'weekly'
+        ? prefs.digestFrequency
+        : 'instant',
     updatedAt: serverTimestamp(),
   };
   try {
@@ -3628,9 +3666,71 @@ export async function saveNotificationPreferences(
       departmentAnnouncements: payload.departmentAnnouncements,
       systemNotifications: payload.systemNotifications,
       emailNotifications: payload.emailNotifications,
+      securityAlerts: true,
+      communityActivity: payload.communityActivity,
+      slaWarnings: payload.slaWarnings,
+      escalationAlerts: payload.escalationAlerts,
+      quietHoursEnabled: payload.quietHoursEnabled,
+      quietHoursStart: payload.quietHoursStart,
+      quietHoursEnd: payload.quietHoursEnd,
+      digestFrequency: payload.digestFrequency,
       updatedAt: new Date().toISOString(),
     };
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, `notification_preferences/${uid}`);
+  }
+}
+
+export async function fetchUserSettings(
+  uid: string
+): Promise<Partial<import('../types/civic').UserSettings> | null> {
+  try {
+    const snap = await getDoc(doc(db, 'users', uid, 'private', 'settings'));
+    if (!snap.exists()) return null;
+    const data = snap.data() as Record<string, unknown>;
+    return {
+      ...(data as Partial<import('../types/civic').UserSettings>),
+      uid,
+      updatedAt: data.updatedAt ? toIso(data.updatedAt) : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveUserSettings(
+  uid: string,
+  settings: Omit<import('../types/civic').UserSettings, 'uid' | 'updatedAt'>
+): Promise<void> {
+  const ref = doc(db, 'users', uid, 'private', 'settings');
+  const cleanPayload: Record<string, unknown> = {
+    uid,
+    updatedAt: serverTimestamp(),
+  };
+  const allowedKeys = [
+    'displayName', 'bio', 'locality', 'dateOfBirth',
+    'profileVisibility', 'showDisplayName', 'showLocality',
+    'themePreference', 'colorTheme', 'interfaceDensity', 'textScale',
+    'highContrast', 'reducedMotion',
+    'language', 'dateFormat', 'timeFormat', 'timezone',
+    'simpleLanguage', 'voiceInputEnabled', 'readAloudEnabled',
+    'defaultMapStyle', 'defaultMapZoom', 'locationSharingEnabled',
+    'defaultSearchArea', 'distanceUnit', 'publicLocationPrecision',
+    'complaintVisibilityDefault', 'notificationPrivacy',
+    'defaultDashboardView', 'autoSaveDrafts',
+    'showNearbyAlerts', 'defaultQueueSort', 'showUnassignedFirst',
+    'autoOpenNavigation', 'preferLowDataUploads', 'requireReasonForOverrides',
+    'deletionRequestedAt', 'deletionReason',
+  ];
+  for (const key of allowedKeys) {
+    const val = (settings as Record<string, unknown>)[key];
+    if (val !== undefined) {
+      cleanPayload[key] = val;
+    }
+  }
+  try {
+    await setDoc(ref, cleanPayload, { merge: true });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `users/${uid}/private/settings`);
   }
 }

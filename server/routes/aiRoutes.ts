@@ -134,6 +134,12 @@ export function createAiRouter(): Router {
           categories,
           existingIssues,
         });
+        if (isGeniffyConfigured()) {
+          void recordGeniffyInteraction(
+            `citizen_${req.authUser!.uid}`,
+            `Report triage: category=${result.suggestedCategoryName}, priority=${result.recommendedPriority}`
+          );
+        }
         res.json(result);
       } catch (error) {
         handleAiError(res, error);
@@ -321,6 +327,16 @@ export function createAiRouter(): Router {
           issues,
           roleContext: actor.role === 'admin' ? 'admin' : 'authority',
         });
+        if (isGeniffyConfigured()) {
+          const spaceId =
+            actor.role === 'authority' && actor.departmentId
+              ? `dept_${actor.departmentId}`
+              : `admin_${req.authUser!.uid}`;
+          void recordGeniffyInteraction(
+            spaceId,
+            `Operational insight generated (${issues.length} issues): ${insights.executiveSummary.slice(0, 500)}`
+          );
+        }
         res.json(insights);
       } catch (error) {
         handleAiError(res, error);
@@ -418,14 +434,27 @@ export function createAiRouter(): Router {
           return;
         }
 
+        const citizenSpace = `citizen_${req.authUser!.uid}`;
+        const writingBriefing = await fetchGeniffyBriefing(
+          citizenSpace,
+          areaWard || title || 'civic report'
+        );
         const result = await assistComplaintWritingWithAI({
           title,
-          description: description || title,
+          description: writingBriefing
+            ? `${description || title}\n\n[Citizen context]: ${writingBriefing}`
+            : description || title,
           locationAddress,
           areaWard,
           targetLanguage,
           categories,
         });
+        if (isGeniffyConfigured() && areaWard) {
+          void recordGeniffyInteraction(
+            citizenSpace,
+            `Citizen prefers ${targetLanguage === 'hi' ? 'Hindi' : 'English'} reporting in ward ${areaWard}`
+          );
+        }
         res.json(result);
       } catch (error) {
         handleAiError(res, error);
@@ -441,7 +470,19 @@ export function createAiRouter(): Router {
         res.status(400).json({ error: 'Please enter a question of at least 3 characters.' });
         return;
       }
-      const result = await answerCivicKnowledgeWithAI({ question, language });
+      const helpBriefing = await fetchGeniffyBriefing('civic_help_public', question);
+      const result = await answerCivicKnowledgeWithAI({
+        question: helpBriefing
+          ? `${question}\n\n[Related civic guidance]: ${helpBriefing}`
+          : question,
+        language,
+      });
+      if (isGeniffyConfigured()) {
+        void recordGeniffyInteraction(
+          'civic_help_public',
+          `Help Q (${language}): ${question}`
+        );
+      }
       res.json(result);
     } catch (error) {
       handleAiError(res, error);
