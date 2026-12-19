@@ -146,7 +146,7 @@ export default function PublicAnalyticsPage() {
 
             <div className="print:hidden space-y-6 mt-6">
               {/* Privacy & Source Metadata Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-white px-4 py-3 text-xs text-[#475569] dark:border-emerald-900/60 dark:bg-[var(--ct-surface)] dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-selection-border)]/80 bg-white px-4 py-3 text-xs text-[#475569] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                   <span>

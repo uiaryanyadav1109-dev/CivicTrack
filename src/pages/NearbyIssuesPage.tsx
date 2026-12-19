@@ -347,7 +347,7 @@ export default function NearbyIssuesPage() {
               <button
                 type="button"
                 onClick={handleUseGps}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] transition-colors hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface-subtle)] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[var(--color-selection-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] transition-colors hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
               >
                 <Compass className="h-3.5 w-3.5" />
                 <span>{userCoords ? 'Refresh My GPS' : 'Locate Me via GPS'}</span>
@@ -528,7 +528,7 @@ export default function NearbyIssuesPage() {
                     onClick={() => setSelectedIssueId(issue.id)}
                     className={`group flex flex-col justify-between rounded-xl border bg-white p-5 transition-colors dark:bg-[var(--ct-surface)] ${
                       selectedIssueId === issue.id
-                        ? 'border-[#14532D] ring-2 ring-[#14532D]/20 dark:border-emerald-500 dark:ring-emerald-500/20'
+                        ? 'border-[var(--color-selection-border)] ring-2 ring-[#14532D]/20 dark:border-[var(--color-selection-border)] dark:ring-emerald-500/20'
                         : 'border-[var(--ct-border)] hover:border-slate-300 dark:border-[var(--ct-border)] dark:hover:border-emerald-800/70'
                     }`}
                   >
@@ -597,7 +597,7 @@ export default function NearbyIssuesPage() {
                           onClick={() => handleSupport(issue)}
                           className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                             isSupported
-                              ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-600 dark:bg-[var(--ct-brand)]'
+                              ? 'border-[var(--color-selection-border)] bg-[var(--ct-brand)] text-white dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-brand)]'
                               : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]'
                           }`}
                         >

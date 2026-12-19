@@ -629,7 +629,7 @@ export default function InteractiveMapPage() {
                   aria-pressed={enableClustering}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     enableClustering
-                      ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]'
                       : 'border-slate-200 bg-white text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                   }`}
                 >
@@ -915,7 +915,7 @@ export default function InteractiveMapPage() {
                       aria-pressed={openOnly}
                       className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
                         openOnly
-                          ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]'
                           : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                       }`}
                     >
@@ -952,7 +952,7 @@ export default function InteractiveMapPage() {
                       type="checkbox"
                       checked={restrictToViewport}
                       onChange={(e) => setRestrictToViewport(e.target.checked)}
-                      className="rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[#14532D] dark:border-slate-600 dark:bg-[var(--ct-canvas)]"
+                      className="rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[var(--color-focus-ring)] dark:border-slate-600 dark:bg-[var(--ct-canvas)]"
                     />
                     <span>Filter strictly to visible map bounds</span>
                   </label>
@@ -1198,7 +1198,7 @@ export default function InteractiveMapPage() {
                     }}
                     className={`flex w-full flex-col items-start gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)] ${
                       selectedIssue?.id === issue.id
-                        ? 'bg-emerald-50/70 dark:bg-emerald-950/30'
+                        ? 'bg-[var(--color-selection-background)] dark:bg-emerald-950/30'
                         : ''
                     }`}
                   >
@@ -1265,7 +1265,7 @@ export default function InteractiveMapPage() {
                   }}
                   className={`rounded-xl border p-4 text-left transition-colors ${
                     areaFilter === area.areaWard
-                      ? 'border-[#14532D] bg-emerald-50/50 dark:border-emerald-600 dark:bg-emerald-950/30'
+                      ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/50 dark:border-[var(--color-selection-border)] dark:bg-emerald-950/30'
                       : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:hover:bg-[var(--ct-surface-subtle)]'
                   }`}
                 >

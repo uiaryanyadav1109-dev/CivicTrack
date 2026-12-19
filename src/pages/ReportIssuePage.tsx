@@ -1073,7 +1073,7 @@ export default function ReportIssuePage() {
           <EmergencyNotice compact />
 
           {coords && locationSource === 'map_pin' && !submittedRecord && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-2.5 text-xs text-[var(--ct-accent)] dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)] px-4 py-2.5 text-xs text-[var(--ct-accent)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]">
               <span className="inline-flex items-center gap-1.5 font-medium">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span>
@@ -1155,7 +1155,7 @@ export default function ReportIssuePage() {
         </div>
 
         {supportedExisting ? (
-          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[var(--ct-surface)]">
+          <section className="mt-6 rounded-xl border border-[var(--color-selection-border)] bg-white p-8 text-center dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)]">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
             <p className="mt-3 font-mono text-sm font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
               {supportedExisting.complaintNumber}
@@ -1177,14 +1177,14 @@ export default function ReportIssuePage() {
               <button
                 type="button"
                 onClick={() => setSupportedExisting(null)}
-                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
               >
                 Return to Draft
               </button>
             </div>
           </section>
         ) : submittedRecord ? (
-          <section className="mt-6 rounded-xl border border-emerald-200 bg-white p-8 text-center dark:border-emerald-900 dark:bg-[var(--ct-surface)]">
+          <section className="mt-6 rounded-xl border border-[var(--color-selection-border)] bg-white p-8 text-center dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)]">
             <CheckCircle2 className="mx-auto h-10 w-10 text-[#10B981]" />
             <p className="mt-3 font-mono text-sm font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
               {submittedRecord.complaintNumber}
@@ -1209,7 +1209,7 @@ export default function ReportIssuePage() {
               </Link>
               <Link
                 to="/dashboard"
-                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
               >
                 Go to Citizen Dashboard
               </Link>
@@ -1399,7 +1399,7 @@ export default function ReportIssuePage() {
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#14532D]/45 bg-emerald-50/40 px-4 py-7 text-center transition-colors hover:border-[#14532D] dark:border-emerald-700/60 dark:bg-emerald-950/20 dark:hover:border-emerald-500">
+                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-[var(--color-selection-border)]/45 bg-[var(--color-selection-background)]/40 px-4 py-7 text-center transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)]/60 dark:bg-emerald-950/20 dark:hover:border-[var(--color-selection-border)]">
                       <Camera className="h-6 w-6 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                       <span className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                         Capture Photo with Camera
@@ -1417,7 +1417,7 @@ export default function ReportIssuePage() {
                       />
                     </label>
 
-                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[var(--ct-canvas)] px-4 py-7 text-center transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-emerald-500">
+                    <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[var(--ct-canvas)] px-4 py-7 text-center transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-[var(--color-selection-border)]">
                       <ImagePlus className="h-6 w-6 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                       <span className="mt-2 text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                         Choose from Gallery / Files
@@ -1571,8 +1571,8 @@ export default function ReportIssuePage() {
                           onClick={() => setPriority(lvl)}
                           className={`flex min-h-[42px] items-center justify-center rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
                             priority === lvl
-                              ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300'
-                              : 'border-slate-200 bg-white text-[#475569] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:bg-[#1C2A26]'
+                              ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]'
+                              : 'border-slate-200 bg-white text-[#475569] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:bg-[var(--color-hover-background)]'
                           }`}
                         >
                           {lvl}
@@ -1613,7 +1613,7 @@ export default function ReportIssuePage() {
                           type="checkbox"
                           checked={isOngoing}
                           onChange={(e) => setIsOngoing(e.target.checked)}
-                          className="rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[#14532D]"
+                          className="rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[var(--color-focus-ring)]"
                         />
                         <span>Ongoing / active hazard right now</span>
                       </label>
@@ -1710,7 +1710,7 @@ export default function ReportIssuePage() {
                           type="button"
                           disabled={writingAssistLoading}
                           onClick={handleRunWritingAssist}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-selection-border)] bg-white px-3 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] disabled:opacity-50 dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
                         >
                           {writingAssistLoading ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1723,7 +1723,7 @@ export default function ReportIssuePage() {
                     </div>
 
                     {writingAssist && (
-                      <div className="space-y-2.5 rounded-lg border border-emerald-200 bg-white p-3.5 text-xs dark:border-emerald-900/60 dark:bg-[var(--ct-surface)]">
+                      <div className="space-y-2.5 rounded-lg border border-[var(--color-selection-border)] bg-white p-3.5 text-xs dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)]">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                             Suggested Title: {writingAssist.suggestedTitle}
@@ -1788,7 +1788,7 @@ export default function ReportIssuePage() {
                         type="button"
                         disabled={aiLoading}
                         onClick={handleRunAiAnalysis}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                       >
                         {aiLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         <span>{aiLoading ? 'Checking...' : 'Check Duplicates & Triage'}</span>
@@ -1850,7 +1850,7 @@ export default function ReportIssuePage() {
                                     onClick={() => setDuplicateDecision('submit_separate')}
                                     className={`rounded border px-2.5 py-1 text-[11px] font-semibold ${
                                       duplicateDecision === 'submit_separate'
-                                        ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-300'
+                                        ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]'
                                         : 'border-slate-200 bg-white text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-200'
                                     }`}
                                   >
@@ -1883,7 +1883,7 @@ export default function ReportIssuePage() {
                     <button
                       type="button"
                       onClick={handleUseGps}
-                      className="inline-flex h-[36px] items-center gap-1.5 rounded-lg border border-[#14532D] bg-white px-3.5 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                      className="inline-flex h-[36px] items-center gap-1.5 rounded-lg border border-[var(--color-selection-border)] bg-white px-3.5 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
                     >
                       <Compass className="h-4 w-4" />
                       <span>Use Current GPS Location</span>
@@ -2084,7 +2084,7 @@ export default function ReportIssuePage() {
                   type="button"
                   disabled={step === 1}
                   onClick={() => setStep((prev) => Math.max(1, prev - 1) as 1 | 2 | 3 | 4 | 5)}
-                  className="min-h-[42px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                  className="min-h-[42px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-40 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                 >
                   Previous
                 </button>

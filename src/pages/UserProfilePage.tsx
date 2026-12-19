@@ -246,7 +246,7 @@ export default function UserProfilePage() {
       breadcrumb="CivicTrack India / Account / Settings"
     >
       <div className="max-w-4xl space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-selection-border)] bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
           <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <div>
             <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
@@ -459,8 +459,8 @@ export default function UserProfilePage() {
                       onClick={() => setThemePreference(mode.id)}
                       className={`flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors ${
                         active
-                          ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
-                          : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:bg-[#1C2A26]'
+                          ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
+                          : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:bg-[var(--color-hover-background)]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between">
@@ -503,8 +503,8 @@ export default function UserProfilePage() {
                     onClick={() => setTextScale(opt.id)}
                     className={`rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
                       textScale === opt.id
-                        ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-500 dark:bg-[var(--ct-brand)]'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]'
+                        ? 'border-[var(--color-selection-border)] bg-[var(--ct-brand)] text-white dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-brand)]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--color-hover-background)]'
                     }`}
                   >
                     {opt.label}
@@ -664,7 +664,7 @@ export default function UserProfilePage() {
                 onClick={() => setLanguage('en')}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'en'
-                    ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
                     : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >
@@ -681,7 +681,7 @@ export default function UserProfilePage() {
                 onClick={() => setLanguage('hi')}
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'hi'
-                    ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
+                    ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
                     : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >

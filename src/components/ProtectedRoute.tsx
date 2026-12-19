@@ -26,7 +26,7 @@ export function ProtectedRoute({
         aria-label="Checking workspace access"
         className="flex min-h-screen items-center justify-center bg-[var(--ct-canvas)] dark:bg-slate-950"
       >
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent dark:border-emerald-400" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-selection-border)] border-t-transparent dark:border-emerald-400" />
         <span className="sr-only">Checking workspace access...</span>
       </div>
     );
@@ -38,7 +38,7 @@ export function ProtectedRoute({
         <Navbar />
         <div className="mx-auto max-w-md px-4 py-20">
           <div className="rounded-xl border border-[var(--ct-border)] bg-white p-7 text-center dark:border-slate-800 dark:bg-slate-900">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-[var(--ct-accent)] dark:bg-emerald-950/60 dark:text-[var(--ct-accent)]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:bg-[var(--color-selection-background)] dark:text-[var(--ct-accent)]">
               <Lock className="h-5 w-5" />
             </div>
             <h1 className="mt-4 font-display text-xl font-semibold text-[#111827] dark:text-slate-100">

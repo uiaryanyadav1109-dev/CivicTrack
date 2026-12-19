@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { getConfiguredProjectId } from '../authMiddleware';
+import { isValidMapTilerKey } from '../../src/utils/mapConfig';
 import { getSafeEnvDiagnostics, validateServerEnv } from '../env';
 import { buildOpenApiSpec, escapeHtml } from '../validation';
 
@@ -17,7 +18,7 @@ export function createHealthRouter(): Router {
       firebaseProjectId: getConfiguredProjectId() || null,
       geminiConfigured: safeDiagnostics.geminiConfigured,
       emailConfigured: safeDiagnostics.emailConfigured,
-      mapProviderMode: process.env.VITE_MAPTILER_KEY?.trim()
+      mapProviderMode: isValidMapTilerKey(process.env.VITE_MAPTILER_KEY)
         ? 'maptiler_enhanced'
         : 'esri_opentopo',
       timestamp: new Date().toISOString(),
@@ -25,10 +26,12 @@ export function createHealthRouter(): Router {
   });
 
   router.get('/openapi.json', (req, res) => {
+    const rawHost = req.get('host') || 'localhost:3000';
+    const safeHost = /^[a-zA-Z0-9.:-]+$/.test(rawHost) ? rawHost : 'localhost:3000';
     const baseUrl =
       process.env.APP_URL && process.env.APP_URL !== 'MY_APP_URL'
         ? process.env.APP_URL
-        : `${req.protocol}://${req.get('host')}`;
+        : `${req.protocol}://${safeHost}`;
     res.json(buildOpenApiSpec(baseUrl));
   });
 

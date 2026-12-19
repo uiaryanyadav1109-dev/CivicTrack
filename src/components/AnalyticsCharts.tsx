@@ -553,7 +553,7 @@ export function StatusDistributionChart({
     Duplicate: 'bg-zinc-500',
     Rejected: 'bg-red-700',
     Resolved: 'bg-[#10B981]',
-    'Awaiting Citizen Confirmation': 'bg-emerald-500',
+    'Awaiting Citizen Confirmation': 'bg-[var(--color-selection-background)]0',
     Verified: 'bg-[var(--ct-brand)]',
     Closed: 'bg-emerald-900',
     Reopened: 'bg-[#DC2626]',
@@ -701,7 +701,7 @@ export function DepartmentComparisonChart({
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1F2E2A]">
             <div
-              className="h-full rounded-full bg-[var(--ct-brand)] dark:bg-emerald-500"
+              className="h-full rounded-full bg-[var(--ct-brand)] dark:bg-[var(--color-selection-background)]0"
               style={{ width: `${dept.resolutionRatePercent}%` }}
             />
           </div>
@@ -720,7 +720,7 @@ export function AiCivicBriefingPanel({
   briefing: CivicAiInsightsSummary;
 }) {
   return (
-    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[var(--ct-canvas)] p-5 dark:border-emerald-900/60 dark:bg-[var(--ct-surface-subtle)]">
+    <div className="mt-4 space-y-4 rounded-xl border border-[var(--color-selection-border)] bg-[var(--ct-canvas)] p-5 dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface-subtle)]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-[var(--ct-border)]">
         <div className="flex items-center gap-2">
           <Cpu className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />

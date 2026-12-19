@@ -235,7 +235,7 @@ export default function AiInsightsDashboardPage() {
       actions={
         <Link
           to="/map?mode=authority"
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
+          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--color-hover-background)]"
         >
           Authority Map View
         </Link>
@@ -245,7 +245,7 @@ export default function AiInsightsDashboardPage() {
         <DataSourceNotice source={source} compact />
 
         {/* Governance Notice */}
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-emerald-950/30 dark:text-slate-200">
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/50 p-4 text-xs text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-emerald-950/30 dark:text-slate-200">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <p>
             <strong>Advisory Human-in-the-Loop Governance:</strong> Gemini AI provides category,
@@ -348,7 +348,7 @@ export default function AiInsightsDashboardPage() {
                         <Link
                           key={ref.complaintNumber}
                           to={`/issues/${match.id}`}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[#1C2A26]"
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[var(--color-hover-background)]"
                         >
                           {ref.complaintNumber} ({ref.status})
                         </Link>
@@ -446,7 +446,7 @@ export default function AiInsightsDashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'acknowledged')}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[#F1F5F9] dark:hover:bg-[var(--color-hover-background)]"
                     >
                       Acknowledge
                     </button>
@@ -523,7 +523,7 @@ export default function AiInsightsDashboardPage() {
                             setOverrideTarget(rec);
                             setOverridePriority(rec.recommendedPriority);
                           }}
-                          className="mt-2.5 rounded-md border border-[#14532D] bg-white px-3 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[#1C2A26]"
+                          className="mt-2.5 rounded-md border border-[var(--color-selection-border)] bg-white px-3 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[var(--color-hover-background)]"
                         >
                           Review / Override Priority
                         </button>

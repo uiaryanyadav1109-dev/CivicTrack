@@ -280,13 +280,13 @@ export default function AuthorityDashboardPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/authority/ai-insights"
-            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap hover:bg-slate-50 dark:hover:bg-[#1C2A26]"
+            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap hover:bg-slate-50 dark:hover:bg-[var(--color-hover-background)]"
           >
             AI Insights &amp; Assistant
           </Link>
           <Link
             to="/map?mode=authority"
-            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap hover:bg-slate-50 dark:hover:bg-[#1C2A26]"
+            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] whitespace-nowrap hover:bg-slate-50 dark:hover:bg-[var(--color-hover-background)]"
           >
             Authority Map
           </Link>
@@ -303,9 +303,9 @@ export default function AuthorityDashboardPage() {
         <DataSourceNotice source={source} compact />
 
         {/* Officer Scope & Department Isolation Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--color-selection-border)] dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] px-5 py-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-selection-background)] dark:bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
@@ -395,7 +395,7 @@ export default function AuthorityDashboardPage() {
                         )}
                         <Link
                           to="/authority/issues"
-                          className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1C2A26]"
+                          className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[var(--color-hover-background)]"
                         >
                           Check-In &amp; Inspections
                         </Link>
@@ -427,7 +427,7 @@ export default function AuthorityDashboardPage() {
                               onClick={() => setSelectedFieldStopId(stop.issue.id)}
                               className={`flex flex-col justify-between rounded-lg border bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3.5 text-xs transition-colors ${
                                 selectedFieldStopId === stop.issue.id
-                                  ? 'border-[#14532D] ring-2 ring-[#14532D]/20 dark:border-emerald-500 dark:ring-emerald-500/20'
+                                  ? 'border-[var(--color-selection-border)] ring-2 ring-[#14532D]/20 dark:border-[var(--color-selection-border)] dark:ring-emerald-500/20'
                                   : 'border-slate-200 dark:border-[var(--ct-border)]'
                               }`}
                             >
@@ -477,7 +477,7 @@ export default function AuthorityDashboardPage() {
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Link
                       to="/authority/issues"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Total Assigned"
@@ -488,7 +488,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?status=Submitted"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Newly Assigned"
@@ -500,7 +500,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?status=Assigned"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Pending Inspections"
@@ -511,7 +511,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?status=In%20Progress"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="In Progress"
@@ -523,7 +523,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?priority=Critical"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Critical Issues"
@@ -535,7 +535,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?overdue=true"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Overdue SLA"
@@ -547,7 +547,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues?status=Resolved"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Resolved Issues"
@@ -559,7 +559,7 @@ export default function AuthorityDashboardPage() {
                     </Link>
                     <Link
                       to="/authority/issues"
-                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[#14532D]"
+                      className="block rounded-xl transition-transform hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--color-focus-ring)]"
                     >
                       <StatCard
                         label="Avg Resolution Time"
@@ -625,7 +625,7 @@ export default function AuthorityDashboardPage() {
                                 type="button"
                                 disabled={ackId === esc.id}
                                 onClick={() => handleAcknowledgeEscalation(esc)}
-                                className="rounded-md bg-white dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] border border-slate-200 dark:border-[var(--ct-border)] hover:bg-slate-50 dark:hover:bg-[#1C2A26]"
+                                className="rounded-md bg-white dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] border border-slate-200 dark:border-[var(--ct-border)] hover:bg-slate-50 dark:hover:bg-[var(--color-hover-background)]"
                               >
                                 {ackId === esc.id ? 'Saving...' : 'Acknowledge'}
                               </button>

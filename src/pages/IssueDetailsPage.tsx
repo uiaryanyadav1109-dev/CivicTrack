@@ -655,8 +655,8 @@ export default function IssueDetailsPage() {
                     onClick={handleToggleSupport}
                     className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       supported
-                        ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-600 dark:bg-[var(--ct-brand)]'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
+                        ? 'border-[var(--color-selection-border)] bg-[var(--ct-brand)] text-white dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-brand)]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]'
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -670,7 +670,7 @@ export default function IssueDetailsPage() {
                     className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       following
                         ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/50 dark:text-sky-300'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]'
                     }`}
                   >
                     {following ? (
@@ -687,7 +687,7 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={handleOpenEditModal}
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                       >
                         <Edit3 className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>Edit</span>
@@ -775,7 +775,7 @@ export default function IssueDetailsPage() {
                   </div>
 
                   {issue.officialRemarks && (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
+                    <div className="rounded-lg border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/50 p-4 dark:border-[var(--color-selection-border)] dark:bg-emerald-950/30">
                       <p className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         Official Authority Decision &amp; Remarks
                       </p>
@@ -803,7 +803,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={retryingAi}
                             onClick={handleRetryAiEnrichment}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                           >
                             <RefreshCw className={`h-3 w-3 ${retryingAi ? 'animate-spin' : ''}`} />
                             <span>{retryingAi ? 'Retrying...' : 'Retry AI Analysis'}</span>
@@ -814,7 +814,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={recommendingDept}
                             onClick={handleRecommendDepartment}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                           >
                             {recommendingDept && <Loader2 className="h-3 w-3 animate-spin" />}
                             <span>Suggest Department</span>
@@ -825,7 +825,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={summarizing}
                             onClick={handleGenerateAiSummary}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--color-selection-border)] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
                           >
                             {summarizing && <Loader2 className="h-3 w-3 animate-spin" />}
                             <span>{summarizing ? 'Summarizing...' : 'AI Status Digest'}</span>
@@ -888,7 +888,7 @@ export default function IssueDetailsPage() {
                           Submitted Photographs ({issue.imageUrls.length}/5)
                         </h2>
                         {canAddEvidence && (
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[var(--color-selection-border)] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40">
                             {uploadingMorePhoto ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
@@ -994,14 +994,14 @@ export default function IssueDetailsPage() {
                         src={issue.afterImageUrl}
                         alt="After municipal repair"
                         referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-emerald-200 object-cover dark:border-emerald-900"
+                        className="h-52 w-full rounded-lg border border-[var(--color-selection-border)] object-cover dark:border-[var(--color-selection-border)]"
                       />
                     </div>
                   )}
                 </div>
 
                 {typeof issue.resolutionRating === 'number' && (
-                  <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/30">
+                  <div className="mt-4 rounded-lg border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/40 p-3.5 text-xs dark:border-[var(--color-selection-border)] dark:bg-emerald-950/30">
                     <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       Citizen Resolution Rating: {issue.resolutionRating} / 5 Stars
                     </p>
@@ -1014,7 +1014,7 @@ export default function IssueDetailsPage() {
                 )}
 
                 {issue.status === 'Resolved' && isOwner && !issue.isDemoSeed && (
-                  <div className="mt-6 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900 dark:bg-emerald-950/25">
+                  <div className="mt-6 space-y-4 rounded-xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/50 p-5 dark:border-[var(--color-selection-border)] dark:bg-emerald-950/25">
                     <div>
                       <h3 className="text-sm font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         Verify Completion &amp; Rate Resolution Quality
@@ -1094,7 +1094,7 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAppealForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                       >
                         <Scale className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>{showAppealForm ? 'Hide Appeal Form' : 'Submit Formal Appeal'}</span>

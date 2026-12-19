@@ -154,7 +154,7 @@ export function VoiceDictationControl({
           className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
             listening
               ? 'bg-red-600 text-white hover:bg-red-700'
-              : 'border border-[#14532D] bg-white text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-500 dark:bg-slate-950 dark:text-[var(--ct-accent)] dark:hover:bg-slate-800'
+              : 'border border-[var(--color-selection-border)] bg-white text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-slate-950 dark:text-[var(--ct-accent)] dark:hover:bg-slate-800'
           }`}
         >
           {listening ? (

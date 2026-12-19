@@ -361,7 +361,7 @@ export default function CitizenDashboardPage() {
                     <Link
                       key={fi.id}
                       to={`/issues/${fi.id}`}
-                      className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-3 text-xs transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-emerald-500"
+                      className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-3 text-xs transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-[var(--color-selection-border)]"
                     >
                       <p className="font-mono text-[11px] text-[#475569] dark:text-slate-400">
                         {fi.complaintNumber} · {fi.status}
@@ -456,7 +456,7 @@ export default function CitizenDashboardPage() {
                       className={`rounded-lg border p-3 text-xs ${
                         n.isRead
                           ? 'border-slate-100 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
-                          : 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/25'
+                          : 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/40 dark:border-[var(--color-selection-border)] dark:bg-emerald-950/25'
                       }`}
                     >
                       <p className="font-semibold text-[#0F172A] dark:text-slate-100">{n.title}</p>

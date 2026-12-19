@@ -90,6 +90,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
       `img-src ${imgSources}`,
       "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://nominatim.openstreetmap.org",
       "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com",
+      "frame-ancestors 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -139,6 +140,12 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
 
   const mountApi = () => {
     const apiRouter = express.Router();
+    apiRouter.use((req, res, next) => {
+      if (!req.path.startsWith('/uploads/')) {
+        res.setHeader('Cache-Control', 'no-store');
+      }
+      next();
+    });
     apiRouter.use(createHealthRouter());
     apiRouter.use(createAuthRouter());
     apiRouter.use(createMediaRouter(options.uploadsDir));

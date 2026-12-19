@@ -40,7 +40,7 @@ export function CivicReportPrintView({
 
   return (
     <div className="hidden print:block print:bg-white print:text-black">
-      <div className="border-b-2 border-[#14532D] pb-4 mb-6">
+      <div className="border-b-2 border-[var(--color-selection-border)] pb-4 mb-6">
         <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ct-accent)]">
           CivicTrack India · Smart Public Issue Reporting &amp; Resolution Platform
         </p>

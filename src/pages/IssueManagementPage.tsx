@@ -953,7 +953,7 @@ export default function IssueManagementPage() {
                           <button
                             type="button"
                             onClick={() => openPanel(item)}
-                            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
+                            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:hover:bg-[var(--color-hover-background)]"
                           >
                             Manage
                           </button>
@@ -1008,7 +1008,7 @@ export default function IssueManagementPage() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:hover:bg-[var(--color-hover-background)]"
                   >
                     <Compass className="h-3.5 w-3.5" />
                     <span>Navigate in Google Maps</span>
@@ -1024,7 +1024,7 @@ export default function IssueManagementPage() {
                           'Complaint accepted for municipal department review.'
                         )
                       }
-                      className="rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950"
+                      className="rounded-md border border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:bg-[var(--color-selection-background)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--color-selection-text)] hover:bg-emerald-100 dark:hover:bg-emerald-950"
                     >
                       Accept Review
                     </button>
@@ -1211,7 +1211,7 @@ export default function IssueManagementPage() {
                       ))}
                   </select>
                   {deptRecommendation && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/50 dark:bg-emerald-950/30 px-3 py-2 text-xs">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-selection-border)] dark:border-[var(--ct-border)] bg-[var(--color-selection-background)]/50 dark:bg-emerald-950/30 px-3 py-2 text-xs">
                       <div className="text-[#0F172A] dark:text-[#F1F5F9]">
                         <span className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           Suggested: {deptRecommendation.recommendedDepartmentName}
@@ -1250,7 +1250,7 @@ export default function IssueManagementPage() {
                 </FormField>
 
                 {nextStatus === 'Resolved' && (
-                  <div className="space-y-4 rounded-xl border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
+                  <div className="space-y-4 rounded-xl border border-[var(--color-selection-border)] dark:border-[var(--ct-border)] bg-[var(--color-selection-background)]/40 dark:bg-emerald-950/20 p-4">
                     <h3 className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       Resolution Evidence (Required for Citizen Verification)
                     </h3>
@@ -1271,7 +1271,7 @@ export default function IssueManagementPage() {
                         <p className="mb-1 text-xs font-medium text-[#475569] dark:text-slate-400">
                           Before Photo
                         </p>
-                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[var(--color-selection-border)] dark:hover:border-[var(--color-selection-border)]">
                           <Upload className="h-3.5 w-3.5" />
                           <span>{uploadingSlot === 'before' ? 'Uploading...' : 'Upload Before'}</span>
                           <input
@@ -1294,7 +1294,7 @@ export default function IssueManagementPage() {
                         <p className="mb-1 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           After Photo (Required)
                         </p>
-                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:border-[#14532D]">
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:border-[var(--color-selection-border)]">
                           <Upload className="h-3.5 w-3.5" />
                           <span>{uploadingSlot === 'after' ? 'Uploading...' : 'Upload After'}</span>
                           <input
@@ -1474,7 +1474,7 @@ export default function IssueManagementPage() {
                 </div>
 
                 {/* Manual On-Site Field Officer Check-In */}
-                <div className="rounded-xl border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/30 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                <div className="rounded-xl border border-[var(--color-selection-border)] dark:border-[var(--ct-border)] bg-[var(--color-selection-background)]/30 dark:bg-emerald-950/20 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       <MapPin className="h-4 w-4" />
@@ -1504,13 +1504,13 @@ export default function IssueManagementPage() {
                       type="button"
                       disabled={checkingIn}
                       onClick={() => handleFieldCheckIn(false)}
-                      className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1C2A26] disabled:opacity-50"
+                      className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[var(--color-hover-background)] disabled:opacity-50"
                     >
                       Manual Check-In (No GPS)
                     </button>
                   </div>
                   {fieldCheckIns.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-emerald-100 dark:border-emerald-900/50">
+                    <div className="space-y-1.5 pt-2 border-t border-emerald-100 dark:border-[var(--color-selection-border)]/50">
                       {fieldCheckIns.slice(0, 3).map((chk) => (
                         <div key={chk.id} className="text-[11px] text-[#475569] dark:text-slate-400">
                           <strong className="text-[#0F172A] dark:text-[#F1F5F9]">
@@ -1543,7 +1543,7 @@ export default function IssueManagementPage() {
                       type="button"
                       disabled={saving || !schedDate}
                       onClick={handleScheduleInspection}
-                      className="rounded-lg border border-[#14532D] dark:border-emerald-600 px-3 py-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-50"
+                      className="rounded-lg border border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)] px-3 py-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:hover:bg-emerald-950/40 disabled:opacity-50"
                     >
                       Schedule Site Visit
                     </button>
@@ -1581,7 +1581,7 @@ export default function IssueManagementPage() {
                                 [item]: e.target.checked,
                               }))
                             }
-                            className="mt-0.5 rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[#14532D]"
+                            className="mt-0.5 rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[var(--color-focus-ring)]"
                           />
                           <span>{item}</span>
                         </label>
@@ -1621,7 +1621,7 @@ export default function IssueManagementPage() {
                     </FormField>
                   </div>
                   <div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[var(--color-selection-border)] dark:hover:border-[var(--color-selection-border)]">
                       <Upload className="h-3.5 w-3.5" />
                       <span>
                         {uploadingSlot === 'inspection' ? 'Uploading...' : 'Attach Inspection Photo'}

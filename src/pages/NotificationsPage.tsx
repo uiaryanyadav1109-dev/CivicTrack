@@ -202,7 +202,7 @@ export default function NotificationsPage() {
                 className={`flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center ${
                   item.isRead
                     ? 'bg-white dark:bg-[var(--ct-surface)]'
-                    : 'bg-emerald-50/40 dark:bg-emerald-950/25'
+                    : 'bg-[var(--color-selection-background)]/40 dark:bg-emerald-950/25'
                 }`}
               >
                 <div className="space-y-1">

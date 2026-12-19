@@ -173,7 +173,7 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-emerald-50 text-[var(--ct-accent)] dark:bg-emerald-950/40 dark:text-emerald-300'
+                      ? 'bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:bg-[var(--color-selection-background)] dark:text-[var(--color-selection-text)]'
                       : 'text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]'
                   }`}
                 >

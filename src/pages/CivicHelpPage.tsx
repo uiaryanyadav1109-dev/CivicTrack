@@ -171,7 +171,7 @@ export default function CivicHelpPage() {
           )}
 
           {aiResponse && (
-            <div className="mt-4 space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 text-sm dark:border-emerald-900/60 dark:bg-emerald-950/30">
+            <div className="mt-4 space-y-3 rounded-xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/40 p-4 text-sm dark:border-[var(--color-selection-border)] dark:bg-emerald-950/30">
               <p className="leading-relaxed text-[#0F172A] dark:text-[#F1F5F9]">
                 {aiResponse.answer}
               </p>
@@ -195,7 +195,7 @@ export default function CivicHelpPage() {
                     <Link
                       key={r.path + r.label}
                       to={r.path}
-                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)] dark:hover:bg-[var(--ct-surface-subtle)]"
+                      className="rounded-md border border-[var(--color-selection-border)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)] dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       {r.label} →
                     </Link>
@@ -203,7 +203,7 @@ export default function CivicHelpPage() {
                 </div>
               )}
 
-              <div className="border-t border-emerald-200/70 pt-2 text-[11px] text-[#64748B] dark:border-emerald-900/60 dark:text-slate-400">
+              <div className="border-t border-[var(--color-selection-border)]/70 pt-2 text-[11px] text-[#64748B] dark:border-[var(--color-selection-border)] dark:text-slate-400">
                 <p>{aiResponse.groundingNotice}</p>
                 <p className="mt-0.5 font-medium text-amber-900 dark:text-amber-300">
                   {aiResponse.emergencyDisclaimer}

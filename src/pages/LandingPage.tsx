@@ -523,7 +523,7 @@ export default function LandingPage() {
                   <Link
                     key={cat.id}
                     to={`/map?category=${encodeURIComponent(cat.id)}`}
-                    className="group flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-white p-5 transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
+                    className="group flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-white p-5 transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
                   >
                     <div>
                       <div className="flex items-center justify-between">
@@ -576,7 +576,7 @@ export default function LandingPage() {
                   <Link
                     key={item.id}
                     to={`/issues/${item.id}`}
-                    className="group min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-4 transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
+                    className="group min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-4 transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
                   >
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
@@ -700,7 +700,7 @@ export default function LandingPage() {
 
       {/* DPDP Stewardship Banner */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-white px-5 py-4 text-xs text-[#475569] dark:border-emerald-900/70 dark:bg-[var(--ct-surface)] dark:text-slate-400">
+        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-selection-border)]/80 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--color-selection-border)]/70 dark:bg-[var(--ct-surface)] dark:text-slate-400">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <div>
             <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
@@ -763,7 +763,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               to="/report"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:bg-emerald-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:bg-[var(--color-selection-background)]"
             >
               <span>{t.heroCtaPrimary}</span>
               <ArrowRight className="h-4 w-4" />
