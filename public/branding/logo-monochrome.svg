@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 44" fill="none" role="img" aria-label="CivicTrack India Monochrome">
+  <rect x="2" y="4" width="36" height="36" rx="10" fill="#111827" />
+  <path d="M20 10.5C14.75 10.5 10.5 14.66 10.5 19.8C10.5 26.4 20 34 20 34C20 34 29.5 26.4 29.5 19.8C29.5 14.66 25.25 10.5 20 10.5Z" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M15.8 20.1L18.7 23L24.5 17" stroke="#CBD5E1" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="48" y="28" fill="#111827" font-family="Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="19" font-weight="700" letter-spacing="-0.02em">CivicTrack India</text>
+</svg>

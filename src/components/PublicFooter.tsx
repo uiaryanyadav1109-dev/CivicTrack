@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CivicTrackMark } from './Navbar';
+import { BrandLogo } from './BrandLogo';
 import { Modal } from './UiPrimitives';
 
 export function PublicFooter() {
@@ -11,12 +11,8 @@ export function PublicFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-4">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[var(--ct-ink)]"
-            >
-              <CivicTrackMark />
-              <span>CivicTrack India</span>
+            <Link to="/" className="inline-flex items-center">
+              <BrandLogo variant="tagline" size="md" animated />
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-[var(--ct-muted)]">
               Transparent civic issue reporting, ward-level GIS tracking, and verifiable municipal

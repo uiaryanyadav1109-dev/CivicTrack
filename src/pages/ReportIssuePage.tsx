@@ -1141,7 +1141,7 @@ export default function ReportIssuePage() {
                     key={d.draftId}
                     type="button"
                     onClick={() => restoreDraftIntoForm(d)}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-1 font-medium text-[#0F172A] hover:bg-emerald-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-200 dark:hover:bg-[#1C2A26]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-2.5 py-1 font-medium text-[var(--ct-ink)] hover:bg-[var(--color-hover-background)] dark:bg-[var(--ct-surface-subtle)]"
                   >
                     <span>{d.title || 'Untitled Draft'}</span>
                     <span className="font-mono text-[10px] text-[#475569] dark:text-slate-400">
@@ -1229,12 +1229,12 @@ export default function ReportIssuePage() {
                     onClick={() => {
                       if (s.id < step) setStep(s.id);
                     }}
-                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                    className={`min-h-[48px] rounded-xl border px-3 py-2 text-left text-xs transition-all ${
                       active
-                        ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-600 dark:bg-[var(--ct-brand)]'
+                        ? 'ct-brand-gradient border-transparent text-white shadow-sm'
                         : completed
-                        ? 'border-emerald-200 bg-emerald-50/70 text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/35 dark:text-emerald-300'
-                        : 'border-slate-200 bg-white text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400'
+                        ? 'ct-selected'
+                        : 'border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-muted)] hover:bg-[var(--color-hover-background)]'
                     }`}
                   >
                     <span className="block font-mono text-[11px] tabular-nums opacity-80">
@@ -1300,20 +1300,26 @@ export default function ReportIssuePage() {
                               setCategoryId(cat.id);
                               setSubcategory('');
                             }}
-                            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors ${
+                            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${
                               active
-                                ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/35'
-                                : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-[#243631] dark:hover:bg-[#1C2A26]'
+                                ? 'ct-selected'
+                                : 'border-[var(--ct-border)] bg-[var(--ct-surface)] hover:border-[var(--color-selection-border)] hover:bg-[var(--color-hover-background)] dark:bg-[var(--ct-surface-subtle)]'
                             }`}
                           >
-                            <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-[var(--ct-accent)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)]">
+                            <div
+                              className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
+                                active
+                                  ? 'ct-selected-icon'
+                                  : 'border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-muted)]'
+                              }`}
+                            >
                               <CatIcon className="h-4 w-4" />
                             </div>
                             <span
                               className={`text-sm font-semibold ${
                                 active
-                                  ? 'text-[var(--ct-accent)] dark:text-emerald-300'
-                                  : 'text-[#0F172A] dark:text-slate-100'
+                                  ? 'text-[var(--color-selection-text)]'
+                                  : 'text-[var(--ct-ink)]'
                               }`}
                             >
                               {translateCategoryName(cat.id, cat.name)}

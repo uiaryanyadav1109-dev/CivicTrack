@@ -5,27 +5,10 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { subscribeUserNotifications } from '../services/civicService';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
+import { BrandLogo, BrandMark } from './BrandLogo';
 
 export function CivicTrackMark() {
-  return (
-    <span className="ct-brand-gradient inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-xs">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 28 28"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path
-          d="M14 5.5C10.41 5.5 7.5 8.41 7.5 12C7.5 16.88 14 23 14 23C14 23 20.5 16.88 20.5 12C20.5 8.41 17.59 5.5 14 5.5Z"
-          stroke="#FFFFFF"
-          strokeWidth="2.2"
-        />
-        <circle cx="14" cy="12" r="2.4" fill="#67E8F9" />
-      </svg>
-    </span>
-  );
+  return <BrandMark className="h-7 w-7" animated />;
 }
 
 export function Navbar() {
@@ -67,12 +50,11 @@ export function Navbar() {
         {/* Brand Wordmark */}
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-tight text-[var(--ct-ink)]"
+          className="flex shrink-0 items-center whitespace-nowrap"
+          aria-label={`${t.brandName} ${t.brandCountry}`}
         >
-          <CivicTrackMark />
-          <span>
-            {t.brandName} {t.brandCountry}
-          </span>
+          <BrandLogo variant="primary" size="sm" animated className="hidden sm:inline-flex" />
+          <BrandLogo variant="compact" size="sm" animated className="sm:hidden" />
         </Link>
 
         {/* Primary Center Navigation (single row, 5 concise items) */}

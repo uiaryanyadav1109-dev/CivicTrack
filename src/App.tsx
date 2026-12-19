@@ -5,6 +5,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { ThemePreferencesProvider } from './context/ThemePreferencesContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { BrandLogo } from './components/BrandLogo';
 import { ProtectedRoute } from './components/ProtectedRoute';
 
 import LandingPage from './pages/LandingPage';
@@ -30,9 +31,12 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 function RouteLoadingFallback() {
   return (
     <div className="ct-aurora-bg flex min-h-screen items-center justify-center px-4">
-      <div className="ct-glass flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-medium text-[var(--ct-ink)]">
-        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ct-accent)] border-t-transparent" />
-        <span>Loading CivicTrack India workspace...</span>
+      <div className="ct-glass flex flex-col items-center gap-3 rounded-2xl px-6 py-5 text-sm font-medium text-[var(--ct-ink)]">
+        <BrandLogo variant="tagline" size="md" animated />
+        <div className="flex items-center gap-2 text-xs text-[var(--ct-muted)]">
+          <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--ct-accent)] border-t-transparent" />
+          <span>Loading workspace...</span>
+        </div>
       </div>
     </div>
   );

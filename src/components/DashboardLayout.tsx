@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { subscribeUserNotifications } from '../services/civicService';
 import type { NotificationItem } from '../types/civic';
-import { CivicTrackMark } from './Navbar';
+import { BrandLogo } from './BrandLogo';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
 
 interface NavLinkItem {
@@ -207,14 +207,9 @@ export function DashboardLayout({
           <Link
             to="/"
             title={`${t.brandName} ${t.brandCountry}`}
-            className="flex items-center gap-2.5 font-display text-lg font-bold tracking-tight text-[#0F172A] dark:text-slate-100"
+            className="flex items-center"
           >
-            <CivicTrackMark />
-            {!isCollapsed && (
-              <span>
-                {t.brandName} {t.brandCountry}
-              </span>
-            )}
+            <BrandLogo variant={isCollapsed ? 'icon' : 'primary'} size="sm" animated />
           </Link>
           {showCloseButton ? (
             <button

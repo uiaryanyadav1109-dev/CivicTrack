@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { BrandLogo } from '../components/BrandLogo';
 import { FormField, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -85,10 +86,7 @@ export default function LoginPage() {
             <div className="ct-aurora-orb pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-14 -left-10 h-52 w-52 rounded-full bg-cyan-300/20 blur-2xl" />
             <div className="relative z-10">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5" />
-                CivicTrack India
-              </span>
+              <BrandLogo variant="tagline" surface="dark" size="lg" />
               <h2 className="mt-5 font-display text-3xl font-bold leading-tight">
                 {language === 'hi'
                   ? 'नागरिक रिपोर्टिंग और पारदर्शी समाधान'
