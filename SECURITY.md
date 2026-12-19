@@ -25,6 +25,7 @@ CivicTrack India enforces a strict separation between **frontend-safe configurat
 ### Backend-Private Secrets (`server/env.ts` & Server `process.env` only)
 Never prefix these with `VITE_` or `NEXT_PUBLIC_` and never import them inside `src/`:
 - `GEMINI_API_KEY` — Google Gemini API key consumed exclusively by `server/geminiService.ts`
+- `GENIFFY_API_KEY` — Optional Geniffy Memory API key consumed exclusively by `server/services/geniffyService.ts`
 - `RESEND_API_KEY` / `SENDGRID_API_KEY` — Optional server-side transactional email credentials
 - `CORS_ALLOWED_ORIGINS` / `APP_URL` — Explicit HTTPS origin allowlists
 - `FIREBASE_PROJECT_ID` — Optional project ID override
@@ -63,8 +64,12 @@ If any key or credential is suspected of exposure:
   - Saved images are served with `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`, and `Content-Security-Policy: default-src 'none'; sandbox`.
 - **Database Security (`firestore.rules`)**:
   - Default-deny catch-all (`match /{document=**} { allow read, write: if false; }`).
-  - PII (`email`, `phone`, `address`) isolated inside `/users/{uid}/private/info`.
+  - PII (`email`, `phone`, `address`), user settings (`settings`), and onboarding progress (`onboarding`) isolated inside `/users/{uid}/private/{docId}` (`isOwner(userId) || isAdmin()`).
   - Department isolation across `/issues`, `/issue_assignments`, `/inspections`, `/internal_notes`, and `/escalations`.
+- **Role Governance, Account Lifecycle & Seed Safety**:
+  - `POST /api/auth/registration-check` forces `assignedRole: 'citizen'`; `POST /api/auth/role-change-request` rejects self-assignment of `admin`, `field_officer`, or `department_head` (`403`).
+  - `GET /api/settings/export` enforces `req.authUser.uid` ownership and formula-injection-safe CSV escaping; `POST /api/settings/deletion-request` requires `"DELETE MY ACCOUNT"` + re-authentication on `/account/delete` while preserving municipal audit logs.
+  - `server/scripts/seedIndiaDemo.ts` refuses to run in `NODE_ENV=production` and never overwrites non-demo (`isDemoSeed !== true`) records.
 - **HTTP Security Headers, CSP, CORS & Rate Limiting**:
   - Strict CORS origin allowlist (`server/app.ts`) separating development hosts from `NODE_ENV=production`.
   - CSP covering Leaflet basemap tile origins (`tile.openstreetmap.org`, `*.basemaps.cartocdn.com`, `*.opentopomap.org`, `server.arcgisonline.com`), `object-src 'none'`, `Cross-Origin-Opener-Policy: same-origin-allow-popups`, `Referrer-Policy`, `Permissions-Policy`, and `Strict-Transport-Security`.
