@@ -136,7 +136,7 @@ export default function LoginPage() {
             type="button"
             disabled={loading}
             onClick={handleGoogleLogin}
-            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--ct-surface-subtle)]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -174,7 +174,7 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="citizen@civictrack.in"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
               />
             </FormField>
 
@@ -187,7 +187,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
                 />
                 <button
                   type="button"
@@ -207,7 +207,7 @@ export default function LoginPage() {
                   setResetEmail(email);
                   setResetOpen(true);
                 }}
-                className="text-xs font-medium text-[#14532D] hover:underline dark:text-emerald-400"
+                className="text-xs font-medium text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
               >
                 {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
               </button>
@@ -251,20 +251,20 @@ export default function LoginPage() {
               required
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+              className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
             />
           </FormField>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setResetOpen(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:text-[#F1F5F9]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               Send Reset Link
             </button>

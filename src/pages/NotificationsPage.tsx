@@ -149,9 +149,9 @@ export default function NotificationsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/profile"
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[var(--ct-border)] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
             <span>Notification Preferences</span>
           </Link>
           {unreadIds.length > 0 && (
@@ -159,7 +159,7 @@ export default function NotificationsPage() {
               type="button"
               disabled={markingAll}
               onClick={handleMarkAllRead}
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               <span>{markingAll ? 'Updating...' : 'Mark All Read'}</span>
@@ -169,7 +169,7 @@ export default function NotificationsPage() {
       }
     >
       <div className="space-y-5">
-        <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white p-1 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg border border-[var(--ct-border)] bg-white p-1 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           {filterButtons.map((btn) => (
             <button
               key={btn.id}
@@ -177,7 +177,7 @@ export default function NotificationsPage() {
               onClick={() => setFilter(btn.id)}
               className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
                 filter === btn.id
-                  ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+                  ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                   : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-[#F1F5F9]'
               }`}
             >
@@ -195,13 +195,13 @@ export default function NotificationsPage() {
             description="When authorities update status or upload resolution evidence for your reports, in-app alerts appear here in real time."
           />
         ) : (
-          <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white dark:divide-[#1F2E2A] dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-[var(--ct-border)] bg-white dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             {visible.map((item) => (
               <div
                 key={item.id}
                 className={`flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center ${
                   item.isRead
-                    ? 'bg-white dark:bg-[#111917]'
+                    ? 'bg-white dark:bg-[var(--ct-surface)]'
                     : 'bg-emerald-50/40 dark:bg-emerald-950/25'
                 }`}
               >
@@ -224,7 +224,7 @@ export default function NotificationsPage() {
                   {(item.destinationRoute || item.issueId) && (
                     <Link
                       to={item.destinationRoute || `/issues/${item.issueId}`}
-                      className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                      className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                     >
                       Inspect Issue
                     </Link>
@@ -233,7 +233,7 @@ export default function NotificationsPage() {
                     <button
                       type="button"
                       onClick={() => handleMarkRead(item.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--ct-border)] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
                     >
                       <CheckCheck className="h-3.5 w-3.5 text-[#10B981]" />
                       Mark Read

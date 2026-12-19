@@ -109,10 +109,14 @@ export function ThemeQuickPicker({ compact = false }: { compact?: boolean }) {
                 <button
                   key={theme.id}
                   type="button"
-                  onClick={() => setColorTheme(theme.id)}
+                  onClick={() => {
+                    setColorTheme(theme.id);
+                    setOpen(false);
+                  }}
+                  aria-pressed={active}
                   className={`flex w-full items-center justify-between rounded-xl border px-2.5 py-2 text-left transition-all ${
                     active
-                      ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-subtle)]'
+                      ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-subtle)] shadow-xs'
                       : 'border-transparent hover:bg-[var(--ct-surface-subtle)]'
                   }`}
                 >

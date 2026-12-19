@@ -132,7 +132,7 @@ export default function RegisterPage() {
             type="button"
             disabled={loading}
             onClick={handleGoogleRegister}
-            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+            className="mt-6 flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--ct-surface-subtle)]"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -170,7 +170,7 @@ export default function RegisterPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Aarav Sharma"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
               />
             </FormField>
 
@@ -182,7 +182,7 @@ export default function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="aarav.sharma@civictrack.in"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
               />
             </FormField>
 
@@ -199,7 +199,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
                 />
                 <button
                   type="button"
@@ -214,7 +214,7 @@ export default function RegisterPage() {
                 <p
                   className={`mt-1 text-[11px] font-medium ${
                     passwordStrongEnough
-                      ? 'text-[#14532D] dark:text-emerald-400'
+                      ? 'text-[var(--ct-accent)] dark:text-[var(--ct-accent)]'
                       : 'text-amber-700 dark:text-amber-400'
                   }`}
                 >
@@ -239,7 +239,7 @@ export default function RegisterPage() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
                 />
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export default function RegisterPage() {
                 <p
                   className={`mt-1 inline-flex items-center gap-1 text-[11px] font-medium ${
                     passwordsMatch
-                      ? 'text-[#14532D] dark:text-emerald-400'
+                      ? 'text-[var(--ct-accent)] dark:text-[var(--ct-accent)]'
                       : 'text-[#DC2626] dark:text-red-400'
                   }`}
                 >

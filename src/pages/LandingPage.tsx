@@ -281,7 +281,7 @@ export default function LandingPage() {
                   </Link>
                   <Link
                     to="/nearby"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 px-2.5 text-sm font-semibold text-[#14532D] transition-colors hover:text-[#10B981] dark:text-emerald-400"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 px-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:text-[#10B981] dark:text-[var(--ct-accent)]"
                   >
                     <Compass className="h-4 w-4" />
                     <span>{t.navNearbyIssues}</span>
@@ -296,7 +296,7 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              <div className="mt-8 border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+              <div className="mt-8 border-t border-slate-100 pt-4 dark:border-[var(--ct-border)]">
                 <DataSourceNotice source={source} compact />
               </div>
             </div>
@@ -309,7 +309,7 @@ export default function LandingPage() {
                 heightClass="h-[380px] lg:h-full lg:min-h-[480px]"
               />
               {selectedMapIssue && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-4 py-3 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
                   <div className="min-w-0 flex-1">
                     <p className="font-mono text-xs text-[#64748B] dark:text-slate-400">
                       {selectedMapIssue.complaintNumber} · {selectedMapIssue.areaWard}
@@ -323,7 +323,7 @@ export default function LandingPage() {
                     <StatusBadge status={selectedMapIssue.status} />
                     <Link
                       to={`/issues/${selectedMapIssue.id}`}
-                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                     >
                       <span>{language === 'hi' ? 'विवरण देखें' : 'Open details'}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -436,9 +436,9 @@ export default function LandingPage() {
           ].map((item) => (
             <div
               key={item.num}
-              className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]"
+              className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
             >
-              <span className="font-mono text-xs font-semibold text-[#10B981] dark:text-emerald-400">
+              <span className="font-mono text-xs font-semibold text-[#10B981] dark:text-[var(--ct-accent)]">
                 {item.num}
               </span>
               <h3 className="mt-2 font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -455,7 +455,7 @@ export default function LandingPage() {
       {/* Core Platform Capabilities */}
       <section
         id="features"
-        className="border-t border-[#E2E8F0] bg-white py-14 dark:border-[#1F2E2A] dark:bg-[#111917]"
+        className="border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -477,9 +477,9 @@ export default function LandingPage() {
               return (
                 <div
                   key={feat.title}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1F2E2A] dark:bg-[#0B1110]"
+                  className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#14532D] dark:border-[#243631] dark:bg-[#111917] dark:text-emerald-400">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[var(--ct-accent)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)]">
                     <Icon className="h-4.5 w-4.5" />
                   </div>
                   <h3 className="mt-3.5 font-display text-sm font-semibold text-[#0F172A] dark:text-slate-100">
@@ -496,7 +496,7 @@ export default function LandingPage() {
       </section>
 
       {/* Issue Category Showcase */}
-      <section className="border-y border-[#E2E8F0] bg-[#F8FAFC] py-14 dark:border-[#1F2E2A] dark:bg-[#0B1110]">
+      <section className="border-y border-[var(--ct-border)] bg-[var(--ct-canvas)] py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -507,7 +507,7 @@ export default function LandingPage() {
             </div>
             <Link
               to="/map"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[#14532D] hover:text-[#10B981] dark:text-emerald-400"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--ct-accent)] hover:text-[#10B981] dark:text-[var(--ct-accent)]"
             >
               <span>{language === 'hi' ? 'पूरा मानचित्र देखें' : 'View full India map'}</span>
               <ArrowRight className="h-4 w-4" />
@@ -523,16 +523,16 @@ export default function LandingPage() {
                   <Link
                     key={cat.id}
                     to={`/map?category=${encodeURIComponent(cat.id)}`}
-                    className="group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#14532D] dark:border-[#1F2E2A] dark:bg-[#111917] dark:hover:border-emerald-600"
+                    className="group flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-white p-5 transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
                   >
                     <div>
                       <div className="flex items-center justify-between">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-[#F8FAFC] text-[#14532D] dark:border-[#243631] dark:bg-[#16211E] dark:text-emerald-400">
+                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-[var(--ct-canvas)] text-[var(--ct-accent)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)]">
                           <Icon className="h-4.5 w-4.5" />
                         </div>
-                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#14532D] dark:group-hover:text-emerald-400" />
+                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ct-accent)] dark:group-hover:text-emerald-400" />
                       </div>
-                      <h3 className="mt-3.5 font-display text-base font-semibold text-[#0F172A] group-hover:text-[#14532D] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
+                      <h3 className="mt-3.5 font-display text-base font-semibold text-[#0F172A] group-hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
                         {translateCategoryName(cat.id, cat.name)}
                       </h3>
                       <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
@@ -549,7 +549,7 @@ export default function LandingPage() {
       {/* Transparency & Recent Verified Works */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
-          <div className="min-w-0 overflow-hidden rounded-xl border border-[#E2E8F0] bg-white lg:col-span-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--ct-border)] bg-white lg:col-span-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <img
               src="/src/assets/images/civic_city_aerial_1797565663237.jpg"
               alt="Clean urban boulevard with solar street lighting and pedestrian walkways"
@@ -560,7 +560,7 @@ export default function LandingPage() {
 
           <div className="flex min-w-0 flex-col justify-between lg:col-span-7">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                 <ShieldCheck className="h-4 w-4 text-[#10B981]" />
                 <span>{t.transparencySectionTitle}</span>
               </div>
@@ -576,7 +576,7 @@ export default function LandingPage() {
                   <Link
                     key={item.id}
                     to={`/issues/${item.id}`}
-                    className="group min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-4 transition-colors hover:border-[#14532D] dark:border-[#1F2E2A] dark:bg-[#111917] dark:hover:border-emerald-600"
+                    className="group min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-4 transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
                   >
                     <div className="grid grid-cols-2 gap-2.5">
                       <div>
@@ -594,7 +594,7 @@ export default function LandingPage() {
                         />
                       </div>
                       <div>
-                        <p className="mb-1 text-[11px] font-medium text-[#14532D] dark:text-emerald-400">
+                        <p className="mb-1 text-[11px] font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           {language === 'hi' ? 'बाद में' : 'After'}
                         </p>
                         <img
@@ -611,7 +611,7 @@ export default function LandingPage() {
                     <p className="mt-3 font-mono text-[11px] text-[#64748B] dark:text-slate-400">
                       {item.complaintNumber} · {formatIstDate(item.updatedAt)}
                     </p>
-                    <p className="mt-0.5 line-clamp-1 font-display text-sm font-semibold text-[#0F172A] group-hover:text-[#14532D] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
+                    <p className="mt-0.5 line-clamp-1 font-display text-sm font-semibold text-[#0F172A] group-hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
                       {item.title}
                     </p>
                   </Link>
@@ -619,7 +619,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-[#1F2E2A]">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-[var(--ct-border)]">
               <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
                 <span>
@@ -631,14 +631,14 @@ export default function LandingPage() {
               <div className="flex items-center gap-4">
                 <Link
                   to="/help"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] hover:text-[#14532D] dark:text-slate-400 dark:hover:text-emerald-400"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] hover:text-[var(--ct-accent)] dark:text-slate-400 dark:hover:text-emerald-400"
                 >
                   <HelpCircle className="h-3.5 w-3.5" />
                   <span>{t.navHelpCenter}</span>
                 </Link>
                 <Link
                   to="/analytics"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-[#14532D] hover:text-[#10B981] dark:text-emerald-400"
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--ct-accent)] hover:text-[#10B981] dark:text-[var(--ct-accent)]"
                 >
                   <span>
                     {language === 'hi' ? 'पारदर्शिता डैशबोर्ड' : 'Open Public Analytics'}
@@ -654,11 +654,11 @@ export default function LandingPage() {
       {/* Role-Based Authority & Civic Operations Section */}
       <section
         id="authorities"
-        className="scroll-mt-20 border-t border-[#E2E8F0] bg-white py-14 dark:border-[#1F2E2A] dark:bg-[#111917]"
+        className="scroll-mt-20 border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
               {language === 'hi' ? 'भूमिका-आधारित कार्यप्रवाह' : 'Role-Adapted Civic Workflows'}
             </p>
             <h2 className="mt-1 font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
@@ -672,10 +672,10 @@ export default function LandingPage() {
             {authorityRoles.map((item) => (
               <div
                 key={item.role}
-                className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-5 dark:border-[#1F2E2A] dark:bg-[#0B1110]"
+                className="flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]"
               >
                 <div>
-                  <p className="font-mono text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                  <p className="font-mono text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     {item.role}
                   </p>
                   <h3 className="mt-1.5 font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
@@ -687,7 +687,7 @@ export default function LandingPage() {
                 </div>
                 <Link
                   to={item.to}
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                 >
                   <span>{item.cta}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -700,22 +700,22 @@ export default function LandingPage() {
 
       {/* DPDP Stewardship Banner */}
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-white px-5 py-4 text-xs text-[#475569] dark:border-emerald-900/70 dark:bg-[#111917] dark:text-slate-400">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200/80 bg-white px-5 py-4 text-xs text-[#475569] dark:border-emerald-900/70 dark:bg-[var(--ct-surface)] dark:text-slate-400">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <div>
-            <p className="font-semibold text-[#14532D] dark:text-emerald-400">{t.dpdpNoticeTitle}</p>
+            <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
             <p className="mt-1 leading-relaxed">{t.dpdpNoticeBody}</p>
           </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="border-t border-[#E2E8F0] bg-white py-14 dark:border-[#1F2E2A] dark:bg-[#111917]">
+      <section className="border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <h2 className="font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
             {t.faqTitle}
           </h2>
-          <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-[#1F2E2A] dark:border-[#1F2E2A]">
+          <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)]">
             {faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -724,7 +724,7 @@ export default function LandingPage() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold text-[#0F172A] transition-colors hover:text-[#14532D] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
+                    className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold text-[#0F172A] transition-colors hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
@@ -746,7 +746,7 @@ export default function LandingPage() {
       </section>
 
       {/* Final Conversion CTA Band */}
-      <section className="border-t border-[#E2E8F0] bg-[#14532D] py-12 text-white dark:border-[#1F2E2A] dark:bg-[#0F3D21]">
+      <section className="border-t border-[var(--ct-border)] bg-[var(--ct-brand)] py-12 text-white dark:border-[var(--ct-border)] dark:bg-[#0F3D21]">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
             <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
@@ -763,7 +763,7 @@ export default function LandingPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <Link
               to="/report"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[#14532D] transition-colors hover:bg-emerald-50"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:bg-emerald-50"
             >
               <span>{t.heroCtaPrimary}</span>
               <ArrowRight className="h-4 w-4" />
@@ -779,7 +779,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-[#F8FAFC] py-10 dark:border-[#1F2E2A] dark:bg-[#0B1110]">
+      <footer className="border-t border-[var(--ct-border)] bg-[var(--ct-canvas)] py-10 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
             <div className="flex items-center gap-2.5">
@@ -791,7 +791,7 @@ export default function LandingPage() {
             </div>
             <p className="mt-1.5 text-xs text-[#64748B] dark:text-slate-400">
               Support:{' '}
-              <a href="mailto:support@civictrack.in" className="underline hover:text-[#14532D] dark:hover:text-emerald-400">
+              <a href="mailto:support@civictrack.in" className="underline hover:text-[var(--ct-accent)] dark:hover:text-emerald-400">
                 support@civictrack.in
               </a>
             </p>
@@ -847,8 +847,8 @@ export default function LandingPage() {
           aria-label={legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
         >
-          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xl dark:border-[#1F2E2A] dark:bg-[#111917]">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
+          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-white p-6 shadow-xl dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[var(--ct-border)]">
               <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-slate-100">
                 {legalModal === 'privacy'
                   ? 'CivicTrack India — DPDP Privacy Policy'
@@ -858,7 +858,7 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => setLegalModal(null)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-[#16211E]"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -878,7 +878,7 @@ export default function LandingPage() {
                 </p>
                 <p>
                   For data deletion or correction requests, contact{' '}
-                  <a href="mailto:support@civictrack.in" className="font-semibold text-[#14532D] underline dark:text-emerald-400">
+                  <a href="mailto:support@civictrack.in" className="font-semibold text-[var(--ct-accent)] underline dark:text-[var(--ct-accent)]">
                     support@civictrack.in
                   </a>
                   .
@@ -906,7 +906,7 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] dark:bg-emerald-700"
+                className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)]"
               >
                 Close
               </button>

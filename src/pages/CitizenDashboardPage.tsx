@@ -226,7 +226,7 @@ export default function CitizenDashboardPage() {
 
         {/* Saved Offline Drafts & Pending Upload Queue */}
         {offlineDrafts.filter((d) => d.status !== 'submitted').length > 0 && (
-          <section className="rounded-xl border border-amber-200 bg-white p-5 dark:border-amber-900/60 dark:bg-[#111917]">
+          <section className="rounded-xl border border-amber-200 bg-white p-5 dark:border-amber-900/60 dark:bg-[var(--ct-surface)]">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <WifiOff className="h-4 w-4 text-amber-700 dark:text-amber-400" />
@@ -240,7 +240,7 @@ export default function CitizenDashboardPage() {
               </span>
             </div>
 
-            <div className="mt-3 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
+            <div className="mt-3 divide-y divide-slate-100 dark:divide-[var(--ct-border)]">
               {offlineDrafts
                 .filter((d) => d.status !== 'submitted')
                 .map((draft) => (
@@ -275,7 +275,7 @@ export default function CitizenDashboardPage() {
                     <div className="flex shrink-0 items-center gap-2">
                       <Link
                         to={`/report?draftId=${encodeURIComponent(draft.draftId)}`}
-                        className="rounded-lg bg-[#14532D] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                        className="rounded-lg bg-[var(--ct-brand)] px-3 py-1.5 font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                       >
                         Resume &amp; Submit
                       </Link>
@@ -283,7 +283,7 @@ export default function CitizenDashboardPage() {
                         type="button"
                         onClick={() => handleDeleteDraft(draft.draftId)}
                         aria-label={`Delete draft ${draft.title || draft.draftId}`}
-                        className="rounded-lg border border-[#E2E8F0] p-1.5 text-[#475569] transition-colors hover:text-[#DC2626] dark:border-[#243631] dark:text-slate-400 dark:hover:text-red-400"
+                        className="rounded-lg border border-[var(--ct-border)] p-1.5 text-[#475569] transition-colors hover:text-[#DC2626] dark:border-[var(--ct-border)] dark:text-slate-400 dark:hover:text-red-400"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -303,7 +303,7 @@ export default function CitizenDashboardPage() {
                 </h2>
                 <Link
                   to="/my-reports"
-                  className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                  className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                 >
                   {language === 'hi' ? 'सभी रिपोर्ट देखें →' : 'View all reports →'}
                 </Link>
@@ -319,7 +319,7 @@ export default function CitizenDashboardPage() {
                   action={
                     <Link
                       to="/report"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                     >
                       <FilePlus2 className="h-4 w-4" />
                       Submit First Report
@@ -336,17 +336,17 @@ export default function CitizenDashboardPage() {
             </section>
 
             {/* Followed Civic Issues */}
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Bookmark className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <Bookmark className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
                     Followed Civic Issues ({followedIssues.length})
                   </h2>
                 </div>
                 <Link
                   to="/nearby"
-                  className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                  className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                 >
                   Discover nearby →
                 </Link>
@@ -361,7 +361,7 @@ export default function CitizenDashboardPage() {
                     <Link
                       key={fi.id}
                       to={`/issues/${fi.id}`}
-                      className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs transition-colors hover:border-[#14532D] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:hover:border-emerald-500"
+                      className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-3 text-xs transition-colors hover:border-[#14532D] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:border-emerald-500"
                     >
                       <p className="font-mono text-[11px] text-[#475569] dark:text-slate-400">
                         {fi.complaintNumber} · {fi.status}
@@ -380,17 +380,17 @@ export default function CitizenDashboardPage() {
             </section>
 
             {/* Recent Activity Feed */}
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <Clock className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
                     {language === 'hi' ? 'हाल की गतिविधि फ़ीड' : 'Recent Activity Feed'}
                   </h2>
                 </div>
                 <Link
                   to="/notifications"
-                  className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                  className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                 >
                   All updates →
                 </Link>
@@ -400,14 +400,14 @@ export default function CitizenDashboardPage() {
                   Report status changes, department assignments, and resolution alerts will appear here chronologically.
                 </p>
               ) : (
-                <ul className="mt-3 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
+                <ul className="mt-3 divide-y divide-slate-100 dark:divide-[var(--ct-border)]">
                   {activityFeed.map((act) => (
                     <li key={act.id} className="flex items-start justify-between gap-3 py-2.5 text-xs">
                       <div className="min-w-0 flex-1">
                         {act.issueId ? (
                           <Link
                             to={`/issues/${act.issueId}`}
-                            className="font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                            className="font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                           >
                             {act.title}
                           </Link>
@@ -431,14 +431,14 @@ export default function CitizenDashboardPage() {
           </div>
 
           <aside className="space-y-6 lg:col-span-4">
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
                   {t.navNotifications}
                 </h2>
                 <Link
                   to="/notifications"
-                  className="text-xs font-medium text-[#14532D] hover:underline dark:text-emerald-400"
+                  className="text-xs font-medium text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                 >
                   Open inbox
                 </Link>
@@ -455,7 +455,7 @@ export default function CitizenDashboardPage() {
                       key={n.id}
                       className={`rounded-lg border p-3 text-xs ${
                         n.isRead
-                          ? 'border-slate-100 bg-[#F8FAFC] dark:border-[#1F2E2A] dark:bg-[#16211E]'
+                          ? 'border-slate-100 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
                           : 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/60 dark:bg-emerald-950/25'
                       }`}
                     >
@@ -471,7 +471,7 @@ export default function CitizenDashboardPage() {
             </section>
 
             {/* Feedback & Rating History */}
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <div className="flex items-center gap-2">
                 <Star className="h-4 w-4 text-amber-500" />
                 <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
@@ -487,12 +487,12 @@ export default function CitizenDashboardPage() {
                   {ratedFeedback.slice(0, 3).map((rf) => (
                     <li
                       key={rf.id}
-                      className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-2.5 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                      className="rounded-lg border border-slate-100 bg-[var(--ct-canvas)] p-2.5 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                     >
                       <div className="flex items-center justify-between font-semibold text-[#0F172A] dark:text-slate-100">
                         <Link
                           to={`/issues/${rf.id}`}
-                          className="font-mono text-[#14532D] hover:underline dark:text-emerald-400"
+                          className="font-mono text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                         >
                           {rf.complaintNumber}
                         </Link>
@@ -511,44 +511,44 @@ export default function CitizenDashboardPage() {
               )}
             </section>
 
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
                 Quick Actions
               </h2>
               <div className="mt-3 space-y-2">
                 <Link
                   to="/report"
-                  className="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2E2A] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                  className="flex items-center gap-2.5 rounded-lg border border-[var(--ct-border)] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <FilePlus2 className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <FilePlus2 className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>{t.navReportIssue}</span>
                 </Link>
                 <Link
                   to="/nearby"
-                  className="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2E2A] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                  className="flex items-center gap-2.5 rounded-lg border border-[var(--ct-border)] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <Compass className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <Compass className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>{t.navNearbyIssues}</span>
                 </Link>
                 <Link
                   to="/map"
-                  className="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2E2A] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                  className="flex items-center gap-2.5 rounded-lg border border-[var(--ct-border)] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <MapPin className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <MapPin className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>{t.navExploreIssues}</span>
                 </Link>
                 <Link
                   to="/help"
-                  className="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2E2A] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                  className="flex items-center gap-2.5 rounded-lg border border-[var(--ct-border)] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <HelpCircle className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <HelpCircle className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>{t.navHelpCenter}</span>
                 </Link>
                 <Link
                   to="/profile"
-                  className="flex items-center gap-2.5 rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#1F2E2A] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                  className="flex items-center gap-2.5 rounded-lg border border-[var(--ct-border)] px-3.5 py-2.5 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <UserCircle className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <UserCircle className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>{t.navProfile}</span>
                 </Link>
               </div>

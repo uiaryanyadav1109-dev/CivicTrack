@@ -436,13 +436,13 @@ export default function InteractiveMapPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             {isAuthorityOrAdmin && (
-              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[#243631] dark:bg-[#111917]">
+              <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 <button
                   type="button"
                   onClick={() => setMapMode('public')}
                   className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     mapMode === 'public'
-                      ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                      ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                       : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
@@ -453,7 +453,7 @@ export default function InteractiveMapPage() {
                   onClick={() => setMapMode('authority')}
                   className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                     mapMode === 'authority'
-                      ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                      ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                       : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                   }`}
                 >
@@ -467,23 +467,23 @@ export default function InteractiveMapPage() {
               type="button"
               onClick={() => setShowFilterRail((v) => !v)}
               aria-expanded={showFilterRail}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
             >
               {showFilterRail ? (
                 <PanelLeftClose className="h-3.5 w-3.5 text-[#64748B]" />
               ) : (
-                <PanelLeftOpen className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                <PanelLeftOpen className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
               )}
               <span>{showFilterRail ? 'Hide Filters' : `Filters${activeFilterCount ? ` (${activeFilterCount})` : ''}`}</span>
             </button>
 
-            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[#243631] dark:bg-[#111917]">
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white p-1 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <button
                 type="button"
                 onClick={() => setViewMode('map')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'map'
-                    ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                    ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                     : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
@@ -495,7 +495,7 @@ export default function InteractiveMapPage() {
                 onClick={() => setViewMode('list')}
                 className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-[#14532D] text-white dark:bg-emerald-700'
+                    ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                     : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100'
                 }`}
               >
@@ -521,28 +521,28 @@ export default function InteractiveMapPage() {
                     onChange={(e) => setPlaceQuery(e.target.value)}
                     placeholder={t.mapSearchPlaceholder}
                     aria-label="Search Indian geographic location"
-                    className="h-[38px] w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-9 pr-3 text-xs text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none sm:text-sm dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+                    className="h-[38px] w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] pl-9 pr-3 text-xs text-[#0F172A] focus:border-[var(--ct-accent)] focus:bg-white focus:outline-none sm:text-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100 dark:focus:border-[var(--ct-accent)] dark:focus:bg-[#16211E]"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={geocoding}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-60 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] disabled:opacity-60 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                 >
                   {geocoding && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                   <span>Find Place</span>
                 </button>
 
                 {placeSuggestions.length > 0 && (
-                  <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg dark:divide-[#1F2E2A] dark:border-[#243631] dark:bg-[#111917]">
+                  <ul className="absolute left-0 right-0 top-full z-[500] mt-1 divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white shadow-lg dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                     {placeSuggestions.map((s, idx) => (
                       <li key={`${s.latitude}-${s.longitude}-${idx}`}>
                         <button
                           type="button"
                           onClick={() => handleSelectSuggestion(s)}
-                          className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-[#16211E]"
+                          className="flex w-full items-start gap-2 px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]"
                         >
-                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                           <div>
                             <p className="font-semibold text-[#0F172A] dark:text-slate-100">
                               {s.shortLabel}
@@ -563,7 +563,7 @@ export default function InteractiveMapPage() {
                 <div
                   role="group"
                   aria-label="Basemap style selector"
-                  className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-[#F8FAFC] p-1 dark:border-[#243631] dark:bg-[#0B1110]"
+                  className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] p-1 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]"
                 >
                   <button
                     type="button"
@@ -572,8 +572,8 @@ export default function InteractiveMapPage() {
                     title="Automatic map style matching system theme"
                     className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                       basemap === 'auto'
-                        ? 'bg-[#14532D] text-white shadow-sm dark:bg-emerald-700'
-                        : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-slate-100'
+                        ? 'bg-[var(--ct-brand)] text-white shadow-sm dark:bg-[var(--ct-brand)]'
+                        : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-slate-100'
                     }`}
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -603,8 +603,8 @@ export default function InteractiveMapPage() {
                         title={`${preset.label} — ${preset.description}`}
                         className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150 ${
                           isActive
-                            ? 'bg-[#14532D] text-white shadow-sm dark:bg-emerald-700'
-                            : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-slate-100'
+                            ? 'bg-[var(--ct-brand)] text-white shadow-sm dark:bg-[var(--ct-brand)]'
+                            : 'text-[#475569] hover:bg-white/70 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-slate-100'
                         }`}
                       >
                         <StyleIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -617,7 +617,7 @@ export default function InteractiveMapPage() {
                 <button
                   type="button"
                   onClick={handleLocateMe}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1E2D29]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
                   <Compass className="h-3.5 w-3.5 text-[#0284C7] dark:text-sky-400" />
                   <span>Locate Me</span>
@@ -629,8 +629,8 @@ export default function InteractiveMapPage() {
                   aria-pressed={enableClustering}
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     enableClustering
-                      ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
-                      : 'border-slate-200 bg-white text-[#475569] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                      ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                      : 'border-slate-200 bg-white text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
@@ -644,7 +644,7 @@ export default function InteractiveMapPage() {
                   className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
                     showHeatmap
                       ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-300'
-                      : 'border-slate-200 bg-white text-[#475569] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                      : 'border-slate-200 bg-white text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                   }`}
                 >
                   <Flame className="h-3.5 w-3.5" />
@@ -654,7 +654,7 @@ export default function InteractiveMapPage() {
                 <button
                   type="button"
                   onClick={handleDownloadGeoJson}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200 dark:hover:bg-[#1E2D29]"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
                   <Download className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
                   <span>GeoJSON</span>
@@ -711,9 +711,9 @@ export default function InteractiveMapPage() {
               aria-label="Map attribute and spatial filters"
               className="ct-paper order-3 rounded-2xl p-4 lg:order-1 lg:col-span-3"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[var(--ct-border)]">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <SlidersHorizontal className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <h2 className="font-display text-sm font-semibold text-[#0F172A] dark:text-slate-100">
                     Spatial &amp; Issue Filters
                   </h2>
@@ -722,7 +722,7 @@ export default function InteractiveMapPage() {
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                    className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                   >
                     Reset ({activeFilterCount})
                   </button>
@@ -740,7 +740,7 @@ export default function InteractiveMapPage() {
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="CT-2026, 560034, Koramangala..."
                     aria-label="Filter complaints by ID, PIN, ward or keyword"
-                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+                    className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-3 py-2 text-xs text-[#0F172A] focus:border-[var(--ct-accent)] focus:bg-white focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100 dark:focus:border-[var(--ct-accent)] dark:focus:bg-[#16211E]"
                   />
                 </div>
 
@@ -765,7 +765,7 @@ export default function InteractiveMapPage() {
                         });
                       }
                     }}
-                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                   >
                     <option value="all">All States / UTs</option>
                     {INDIA_STATES_AND_UTS.map((s) => (
@@ -784,7 +784,7 @@ export default function InteractiveMapPage() {
                     aria-label={t.mapFilterCategory}
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
-                    className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                    className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                   >
                     <option value="all">All Categories</option>
                     {categories.map((cat) => (
@@ -804,7 +804,7 @@ export default function InteractiveMapPage() {
                       aria-label={t.mapFilterStatus}
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                     >
                       <option value="all">All</option>
                       {ISSUE_STATUS_PIPELINE.map((st) => (
@@ -822,7 +822,7 @@ export default function InteractiveMapPage() {
                       aria-label={t.mapFilterPriority}
                       value={priorityFilter}
                       onChange={(e) => setPriorityFilter(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                     >
                       <option value="all">All</option>
                       {ISSUE_PRIORITIES.map((p) => (
@@ -864,7 +864,7 @@ export default function InteractiveMapPage() {
                           );
                         }
                       }}
-                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                     >
                       <option value={0}>Any</option>
                       <option value={2}>2 km</option>
@@ -881,7 +881,7 @@ export default function InteractiveMapPage() {
                       aria-label="Marker color coding"
                       value={markerMode}
                       onChange={(e) => setMarkerMode(e.target.value as 'status' | 'category')}
-                      className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100"
                     >
                       <option value="status">By Status</option>
                       <option value="category">By Category</option>
@@ -890,7 +890,7 @@ export default function InteractiveMapPage() {
                 </div>
 
                 {/* Quick Status & Operational Switches */}
-                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[#1F2E2A]">
+                <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[var(--ct-border)]">
                   <p className="font-medium text-[#475569] dark:text-slate-300">Quick Filters</p>
                   <div className="flex flex-wrap gap-1.5">
                     <button
@@ -915,8 +915,8 @@ export default function InteractiveMapPage() {
                       aria-pressed={openOnly}
                       className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
                         openOnly
-                          ? 'border-[#14532D] bg-emerald-50 text-[#14532D] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
-                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                          ? 'border-[#14532D] bg-emerald-50 text-[var(--ct-accent)] dark:border-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                       }`}
                     >
                       Open Only
@@ -928,7 +928,7 @@ export default function InteractiveMapPage() {
                       className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
                         overdueOnly
                           ? 'border-red-600 bg-red-50 text-red-700 dark:border-red-500 dark:bg-red-950/60 dark:text-red-300'
-                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                       }`}
                     >
                       Overdue SLA
@@ -940,7 +940,7 @@ export default function InteractiveMapPage() {
                       className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
                         escalatedOnly
                           ? 'border-amber-600 bg-amber-50 text-amber-800 dark:border-amber-500 dark:bg-amber-950/60 dark:text-amber-300'
-                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                          : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                       }`}
                     >
                       Escalated
@@ -952,14 +952,14 @@ export default function InteractiveMapPage() {
                       type="checkbox"
                       checked={restrictToViewport}
                       onChange={(e) => setRestrictToViewport(e.target.checked)}
-                      className="rounded border-slate-300 text-[#14532D] focus:ring-[#14532D] dark:border-slate-600 dark:bg-[#0B1110]"
+                      className="rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[#14532D] dark:border-slate-600 dark:bg-[var(--ct-canvas)]"
                     />
                     <span>Filter strictly to visible map bounds</span>
                   </label>
                 </div>
 
                 {mapMode === 'authority' && isAuthorityOrAdmin && (
-                  <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[#1F2E2A]">
+                  <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-[var(--ct-border)]">
                     <p className="font-medium text-[#0F172A] dark:text-slate-200">
                       Authority Dispatch Overlays
                     </p>
@@ -971,7 +971,7 @@ export default function InteractiveMapPage() {
                         className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors ${
                           showPhotoEvidence
                             ? 'border-violet-600 bg-violet-50 text-violet-800 dark:border-violet-500 dark:bg-violet-950/60 dark:text-violet-300'
-                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                         }`}
                       >
                         <Camera className="h-3.5 w-3.5" />
@@ -984,7 +984,7 @@ export default function InteractiveMapPage() {
                         className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1 font-medium transition-colors ${
                           showFieldRoute
                             ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-300'
-                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400'
+                            : 'border-slate-200 bg-white text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400'
                         }`}
                       >
                         <Navigation className="h-3.5 w-3.5" />
@@ -1000,7 +1000,7 @@ export default function InteractiveMapPage() {
           {/* Central Map Canvas or Grid List View */}
           <div className={`order-1 min-w-0 lg:order-2 ${viewMode === 'list' ? (showFilterRail ? 'lg:col-span-9' : 'lg:col-span-12') : mapColSpanClass}`}>
             {loading && issues.length === 0 ? (
-              <div className="h-[560px] animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]" />
+              <div className="h-[560px] animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]" />
             ) : issues.length === 0 ? (
               <EmptyState
                 icon={MapPin}
@@ -1010,7 +1010,7 @@ export default function InteractiveMapPage() {
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-700"
+                    className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-sm font-medium text-white dark:bg-[var(--ct-brand)]"
                   >
                     Reset All Filters
                   </button>
@@ -1031,9 +1031,9 @@ export default function InteractiveMapPage() {
                       <button
                         type="button"
                         onClick={() => setFitTrigger((c) => c + 1)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                       >
-                        <Focus className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                        <Focus className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>Fit Results</span>
                       </button>
                     )}
@@ -1046,7 +1046,7 @@ export default function InteractiveMapPage() {
                           zoom: 5,
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
                       <span>India View</span>
@@ -1054,7 +1054,7 @@ export default function InteractiveMapPage() {
                     <button
                       type="button"
                       onClick={() => setIsFullscreenMap((v) => !v)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[#243631] dark:bg-[#111917]/95 dark:text-slate-100 dark:hover:bg-[#16211E]"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       {isFullscreenMap ? (
                         <>
@@ -1096,7 +1096,7 @@ export default function InteractiveMapPage() {
                 </div>
 
                 {/* Legend Bar */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--ct-border)] bg-white px-4 py-2.5 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
                   <div className="flex flex-wrap items-center gap-4">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full bg-[#DC2626]" /> Critical / Reopened
@@ -1108,7 +1108,7 @@ export default function InteractiveMapPage() {
                       <span className="h-2.5 w-2.5 rounded-full bg-[#10B981]" /> Resolved
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#14532D]" /> Verified / Cluster
+                      <span className="h-2.5 w-2.5 rounded-full bg-[var(--ct-brand)]" /> Verified / Cluster
                     </span>
                     <span className="text-[11px] opacity-85">
                       Click empty map space to report an issue at exact coordinates
@@ -1129,7 +1129,7 @@ export default function InteractiveMapPage() {
               className={`order-2 flex min-w-0 flex-col gap-4 lg:order-3 ${showFilterRail ? 'lg:col-span-3' : 'lg:col-span-4'}`}
             >
               {selectedIssue && (
-                <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                <div className="rounded-xl border border-[var(--ct-border)] bg-white p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-xs font-semibold text-[#64748B] dark:text-slate-400">
                       {selectedIssue.complaintNumber}
@@ -1141,7 +1141,7 @@ export default function InteractiveMapPage() {
                     <img
                       src={selectedIssue.imageUrls[0]}
                       alt={selectedIssue.title}
-                      className="mt-3 h-32 w-full rounded-lg border border-slate-100 object-cover dark:border-[#1F2E2A]"
+                      className="mt-3 h-32 w-full rounded-lg border border-slate-100 object-cover dark:border-[var(--ct-border)]"
                     />
                   )}
 
@@ -1156,7 +1156,7 @@ export default function InteractiveMapPage() {
                     {selectedIssue.description}
                   </p>
 
-                  <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:text-slate-400">
+                  <div className="mt-3 space-y-1.5 border-t border-slate-100 pt-3 text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:text-slate-400">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate">{selectedIssue.locationAddress}</span>
                       <PriorityIndicator priority={selectedIssue.priority} />
@@ -1170,7 +1170,7 @@ export default function InteractiveMapPage() {
                   <div className="mt-3.5 flex flex-col gap-2">
                     <Link
                       to={`/issues/${selectedIssue.id}`}
-                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                      className="inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                     >
                       <span>View Details</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1178,7 +1178,7 @@ export default function InteractiveMapPage() {
                     {mapMode === 'authority' && isAuthorityOrAdmin && (
                       <Link
                         to={`/authority/issues?q=${encodeURIComponent(selectedIssue.complaintNumber)}`}
-                        className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1E2D29]"
+                        className="inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                       >
                         Open in Dispatch Queue
                       </Link>
@@ -1187,7 +1187,7 @@ export default function InteractiveMapPage() {
                 </div>
               )}
 
-              <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white dark:divide-[#1F2E2A] dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-white dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 {issues.map((issue) => (
                   <button
                     key={issue.id}
@@ -1196,7 +1196,7 @@ export default function InteractiveMapPage() {
                       setSelectedIssue(issue);
                       setFlyToTarget({ lat: issue.latitude, lng: issue.longitude, zoom: 15 });
                     }}
-                    className={`flex w-full flex-col items-start gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[#16211E] ${
+                    className={`flex w-full flex-col items-start gap-1 px-3.5 py-2.5 text-left transition-colors hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)] ${
                       selectedIssue?.id === issue.id
                         ? 'bg-emerald-50/70 dark:bg-emerald-950/30'
                         : ''
@@ -1206,7 +1206,7 @@ export default function InteractiveMapPage() {
                       <span className="font-mono text-[11px] text-[#64748B] dark:text-slate-400">
                         {issue.complaintNumber}
                       </span>
-                      <span className="text-[11px] font-medium text-[#14532D] dark:text-emerald-400">
+                      <span className="text-[11px] font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         {issue.status}
                       </span>
                     </div>
@@ -1221,14 +1221,14 @@ export default function InteractiveMapPage() {
         </div>
 
         {/* Privacy Notice on Public Maps */}
-        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+        <p className="mt-6 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
           <strong className="text-[#0F172A] dark:text-slate-100">{t.dpdpNoticeTitle}:</strong>{' '}
           {t.dpdpNoticeBody}
         </p>
 
         {/* Area-Wise Civic Insights */}
         {areaSummaries.length > 0 && (
-          <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="mt-6 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
@@ -1242,7 +1242,7 @@ export default function InteractiveMapPage() {
                 <button
                   type="button"
                   onClick={() => setAreaFilter('all')}
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:text-slate-100 dark:hover:bg-[#16211E]"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                 >
                   Show All Wards
                 </button>
@@ -1266,7 +1266,7 @@ export default function InteractiveMapPage() {
                   className={`rounded-xl border p-4 text-left transition-colors ${
                     areaFilter === area.areaWard
                       ? 'border-[#14532D] bg-emerald-50/50 dark:border-emerald-600 dark:bg-emerald-950/30'
-                      : 'border-slate-200 bg-[#F8FAFC] hover:bg-white dark:border-[#1F2E2A] dark:bg-[#0B1110] dark:hover:bg-[#16211E]'
+                      : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:hover:bg-[var(--ct-surface-subtle)]'
                   }`}
                 >
                   <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-slate-100">
@@ -1274,7 +1274,7 @@ export default function InteractiveMapPage() {
                   </p>
                   <div className="mt-2 flex items-baseline justify-between font-mono text-xs tabular-nums">
                     <span className="text-[#0F172A] dark:text-slate-200">{area.total} reports</span>
-                    <span className="text-[#14532D] dark:text-emerald-400">
+                    <span className="text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       {area.resolutionRatePercent}% resolved
                     </span>
                   </div>
@@ -1291,7 +1291,7 @@ export default function InteractiveMapPage() {
             </div>
 
             {reportingBiasNotice && (
-              <p className="mt-4 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#0B1110] dark:text-slate-400">
+              <p className="mt-4 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-3.5 py-2.5 text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-400">
                 {reportingBiasNotice}
               </p>
             )}
@@ -1300,7 +1300,7 @@ export default function InteractiveMapPage() {
 
         {/* Recurring Civic Hotspots */}
         {recurringHotspots.length > 0 && (
-          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6 dark:border-amber-900/60 dark:bg-[#111917]">
+          <section className="mt-6 rounded-xl border border-amber-200 bg-white p-6 dark:border-amber-900/60 dark:bg-[var(--ct-surface)]">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -1316,7 +1316,7 @@ export default function InteractiveMapPage() {
               </div>
               <Link
                 to="/analytics"
-                className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
               >
                 Open Full Analytics →
               </Link>
@@ -1347,7 +1347,7 @@ export default function InteractiveMapPage() {
                       {spot.incidentCount} incidents
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-[#14532D] dark:text-emerald-400">
+                  <p className="mt-1 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     {spot.categoryName}
                   </p>
                   <p className="mt-1.5 line-clamp-2 text-[11px] text-[#475569] dark:text-slate-400">

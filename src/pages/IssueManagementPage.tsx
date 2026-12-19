@@ -723,7 +723,7 @@ export default function IssueManagementPage() {
 
         {/* Queue Isolation Switcher */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-1">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] p-1">
             {profile?.role === 'authority' ? (
               <>
                 <button
@@ -734,7 +734,7 @@ export default function IssueManagementPage() {
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     queueScope === 'my_assigned'
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[var(--ct-brand)] text-white'
                       : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
@@ -748,7 +748,7 @@ export default function IssueManagementPage() {
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     queueScope === 'department'
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[var(--ct-brand)] text-white'
                       : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
@@ -762,7 +762,7 @@ export default function IssueManagementPage() {
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     queueScope === 'unassigned'
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[var(--ct-brand)] text-white'
                       : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
@@ -779,7 +779,7 @@ export default function IssueManagementPage() {
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     queueScope === 'all'
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[var(--ct-brand)] text-white'
                       : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
@@ -793,7 +793,7 @@ export default function IssueManagementPage() {
                   }}
                   className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     queueScope === 'unassigned'
-                      ? 'bg-[#14532D] text-white'
+                      ? 'bg-[var(--ct-brand)] text-white'
                       : 'text-[#475569] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
@@ -817,7 +817,7 @@ export default function IssueManagementPage() {
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
+              className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="all">All Statuses</option>
               {ISSUE_STATUS_PIPELINE.map((st) => (
@@ -834,7 +834,7 @@ export default function IssueManagementPage() {
                 setPriorityFilter(e.target.value);
                 setPage(1);
               }}
-              className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
+              className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9]"
             >
               <option value="all">All Priorities</option>
               {ISSUE_PRIORITIES.map((pr) => (
@@ -853,7 +853,7 @@ export default function IssueManagementPage() {
               className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                 overdueOnly
                   ? 'border-[#DC2626] bg-red-50 dark:bg-red-950/40 text-[#DC2626] dark:text-red-400'
-                  : 'border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] text-[#475569] dark:text-slate-300'
+                  : 'border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] text-[#475569] dark:text-slate-300'
               }`}
             >
               Overdue SLA Only
@@ -868,7 +868,7 @@ export default function IssueManagementPage() {
               className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
                 escalatedOnly
                   ? 'border-amber-500 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300'
-                  : 'border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] text-[#475569] dark:text-slate-300'
+                  : 'border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] text-[#475569] dark:text-slate-300'
               }`}
             >
               Escalated Only
@@ -884,11 +884,11 @@ export default function IssueManagementPage() {
             description="Switch between My Assigned Tasks, My Department Queue, and Unassigned Intake, or adjust status filters."
           />
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[#E2E8F0] dark:border-[#1F2E2A] bg-white dark:bg-[#111917]">
+          <div className="overflow-hidden rounded-xl border border-[var(--ct-border)] dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)]">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] text-xs font-medium text-[#475569] dark:text-slate-400">
+                  <tr className="border-b border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] text-xs font-medium text-[#475569] dark:text-slate-400">
                     <th className="px-4 py-3">ID</th>
                     <th className="px-4 py-3">Complaint &amp; Ward</th>
                     <th className="px-4 py-3">Department / Officer</th>
@@ -897,11 +897,11 @@ export default function IssueManagementPage() {
                     <th className="px-4 py-3 text-right">Workspace</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
+                <tbody className="divide-y divide-slate-100 dark:divide-[var(--ct-border)]">
                   {paged.map((item) => {
                     const sla = getEffectiveSlaRemainingHours(item, settings);
                     return (
-                      <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-[#16211E]/60">
+                      <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]/60">
                         <td className="px-4 py-3 font-mono text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           <Link to={`/issues/${item.id}`} className="hover:underline">
                             {item.complaintNumber}
@@ -926,7 +926,7 @@ export default function IssueManagementPage() {
                             ) : (
                               item.status !== 'Resolved' &&
                               item.status !== 'Verified' && (
-                                <span className="ml-2 text-[#14532D] dark:text-emerald-400">
+                                <span className="ml-2 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                                   · {sla.remainingHours}h SLA left
                                 </span>
                               )
@@ -938,7 +938,7 @@ export default function IssueManagementPage() {
                             {item.assignedDepartmentName || 'Unassigned'}
                           </p>
                           {item.assignedOfficerName && (
-                            <p className="text-[11px] text-[#14532D] dark:text-emerald-400">
+                            <p className="text-[11px] text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                               Officer: {item.assignedOfficerName}
                             </p>
                           )}
@@ -953,7 +953,7 @@ export default function IssueManagementPage() {
                           <button
                             type="button"
                             onClick={() => openPanel(item)}
-                            className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] px-3 py-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
+                            className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
                           >
                             Manage
                           </button>
@@ -979,8 +979,8 @@ export default function IssueManagementPage() {
           aria-modal="true"
           aria-label={`Manage ${selected.complaintNumber}`}
         >
-          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#111917] p-6 shadow-xl">
-            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-[#1F2E2A] pb-4">
+          <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200 dark:border-[var(--ct-border)] pb-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-xs font-semibold text-[#475569] dark:text-slate-400">
@@ -1008,7 +1008,7 @@ export default function IssueManagementPage() {
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] px-2.5 py-1 text-xs font-semibold text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-[#1C2A26]"
                   >
                     <Compass className="h-3.5 w-3.5" />
                     <span>Navigate in Google Maps</span>
@@ -1024,7 +1024,7 @@ export default function IssueManagementPage() {
                           'Complaint accepted for municipal department review.'
                         )
                       }
-                      className="rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-semibold text-[#14532D] dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950"
+                      className="rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950"
                     >
                       Accept Review
                     </button>
@@ -1041,7 +1041,7 @@ export default function IssueManagementPage() {
                           'Field team dispatched and repair work initiated on site.'
                         )
                       }
-                      className="rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#166534]"
+                      className="rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)]"
                     >
                       Start Field Work
                     </button>
@@ -1052,7 +1052,7 @@ export default function IssueManagementPage() {
                 type="button"
                 onClick={() => setSelected(null)}
                 aria-label="Close issue management panel"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-[#16211E]"
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1062,7 +1062,7 @@ export default function IssueManagementPage() {
             {(selected.aiRecommendedPriority ||
               selected.aiSummary ||
               selected.aiExplainabilitySummary) && (
-              <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3.5 text-xs sm:grid-cols-2">
+              <div className="mt-4 grid gap-3 rounded-xl border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3.5 text-xs sm:grid-cols-2">
                 <div>
                   <p className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     AI Advisory Proposal
@@ -1078,7 +1078,7 @@ export default function IssueManagementPage() {
                   </p>
                 </div>
                 <div>
-                  <p className="font-semibold text-[#14532D] dark:text-emerald-400">
+                  <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     Official Human Decision
                   </p>
                   <p className="mt-1 text-[#475569] dark:text-slate-400">
@@ -1095,7 +1095,7 @@ export default function IssueManagementPage() {
             )}
 
             {/* Drawer Workspace Tabs */}
-            <div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 dark:border-[#1F2E2A] pb-2">
+            <div className="mt-4 flex flex-wrap gap-1 border-b border-slate-200 dark:border-[var(--ct-border)] pb-2">
               {[
                 { id: 'status' as const, label: 'Status & Resolution' },
                 { id: 'assignment' as const, label: 'Officer Assignment' },
@@ -1111,8 +1111,8 @@ export default function IssueManagementPage() {
                   onClick={() => setDrawerTab(t.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     drawerTab === t.id
-                      ? 'bg-[#14532D] text-white'
-                      : 'text-[#475569] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#16211E] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
+                      ? 'bg-[var(--ct-brand)] text-white'
+                      : 'text-[#475569] dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[var(--ct-surface-subtle)] hover:text-[#0F172A] dark:hover:text-[#F1F5F9]'
                   }`}
                 >
                   {t.label}
@@ -1129,7 +1129,7 @@ export default function IssueManagementPage() {
                       id="mgmt-status"
                       value={nextStatus}
                       onChange={(e) => setNextStatus(e.target.value as IssueStatus)}
-                      className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                     >
                       {['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'].map(
                         (s) => (
@@ -1146,7 +1146,7 @@ export default function IssueManagementPage() {
                       id="mgmt-priority"
                       value={nextPriority}
                       onChange={(e) => setNextPriority(e.target.value as IssuePriority)}
-                      className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                     >
                       {ISSUE_PRIORITIES.map((p) => (
                         <option key={p} value={p}>
@@ -1187,7 +1187,7 @@ export default function IssueManagementPage() {
                         type="button"
                         disabled={recommendingDept}
                         onClick={handleRecommendDepartment}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#14532D] dark:text-emerald-400 hover:underline disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:underline disabled:opacity-50"
                       >
                         <Sparkles className="h-3 w-3" />
                         <span>{recommendingDept ? 'Checking...' : 'Suggest Department'}</span>
@@ -1199,7 +1199,7 @@ export default function IssueManagementPage() {
                     value={deptId}
                     onChange={(e) => handleDeptChangeInModal(e.target.value)}
                     disabled={profile?.role === 'authority' && Boolean(selected.assignedDepartmentId)}
-                    className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] disabled:bg-slate-100 dark:disabled:bg-[#0B1110]"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] disabled:bg-slate-100 dark:disabled:bg-[#0B1110]"
                   >
                     <option value="">Select Department</option>
                     {departments
@@ -1211,9 +1211,9 @@ export default function IssueManagementPage() {
                       ))}
                   </select>
                   {deptRecommendation && (
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 dark:border-[#243631] bg-emerald-50/50 dark:bg-emerald-950/30 px-3 py-2 text-xs">
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/50 dark:bg-emerald-950/30 px-3 py-2 text-xs">
                       <div className="text-[#0F172A] dark:text-[#F1F5F9]">
-                        <span className="font-semibold text-[#14532D] dark:text-emerald-400">
+                        <span className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           Suggested: {deptRecommendation.recommendedDepartmentName}
                         </span>
                         <span className="block text-[11px] text-[#475569] dark:text-slate-400">
@@ -1225,7 +1225,7 @@ export default function IssueManagementPage() {
                         onClick={() => {
                           void handleDeptChangeInModal(deptRecommendation.recommendedDepartmentId);
                         }}
-                        className="rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#166534]"
+                        className="rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--ct-brand-strong)]"
                       >
                         Apply
                       </button>
@@ -1245,13 +1245,13 @@ export default function IssueManagementPage() {
                     onChange={(e) => setRemarks(e.target.value)}
                     required
                     placeholder="Enter public status update or crew dispatch details..."
-                    className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                 </FormField>
 
                 {nextStatus === 'Resolved' && (
-                  <div className="space-y-4 rounded-xl border border-emerald-200 dark:border-[#243631] bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
-                    <h3 className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                  <div className="space-y-4 rounded-xl border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/40 dark:bg-emerald-950/20 p-4">
+                    <h3 className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       Resolution Evidence (Required for Citizen Verification)
                     </h3>
                     <FormField label="Resolution Summary" htmlFor="mgmt-res-desc" required>
@@ -1262,7 +1262,7 @@ export default function IssueManagementPage() {
                         onChange={(e) => setResolutionDesc(e.target.value)}
                         required
                         placeholder="Describe repair work completed and site verification..."
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
 
@@ -1271,7 +1271,7 @@ export default function IssueManagementPage() {
                         <p className="mb-1 text-xs font-medium text-[#475569] dark:text-slate-400">
                           Before Photo
                         </p>
-                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
                           <Upload className="h-3.5 w-3.5" />
                           <span>{uploadingSlot === 'before' ? 'Uploading...' : 'Upload Before'}</span>
                           <input
@@ -1291,10 +1291,10 @@ export default function IssueManagementPage() {
                       </div>
 
                       <div>
-                        <p className="mb-1 text-xs font-medium text-[#14532D] dark:text-emerald-400">
+                        <p className="mb-1 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           After Photo (Required)
                         </p>
-                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[#16211E] px-3 py-2 text-xs font-medium text-[#14532D] dark:text-emerald-400 hover:border-[#14532D]">
+                        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-emerald-300 dark:border-emerald-800 bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:border-[#14532D]">
                           <Upload className="h-3.5 w-3.5" />
                           <span>{uploadingSlot === 'after' ? 'Uploading...' : 'Upload After'}</span>
                           <input
@@ -1316,18 +1316,18 @@ export default function IssueManagementPage() {
                   </div>
                 )}
 
-                <div className="flex justify-end gap-3 border-t border-slate-200 dark:border-[#1F2E2A] pt-4">
+                <div className="flex justify-end gap-3 border-t border-slate-200 dark:border-[var(--ct-border)] pt-4">
                   <button
                     type="button"
                     onClick={() => setSelected(null)}
-                    className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] px-4 py-2 text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#16211E]"
+                    className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] px-4 py-2 text-sm font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-5 py-2 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-5 py-2 text-sm font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50"
                   >
                     {saving && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>{saving ? 'Saving...' : 'Save Official Update'}</span>
@@ -1355,7 +1355,7 @@ export default function IssueManagementPage() {
                         value={deptId}
                         onChange={(e) => handleDeptChangeInModal(e.target.value)}
                         disabled={profile?.role === 'authority' && Boolean(actorDeptId)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] disabled:bg-slate-100 dark:disabled:bg-[#0B1110]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9] disabled:bg-slate-100 dark:disabled:bg-[#0B1110]"
                       >
                         <option value="">Select Department</option>
                         {departments
@@ -1373,7 +1373,7 @@ export default function IssueManagementPage() {
                         id="asg-officer"
                         value={officerUid}
                         onChange={(e) => setOfficerUid(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       >
                         <option value="">Select active department officer</option>
                         {officers.map((off) => (
@@ -1396,7 +1396,7 @@ export default function IssueManagementPage() {
                         type="datetime-local"
                         value={inspectionDeadline}
                         onChange={(e) => setInspectionDeadline(e.target.value)}
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
 
@@ -1410,14 +1410,14 @@ export default function IssueManagementPage() {
                         value={assignmentNote}
                         onChange={(e) => setAssignmentNote(e.target.value)}
                         placeholder="Equipment notes, safety hazards, or supervisor guidance..."
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
 
                     <button
                       type="submit"
                       disabled={saving || officers.length === 0}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                      className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50"
                     >
                       <UserCheck className="h-4 w-4" />
                       <span>{saving ? 'Assigning...' : 'Assign Officer & Notify'}</span>
@@ -1425,7 +1425,7 @@ export default function IssueManagementPage() {
                   </form>
                 )}
 
-                <div className="border-t border-slate-200 dark:border-[#1F2E2A] pt-4">
+                <div className="border-t border-slate-200 dark:border-[var(--ct-border)] pt-4">
                   <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Department Assignment History
                   </h3>
@@ -1438,7 +1438,7 @@ export default function IssueManagementPage() {
                       assignments.map((a) => (
                         <div
                           key={a.id}
-                          className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3 text-xs"
+                          className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3 text-xs"
                         >
                           <div className="flex justify-between">
                             <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -1467,16 +1467,16 @@ export default function IssueManagementPage() {
             {/* Tab 3: Field Inspections */}
             {drawerTab === 'inspections' && (
               <div className="mt-5 space-y-5">
-                <div className="rounded-xl border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3.5 text-xs text-[#475569] dark:text-slate-400">
-                  <strong className="text-[#14532D] dark:text-emerald-400">Workflow Rule:</strong>{' '}
+                <div className="rounded-xl border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3.5 text-xs text-[#475569] dark:text-slate-400">
+                  <strong className="text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">Workflow Rule:</strong>{' '}
                   Field inspections record site verification and technical evidence only. Submitting
                   an inspection does <strong>not</strong> automatically mark a complaint Resolved.
                 </div>
 
                 {/* Manual On-Site Field Officer Check-In */}
-                <div className="rounded-xl border border-emerald-200 dark:border-[#243631] bg-emerald-50/30 dark:bg-emerald-950/20 p-4 space-y-2.5">
+                <div className="rounded-xl border border-emerald-200 dark:border-[var(--ct-border)] bg-emerald-50/30 dark:bg-emerald-950/20 p-4 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       <MapPin className="h-4 w-4" />
                       <span>On-Site Field Officer Check-In ({fieldCheckIns.length})</span>
                     </div>
@@ -1489,14 +1489,14 @@ export default function IssueManagementPage() {
                     value={checkInNote}
                     onChange={(e) => setCheckInNote(e.target.value)}
                     placeholder="Optional arrival note (e.g. Verified drainage block at Ward 151)..."
-                    className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
                       disabled={checkingIn}
                       onClick={() => handleFieldCheckIn(true)}
-                      className="rounded-lg bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                      className="rounded-lg bg-[var(--ct-brand)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50"
                     >
                       {checkingIn ? 'Recording...' : 'Check In with GPS'}
                     </button>
@@ -1504,7 +1504,7 @@ export default function IssueManagementPage() {
                       type="button"
                       disabled={checkingIn}
                       onClick={() => handleFieldCheckIn(false)}
-                      className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-white dark:bg-[#16211E] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1C2A26] disabled:opacity-50"
+                      className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] hover:bg-slate-50 dark:hover:bg-[#1C2A26] disabled:opacity-50"
                     >
                       Manual Check-In (No GPS)
                     </button>
@@ -1527,7 +1527,7 @@ export default function IssueManagementPage() {
                   )}
                 </div>
 
-                <div className="rounded-xl border border-slate-200 dark:border-[#1F2E2A] p-4 space-y-3">
+                <div className="rounded-xl border border-slate-200 dark:border-[var(--ct-border)] p-4 space-y-3">
                   <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Schedule Field Inspection
                   </h3>
@@ -1537,13 +1537,13 @@ export default function IssueManagementPage() {
                       aria-label="Scheduled inspection date"
                       value={schedDate}
                       onChange={(e) => setSchedDate(e.target.value)}
-                      className="rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                     />
                     <button
                       type="button"
                       disabled={saving || !schedDate}
                       onClick={handleScheduleInspection}
-                      className="rounded-lg border border-[#14532D] dark:border-emerald-600 px-3 py-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-50"
+                      className="rounded-lg border border-[#14532D] dark:border-emerald-600 px-3 py-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-50"
                     >
                       Schedule Site Visit
                     </button>
@@ -1552,17 +1552,17 @@ export default function IssueManagementPage() {
 
                 <form
                   onSubmit={handleCompleteInspection}
-                  className="space-y-3.5 rounded-xl border border-slate-200 dark:border-[#1F2E2A] p-4"
+                  className="space-y-3.5 rounded-xl border border-slate-200 dark:border-[var(--ct-border)] p-4"
                 >
                   <div className="flex items-center gap-2">
-                    <ClipboardCheck className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                    <ClipboardCheck className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                     <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Record Inspection Findings
                     </h3>
                   </div>
 
                   {/* Structured On-Site Inspection Checklist */}
-                  <div className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3 space-y-2">
+                  <div className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3 space-y-2">
                     <p className="text-[11px] font-semibold text-[#0F172A] dark:text-slate-200">
                       On-Site Verification Checklist
                     </p>
@@ -1581,7 +1581,7 @@ export default function IssueManagementPage() {
                                 [item]: e.target.checked,
                               }))
                             }
-                            className="mt-0.5 rounded border-slate-300 text-[#14532D] focus:ring-[#14532D]"
+                            className="mt-0.5 rounded border-slate-300 text-[var(--ct-accent)] focus:ring-[#14532D]"
                           />
                           <span>{item}</span>
                         </label>
@@ -1597,7 +1597,7 @@ export default function IssueManagementPage() {
                       value={inspFindings}
                       onChange={(e) => setInspFindings(e.target.value)}
                       placeholder="Measured damage dimensions, structural observations, utility conflicts..."
-                      className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                     />
                   </FormField>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -1607,7 +1607,7 @@ export default function IssueManagementPage() {
                         value={inspLocationObs}
                         onChange={(e) => setInspLocationObs(e.target.value)}
                         placeholder="Traffic/access notes"
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                     <FormField label="Recommended Next Action" htmlFor="insp-next">
@@ -1616,12 +1616,12 @@ export default function IssueManagementPage() {
                         value={inspNextAction}
                         onChange={(e) => setInspNextAction(e.target.value)}
                         placeholder="Dispatch asphalt crew / parts order"
-                        className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                        className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                       />
                     </FormField>
                   </div>
                   <div>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[#243631] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-slate-300 dark:border-[var(--ct-border)] px-3 py-2 text-xs font-medium text-[#0F172A] dark:text-[#F1F5F9] hover:border-[#14532D] dark:hover:border-emerald-500">
                       <Upload className="h-3.5 w-3.5" />
                       <span>
                         {uploadingSlot === 'inspection' ? 'Uploading...' : 'Attach Inspection Photo'}
@@ -1649,13 +1649,13 @@ export default function IssueManagementPage() {
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50"
                   >
                     Save Inspection Findings
                   </button>
                 </form>
 
-                <div className="space-y-2 border-t border-slate-200 dark:border-[#1F2E2A] pt-4">
+                <div className="space-y-2 border-t border-slate-200 dark:border-[var(--ct-border)] pt-4">
                   <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Logged Inspections
                   </h3>
@@ -1667,12 +1667,12 @@ export default function IssueManagementPage() {
                     inspections.map((insp) => (
                       <div
                         key={insp.id}
-                        className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3 text-xs"
+                        className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3 text-xs"
                       >
                         <div className="flex justify-between font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                           <span>
                             {insp.officerName} ·{' '}
-                            <span className="capitalize text-[#14532D] dark:text-emerald-400">
+                            <span className="capitalize text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                               {insp.status}
                             </span>
                           </span>
@@ -1698,8 +1698,8 @@ export default function IssueManagementPage() {
             {/* Tab 4: Private Internal Notes & Escalation */}
             {drawerTab === 'notes' && (
               <div className="mt-5 space-y-6">
-                <div className="flex items-center gap-2 rounded-xl border border-slate-300 dark:border-[#243631] bg-slate-50 dark:bg-[#16211E] px-3.5 py-2.5 text-xs text-[#0F172A] dark:text-slate-200">
-                  <Lock className="h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
+                <div className="flex items-center gap-2 rounded-xl border border-slate-300 dark:border-[var(--ct-border)] bg-slate-50 dark:bg-[var(--ct-surface-subtle)] px-3.5 py-2.5 text-xs text-[#0F172A] dark:text-slate-200">
+                  <Lock className="h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>
                     <strong>Internal Only — Hidden from Citizens:</strong> Operational notes below are
                     enforced by Firestore rules to be readable only by your department staff and admins.
@@ -1720,7 +1720,7 @@ export default function IssueManagementPage() {
                       onChange={(e) =>
                         setNoteType(e.target.value as InternalNoteRecord['noteType'])
                       }
-                      className="rounded-lg border border-slate-200 dark:border-[#243631] bg-white dark:bg-[#16211E] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-2.5 py-1 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                     >
                       <option value="general">General Coordination</option>
                       <option value="assignment">Assignment Handoff</option>
@@ -1735,18 +1735,18 @@ export default function IssueManagementPage() {
                     value={newInternalNote}
                     onChange={(e) => setNewInternalNote(e.target.value)}
                     placeholder="Internal crew coordination, contractor vendor ID, or risk observations..."
-                    className="w-full rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-sm text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <button
                     type="submit"
                     disabled={saving}
-                    className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50"
+                    className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50"
                   >
                     Post Internal Note
                   </button>
                 </form>
 
-                <div className="space-y-2 border-t border-slate-200 dark:border-[#1F2E2A] pt-4">
+                <div className="space-y-2 border-t border-slate-200 dark:border-[var(--ct-border)] pt-4">
                   <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Department Internal Log
                   </h3>
@@ -1758,12 +1758,12 @@ export default function IssueManagementPage() {
                     internalNotes.map((n) => (
                       <div
                         key={n.id}
-                        className="rounded-lg border border-slate-200 dark:border-[#1F2E2A] bg-[#F8FAFC] dark:bg-[#16211E] p-3 text-xs"
+                        className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)] p-3 text-xs"
                       >
                         <div className="flex justify-between">
                           <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                             {n.authorName} ·{' '}
-                            <span className="capitalize text-[#14532D] dark:text-emerald-400">
+                            <span className="capitalize text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                               {n.noteType}
                             </span>
                           </span>
@@ -1791,7 +1791,7 @@ export default function IssueManagementPage() {
                       aria-label="Escalation level"
                       value={escLevel}
                       onChange={(e) => setEscLevel(Number(e.target.value) as 1 | 2 | 3)}
-                      className="rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                     >
                       <option value={1}>Level 1 — Operational Delay</option>
                       <option value={2}>Level 2 — SLA / Safety Risk</option>
@@ -1801,7 +1801,7 @@ export default function IssueManagementPage() {
                       aria-label="Escalation trigger"
                       value={escTrigger}
                       onChange={(e) => setEscTrigger(e.target.value as EscalationTriggerType)}
-                      className="rounded-lg border border-slate-300 dark:border-[#243631] bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                      className="rounded-lg border border-slate-300 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                     >
                       <option value="manual">Manual Escalation</option>
                       <option value="sla_overdue">SLA Deadline Breached</option>
@@ -1816,7 +1816,7 @@ export default function IssueManagementPage() {
                     value={escReason}
                     onChange={(e) => setEscReason(e.target.value)}
                     placeholder="Document reason requiring supervisory escalation..."
-                    className="w-full rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-[#16211E] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-red-200 dark:border-red-900/60 bg-white dark:bg-[var(--ct-surface-subtle)] px-3 py-2 text-xs text-[#0F172A] dark:text-[#F1F5F9]"
                   />
                   <button
                     type="submit"

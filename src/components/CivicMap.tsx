@@ -440,7 +440,7 @@ class MapErrorBoundary extends Component<
           <button
             type="button"
             onClick={() => this.setState({ hasError: false, message: '' })}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#064E3B]"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>Reload Map</span>
@@ -574,7 +574,7 @@ function CivicMapInner({
     <div
       data-testid="civic-leaflet-map"
       data-basemap={activeBasemap.id}
-      className={`relative w-full overflow-hidden rounded-xl border border-[#E2E8F0] bg-slate-100 dark:border-[#1F2E2A] dark:bg-[#0B1110] ${basemapTileClass} ${heightClass}`}
+      className={`relative w-full overflow-hidden rounded-xl border border-[var(--ct-border)] bg-slate-100 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] ${basemapTileClass} ${heightClass}`}
     >
       <MapContainer
         center={pickedCoords && isValidCoordinatePair(pickedCoords.lat, pickedCoords.lng) ? [pickedCoords.lat, pickedCoords.lng] : center}
@@ -726,7 +726,7 @@ function CivicMapInner({
                   </p>
                   <Link
                     to={`/issues/${pt.issueId}`}
-                    className="inline-block rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white"
+                    className="inline-block rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-[11px] font-semibold text-white"
                   >
                     Open Issue
                   </Link>
@@ -801,7 +801,7 @@ function CivicMapInner({
                       <span className="font-mono font-semibold text-[#64748B] dark:text-slate-400">
                         {issue.complaintNumber}
                       </span>
-                      <span className="font-semibold text-[#14532D] dark:text-emerald-400">
+                      <span className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         {issue.status}
                       </span>
                     </div>
@@ -824,7 +824,7 @@ function CivicMapInner({
                     </div>
                     <Link
                       to={`/issues/${issue.id}`}
-                      className="inline-block rounded-md bg-[#14532D] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#166534] dark:bg-emerald-700"
+                      className="inline-block rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)]"
                     >
                       View Details
                     </Link>
@@ -859,7 +859,7 @@ function CivicMapInner({
       </MapContainer>
 
       {pickerMode && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-100">
+        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100">
           Click anywhere on the map or drag the pin to set exact coordinates
         </div>
       )}
@@ -867,15 +867,15 @@ function CivicMapInner({
       {!pickerMode && allowEmptyClickReport && inspectPin && (
         <div
           data-testid="map-inspect-report-bar"
-          className="absolute left-14 top-3 z-[450] flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95"
+          className="absolute left-14 top-3 z-[450] flex max-w-[calc(100%-4.5rem)] flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95"
         >
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-emerald-400" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-[#0F766E] dark:text-[var(--ct-accent)]" />
           <span className="font-mono text-[#0F172A] tabular-nums dark:text-slate-100">
             {inspectPin.lat.toFixed(5)}, {inspectPin.lng.toFixed(5)}
           </span>
           <Link
             to={`/report?lat=${inspectPin.lat}&lng=${inspectPin.lng}&source=map_pin`}
-            className="inline-flex items-center gap-1 rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="inline-flex items-center gap-1 rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Report Issue Here</span>
@@ -884,7 +884,7 @@ function CivicMapInner({
             type="button"
             onClick={() => setInspectPin(null)}
             aria-label="Dismiss map pin"
-            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#16211E] dark:hover:text-slate-200"
+            className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-slate-200"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -893,9 +893,9 @@ function CivicMapInner({
       {loading && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-3 z-[460] -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#0F172A] shadow-md backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-100"
+          className="pointer-events-none absolute left-1/2 top-3 z-[460] -translate-x-1/2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#0F172A] shadow-md backdrop-blur-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100"
         >
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#14532D] dark:text-emerald-400" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <span>Loading map records...</span>
         </div>
       )}
@@ -921,7 +921,7 @@ function CivicMapInner({
       )}
 
       {!pickerMode && !loading && !error && validIssues.length === 0 && emptyMessage && (
-        <div className="pointer-events-none absolute bottom-10 left-1/2 z-[440] -translate-x-1/2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#475569] shadow-sm backdrop-blur-sm dark:border-[#1F2E2A] dark:bg-[#111917]/95 dark:text-slate-300">
+        <div className="pointer-events-none absolute bottom-10 left-1/2 z-[440] -translate-x-1/2 rounded-full border border-slate-200 bg-white/95 px-3.5 py-1.5 text-xs font-medium text-[#475569] shadow-sm backdrop-blur-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-300">
           {emptyMessage}
         </div>
       )}
@@ -929,7 +929,7 @@ function CivicMapInner({
       {tileErrorNotice && (
         <div
           role="status"
-          className="absolute bottom-3 right-3 z-[460] flex items-center gap-2 rounded-lg border border-amber-200 bg-white/95 px-3 py-1.5 text-xs text-amber-900 shadow-md dark:border-amber-800 dark:bg-[#111917]/95 dark:text-amber-300"
+          className="absolute bottom-3 right-3 z-[460] flex items-center gap-2 rounded-lg border border-amber-200 bg-white/95 px-3 py-1.5 text-xs text-amber-900 shadow-md dark:border-amber-800 dark:bg-[var(--ct-surface)]/95 dark:text-amber-300"
         >
           <span>Map tile server slowed down — switched to fallback street view.</span>
           <button

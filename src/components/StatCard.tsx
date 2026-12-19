@@ -17,7 +17,7 @@ export function StatCard({
 }: StatCardProps) {
   const accentText =
     tone === 'emerald'
-      ? 'text-[#14532D] dark:text-emerald-400'
+      ? 'text-[var(--ct-accent)] dark:text-[var(--ct-accent)]'
       : tone === 'amber'
       ? 'text-amber-700 dark:text-amber-400'
       : tone === 'critical'

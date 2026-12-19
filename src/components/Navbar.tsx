@@ -171,7 +171,7 @@ export function Navbar() {
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-200"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -180,7 +180,7 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-[#1F2E2A] dark:bg-[#0B1110]">
+        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => {
               const active = !item.to.includes('#') && location.pathname === item.to;
@@ -191,8 +191,8 @@ export function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className={`flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium transition-colors ${
                     active
-                      ? 'bg-emerald-50 text-[#14532D] dark:bg-emerald-950/40 dark:text-emerald-300'
-                      : 'text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]'
+                      ? 'bg-emerald-50 text-[var(--ct-accent)] dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]'
                   }`}
                 >
                   {item.label}
@@ -202,14 +202,14 @@ export function Navbar() {
             <Link
               to="/nearby"
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
             >
               {t.navNearbyIssues}
             </Link>
             <Link
               to={firebaseUser ? dashboardHref : '/login'}
               onClick={() => setMobileOpen(false)}
-              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[#16211E]"
+              className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-[#0F172A] hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
             >
               {firebaseUser ? t.navDashboard : t.navLogin}
             </Link>

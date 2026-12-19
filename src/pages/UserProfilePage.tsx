@@ -246,16 +246,16 @@ export default function UserProfilePage() {
       breadcrumb="CivicTrack India / Account / Settings"
     >
       <div className="max-w-4xl space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
+          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <div>
-            <p className="font-semibold text-[#14532D] dark:text-emerald-400">{t.dpdpNoticeTitle}</p>
+            <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
             <p className="mt-0.5 leading-relaxed">{t.dpdpNoticeBody}</p>
           </div>
         </div>
 
         {/* Workspace Tab Switcher */}
-        <div className="flex flex-wrap gap-1 rounded-xl border border-[#E2E8F0] bg-white p-1.5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--ct-border)] bg-white p-1.5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           {tabs.map((tabItem) => {
             const Icon = tabItem.icon;
             const active = activeTab === tabItem.id;
@@ -266,8 +266,8 @@ export default function UserProfilePage() {
                 onClick={() => setActiveTab(tabItem.id)}
                 className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active
-                    ? 'bg-[#14532D] text-white dark:bg-emerald-600'
-                    : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[#16211E] dark:hover:text-[#F1F5F9]'
+                    ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
+                    : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-[#F1F5F9]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -279,21 +279,21 @@ export default function UserProfilePage() {
 
         {/* Tab 1: Private Profile */}
         {activeTab === 'profile' && (
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[#1F2E2A]">
+          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[var(--ct-border)]">
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   {profile?.fullName}
                 </h2>
                 <p className="text-xs text-[#475569] dark:text-slate-400">
                   {privateInfo?.email || firebaseUser?.email} ·{' '}
-                  <span className="capitalize font-medium text-[#14532D] dark:text-emerald-400">
+                  <span className="capitalize font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     {profile?.role}
                   </span>
                 </p>
               </div>
               {firebaseUser?.emailVerified ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                   <ShieldCheck className="h-4 w-4 text-[#10B981]" />
                   Verified Email
                 </span>
@@ -312,7 +312,7 @@ export default function UserProfilePage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
                   />
                 </FormField>
 
@@ -327,7 +327,7 @@ export default function UserProfilePage() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+91 98765 43210"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
                   />
                 </FormField>
               </div>
@@ -348,7 +348,7 @@ export default function UserProfilePage() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="e.g. Flat 204, Sector 18, Indiranagar / Koramangala"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
                 />
               </FormField>
 
@@ -356,7 +356,7 @@ export default function UserProfilePage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                 >
                   <Save className="h-4 w-4" />
                   <span>{saving ? 'Saving Changes...' : 'Save Private Profile'}</span>
@@ -460,19 +460,19 @@ export default function UserProfilePage() {
                       className={`flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors ${
                         active
                           ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
-                          : 'border-slate-200 bg-[#F8FAFC] hover:bg-slate-50 dark:border-[#1F2E2A] dark:bg-[#16211E] dark:hover:bg-[#1C2A26]'
+                          : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:bg-[#1C2A26]'
                       }`}
                     >
                       <div className="flex w-full items-center justify-between">
                         <Icon
                           className={`h-4 w-4 ${
                             active
-                              ? 'text-[#14532D] dark:text-emerald-400'
+                              ? 'text-[var(--ct-accent)] dark:text-[var(--ct-accent)]'
                               : 'text-[#475569] dark:text-slate-400'
                           }`}
                         />
                         {active && (
-                          <CheckCircle2 className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                          <CheckCircle2 className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         )}
                       </div>
                       <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -485,7 +485,7 @@ export default function UserProfilePage() {
               </div>
             </div>
 
-            <div className="border-t border-slate-100 pt-5 dark:border-[#1F2E2A]">
+            <div className="border-t border-slate-100 pt-5 dark:border-[var(--ct-border)]">
               <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
                 Interface Text Size
               </p>
@@ -503,8 +503,8 @@ export default function UserProfilePage() {
                     onClick={() => setTextScale(opt.id)}
                     className={`rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
                       textScale === opt.id
-                        ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-500 dark:bg-emerald-600'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]'
+                        ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-500 dark:bg-[var(--ct-brand)]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]'
                     }`}
                   >
                     {opt.label}
@@ -513,10 +513,10 @@ export default function UserProfilePage() {
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-slate-100 pt-5 dark:border-[#1F2E2A]">
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+            <div className="space-y-3 border-t border-slate-100 pt-5 dark:border-[var(--ct-border)]">
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
                 <div className="flex items-start gap-3">
-                  <Eye className="mt-0.5 h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <Eye className="mt-0.5 h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <div>
                     <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       High Contrast Mode
@@ -534,7 +534,7 @@ export default function UserProfilePage() {
                 />
               </label>
 
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
                 <div>
                   <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Reduce Motion &amp; Transitions
@@ -556,7 +556,7 @@ export default function UserProfilePage() {
 
         {/* Tab 3: Notification Preferences */}
         {activeTab === 'notifications' && (
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               Civic Alert &amp; Notification Subscriptions
             </h2>
@@ -611,7 +611,7 @@ export default function UserProfilePage() {
                 ).map((item) => (
                   <label
                     key={item.key}
-                    className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                    className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                   >
                     <div>
                       <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -634,7 +634,7 @@ export default function UserProfilePage() {
                   <button
                     type="submit"
                     disabled={notifSaving}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                   >
                     <Save className="h-4 w-4" />
                     <span>{notifSaving ? 'Saving Preferences...' : 'Save Notification Settings'}</span>
@@ -647,7 +647,7 @@ export default function UserProfilePage() {
 
         {/* Tab 4: Language & Region */}
         {activeTab === 'language' && (
-          <section className="space-y-5 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="space-y-5 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <div>
               <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Language &amp; Indian Regional Formatting
@@ -665,7 +665,7 @@ export default function UserProfilePage() {
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'en'
                     ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
-                    : 'border-slate-200 bg-[#F8FAFC] dark:border-[#1F2E2A] dark:bg-[#16211E]'
+                    : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >
                 <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -682,7 +682,7 @@ export default function UserProfilePage() {
                 className={`rounded-xl border p-4 text-left transition-colors ${
                   language === 'hi'
                     ? 'border-[#14532D] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/40'
-                    : 'border-slate-200 bg-[#F8FAFC] dark:border-[#1F2E2A] dark:bg-[#16211E]'
+                    : 'border-slate-200 bg-[var(--ct-canvas)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]'
                 }`}
               >
                 <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -694,7 +694,7 @@ export default function UserProfilePage() {
               </button>
             </div>
 
-            <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E] sm:grid-cols-3">
+            <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] sm:grid-cols-3">
               <div>
                 <dt className="text-[#475569] dark:text-slate-400">Timezone Standard</dt>
                 <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -720,7 +720,7 @@ export default function UserProfilePage() {
         {/* Tab 5: Account & Security */}
         {activeTab === 'security' && (
           <div className="space-y-6">
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Email Verification &amp; Session Status
               </h2>
@@ -735,7 +735,7 @@ export default function UserProfilePage() {
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 {firebaseUser?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     <ShieldCheck className="h-4 w-4 text-[#10B981]" />
                     Email Verified via Firebase Authentication
                   </span>
@@ -758,7 +758,7 @@ export default function UserProfilePage() {
                         await refreshSession();
                         pushToast({ title: 'Session refreshed', variant: 'info' });
                       }}
-                      className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
+                      className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:text-[#F1F5F9]"
                     >
                       Refresh Verification Status
                     </button>
@@ -767,7 +767,7 @@ export default function UserProfilePage() {
               </div>
             </section>
 
-            <section className="rounded-xl border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[#111917]">
+            <section className="rounded-xl border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[var(--ct-surface)]">
               <h2 className="font-display text-base font-semibold text-[#DC2626] dark:text-red-400">
                 Account Deactivation
               </h2>

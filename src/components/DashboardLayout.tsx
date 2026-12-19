@@ -221,7 +221,7 @@ export function DashboardLayout({
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close workspace navigation"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#16211E]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -232,7 +232,7 @@ export function DashboardLayout({
                 onClick={toggleSidebarCollapse}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="hidden h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:inline-flex dark:text-slate-300 dark:hover:bg-[#16211E]"
+                className="hidden h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:inline-flex dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
@@ -247,7 +247,7 @@ export function DashboardLayout({
               onClick={toggleSidebarCollapse}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#16211E]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
@@ -306,7 +306,7 @@ export function DashboardLayout({
         </div>
       </div>
 
-      <div className="border-t border-slate-200 pt-4 dark:border-[#1F2E2A]">
+      <div className="border-t border-slate-200 pt-4 dark:border-[var(--ct-border)]">
         {!isCollapsed && (
           <div className="px-2">
             <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-slate-100">
@@ -319,7 +319,7 @@ export function DashboardLayout({
           type="button"
           onClick={handleLogout}
           title={t.navSignOut}
-          className={`mt-3 flex w-full min-h-[40px] items-center rounded-lg py-2 text-sm font-medium text-[#475569] transition-colors hover:bg-slate-100 hover:text-[#DC2626] dark:text-slate-300 dark:hover:bg-[#16211E] dark:hover:text-red-400 ${
+          className={`mt-3 flex w-full min-h-[40px] items-center rounded-lg py-2 text-sm font-medium text-[#475569] transition-colors hover:bg-slate-100 hover:text-[#DC2626] dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-red-400 ${
             isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
           }`}
         >
@@ -351,7 +351,7 @@ export function DashboardLayout({
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <aside className="relative z-10 w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             {renderSidebarContent(true, false)}
           </aside>
         </div>
@@ -365,7 +365,7 @@ export function DashboardLayout({
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open workspace navigation"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-200"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -385,7 +385,7 @@ export function DashboardLayout({
                 onChange={(e) => setQuickSearch(e.target.value)}
                 aria-label="Quick search complaint ID or ward"
                 placeholder="Search CT-ID or ward..."
-                className="ct-inset h-9 w-44 rounded-lg border border-slate-200 bg-[#F8FAFC] pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:w-56 focus:border-[#14532D] focus:outline-none transition-all dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
+                className="ct-inset h-9 w-44 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:w-56 focus:border-[var(--ct-accent)] focus:outline-none transition-all dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100"
               />
             </form>
             <div ref={notifRef} className="relative">

@@ -131,7 +131,7 @@ export default function PublicAnalyticsPage() {
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
-                className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]"
+                className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
               />
             ))}
           </div>
@@ -146,11 +146,11 @@ export default function PublicAnalyticsPage() {
 
             <div className="print:hidden space-y-6 mt-6">
               {/* Privacy & Source Metadata Strip */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-white px-4 py-3 text-xs text-[#475569] dark:border-emerald-900/60 dark:bg-[#111917] dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-200/80 bg-white px-4 py-3 text-xs text-[#475569] dark:border-emerald-900/60 dark:bg-[var(--ct-surface)] dark:text-slate-400">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[#10B981]" />
                   <span>
-                    <strong className="text-[#14532D] dark:text-emerald-400">Privacy Safeguard:</strong> Personal reporter
+                    <strong className="text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">Privacy Safeguard:</strong> Personal reporter
                     details, internal authority notes, officer identifiers, and exact residential house
                     coordinates are excluded from public analytics.
                   </span>
@@ -200,7 +200,7 @@ export default function PublicAnalyticsPage() {
 
               {/* Complaint Volume & Resolution Trend */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-8">
+                <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] lg:col-span-8">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
@@ -210,7 +210,7 @@ export default function PublicAnalyticsPage() {
                         Submitted, resolved, and reopened counts grouped by {filters.granularity} intervals.
                       </p>
                     </div>
-                    <span className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 font-mono text-[11px] text-[#475569] tabular-nums dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-300">
+                    <span className="rounded-md border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-1 font-mono text-[11px] text-[#475569] tabular-nums dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-300">
                       {payload.trends.length} interval{payload.trends.length === 1 ? '' : 's'}
                     </span>
                   </div>
@@ -219,7 +219,7 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 space-y-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-4">
+                <section className="min-w-0 space-y-6 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] lg:col-span-4">
                   <div>
                     <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Workflow Status Split
@@ -228,7 +228,7 @@ export default function PublicAnalyticsPage() {
                       <StatusDistributionChart data={payload.byStatus} />
                     </div>
                   </div>
-                  <div className="border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+                  <div className="border-t border-slate-100 pt-4 dark:border-[var(--ct-border)]">
                     <h3 className="font-display text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                       Severity Breakdown
                     </h3>
@@ -241,7 +241,7 @@ export default function PublicAnalyticsPage() {
 
               {/* Category Performance & Departmental Comparison */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                   <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Category Resolution &amp; Turnaround Speed
                   </h2>
@@ -253,7 +253,7 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+                <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                   <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Departmental Performance (Severity-Weighted)
                   </h2>
@@ -268,7 +268,7 @@ export default function PublicAnalyticsPage() {
 
               {/* Area Stats & Recurring Civic Hotspots */}
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-5">
+                <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] lg:col-span-5">
                   <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                     Ward &amp; District Resolution
                   </h2>
@@ -286,7 +286,7 @@ export default function PublicAnalyticsPage() {
                   </div>
                 </section>
 
-                <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917] lg:col-span-7">
+                <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] lg:col-span-7">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-2">
@@ -302,7 +302,7 @@ export default function PublicAnalyticsPage() {
                     </div>
                     <Link
                       to="/map"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                     >
                       <MapPin className="h-3.5 w-3.5" />
                       <span>Inspect Map Hotspots</span>
@@ -310,7 +310,7 @@ export default function PublicAnalyticsPage() {
                   </div>
 
                   {payload.recurringHotspots.length === 0 ? (
-                    <p className="mt-5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400">
+                    <p className="mt-5 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400">
                       No recurring multi-incident hotspots detected within the current filter selection.
                     </p>
                   ) : (
@@ -330,7 +330,7 @@ export default function PublicAnalyticsPage() {
                             </span>
                           </div>
                           <p className="mt-1 text-[#475569] dark:text-slate-300">{spot.observation}</p>
-                          <p className="mt-1 text-[11px] text-[#14532D] dark:text-emerald-400">
+                          <p className="mt-1 text-[11px] text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                             {spot.distinctionNote} · Approx grid ({spot.centerLatitude}, {spot.centerLongitude})
                           </p>
                         </div>
@@ -341,7 +341,7 @@ export default function PublicAnalyticsPage() {
               </div>
 
               {/* Sanitized Recently Resolved Highlights */}
-              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="h-4 w-4 text-[#10B981]" />
@@ -362,7 +362,7 @@ export default function PublicAnalyticsPage() {
                   <div className="mt-4 overflow-x-auto">
                     <table className="w-full text-left text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200 bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400">
+                        <tr className="border-b border-slate-200 bg-[var(--ct-canvas)] text-[11px] font-semibold uppercase tracking-wider text-[#64748B] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400">
                           <th className="px-3 py-2.5">Complaint ID</th>
                           <th className="px-3 py-2.5">Issue Summary</th>
                           <th className="px-3 py-2.5">Ward &amp; Category</th>
@@ -371,10 +371,10 @@ export default function PublicAnalyticsPage() {
                           <th className="px-3 py-2.5 text-right">Turnaround</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100 dark:divide-[#1F2E2A]">
+                      <tbody className="divide-y divide-slate-100 dark:divide-[var(--ct-border)]">
                         {payload.recentlyResolved.map((item) => (
-                          <tr key={item.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-[#16211E]">
-                            <td className="px-3 py-3 font-mono text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                          <tr key={item.id} className="transition-colors hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]">
+                            <td className="px-3 py-3 font-mono text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                               <Link to={`/issues/${item.id}`} className="hover:underline">
                                 {item.complaintNumber}
                               </Link>
@@ -403,9 +403,9 @@ export default function PublicAnalyticsPage() {
               </section>
 
               {/* Transparent Methodology & Limitations */}
-              <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs text-[#475569] dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-400">
+              <section className="rounded-xl border border-slate-200 bg-white p-5 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
                 <div className="flex items-center gap-2 font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  <Info className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <Info className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <span>Analytics Methodology &amp; Data Limitations</span>
                 </div>
                 <div className="mt-3 grid gap-4 md:grid-cols-2">

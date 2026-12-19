@@ -43,7 +43,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
         </p>
 
         {previewImage ? (
-          <div className="mt-4 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 dark:border-[#1F2E2A] dark:bg-[#0B1110]">
+          <div className="mt-4 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
             <img
               src={previewImage}
               alt={issue.title}
@@ -52,7 +52,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
             />
           </div>
         ) : (
-          <div className="mt-4 flex h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-[#F8FAFC] text-xs text-[#64748B] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-400">
+          <div className="mt-4 flex h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-[var(--ct-canvas)] text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-400">
             <ImageIcon className="h-4 w-4 text-slate-400" />
             <span>
               {issue.areaWard}
@@ -62,10 +62,10 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
         )}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs text-[#64748B] dark:border-[#1F2E2A] dark:text-slate-400">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:text-slate-400">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="inline-flex min-w-0 max-w-[190px] items-center gap-1">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
             <span className="truncate">
               {issue.cityTown ? `${issue.areaWard}, ${issue.cityTown}` : issue.areaWard}
             </span>
@@ -89,7 +89,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
           <Link
             to={`/issues/${issue.id}`}
             aria-label={`View details for ${issue.complaintNumber}`}
-            className="inline-flex items-center gap-0.5 font-semibold text-[#14532D] hover:text-[#10B981] dark:text-emerald-400"
+            className="inline-flex items-center gap-0.5 font-semibold text-[var(--ct-accent)] hover:text-[#10B981] dark:text-[var(--ct-accent)]"
           >
             <span>Inspect</span>
             <ArrowUpRight className="h-3.5 w-3.5" />

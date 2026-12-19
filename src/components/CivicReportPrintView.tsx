@@ -15,9 +15,9 @@ export function CivicPrintReportButton({
     <button
       type="button"
       onClick={() => window.print()}
-      className="print:hidden inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+      className="print:hidden inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[var(--ct-border)] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
     >
-      <Printer className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+      <Printer className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
       <span>{label}</span>
     </button>
   );
@@ -41,7 +41,7 @@ export function CivicReportPrintView({
   return (
     <div className="hidden print:block print:bg-white print:text-black">
       <div className="border-b-2 border-[#14532D] pb-4 mb-6">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#14532D]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ct-accent)]">
           CivicTrack India · Smart Public Issue Reporting &amp; Resolution Platform
         </p>
         <h1 className="mt-1 font-display text-2xl font-bold text-[#111827]">{title}</h1>

@@ -20,7 +20,7 @@ export interface IndiaLocationValue {
 }
 
 const inputCls =
-  'mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] transition-colors focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:focus:border-emerald-500';
+  'mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] transition-colors focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-100 dark:focus:border-[var(--ct-accent)]';
 
 export function IndiaLocationSelector({
   value,
@@ -54,9 +54,9 @@ export function IndiaLocationSelector({
   const pinInvalid = pinTrimmed.length > 0 && !isValidIndianPinCode(pinTrimmed);
 
   return (
-    <div className="space-y-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+    <div className="space-y-4 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
           <MapPin className="h-3.5 w-3.5" />
           <span>India Administrative Location (Country: India)</span>
         </div>

@@ -150,12 +150,12 @@ export default function CivicHelpPage() {
                   ? 'उदाहरण: मेरी शिकायत अधूरी बंद कर दी गई है, अपील कैसे करें?'
                   : 'Ask e.g. "How do I reopen or appeal a resolved complaint?" or "Why did my EXIF photo show no GPS?"'
               }
-              className="h-10 flex-1 rounded-lg border border-slate-200 bg-[#F8FAFC] px-3.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+              className="h-10 flex-1 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] px-3.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:bg-white focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)] dark:focus:bg-[#16211E]"
             />
             <button
               type="submit"
               disabled={asking}
-              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 text-xs font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               {asking ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -178,7 +178,7 @@ export default function CivicHelpPage() {
 
               {aiResponse.steps.length > 0 && (
                 <div>
-                  <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                  <p className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                     Recommended Steps
                   </p>
                   <ol className="mt-1.5 list-decimal space-y-1 pl-5 text-xs text-[#0F172A] dark:text-slate-200">
@@ -195,7 +195,7 @@ export default function CivicHelpPage() {
                     <Link
                       key={r.path + r.label}
                       to={r.path}
-                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#16211E] dark:text-emerald-400 dark:hover:bg-[#1E2D29]"
+                      className="rounded-md border border-[#14532D] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)] dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       {r.label} →
                     </Link>
@@ -215,9 +215,9 @@ export default function CivicHelpPage() {
 
         {/* Honest Public Facilities & Local Services Guidance */}
         <section className="mt-6 grid gap-5 md:grid-cols-2">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <div className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              <Building2 className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+              <Building2 className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
               <span>Finding Public Facilities &amp; Municipal Offices</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
@@ -230,23 +230,23 @@ export default function CivicHelpPage() {
             <div className="mt-4 flex flex-wrap gap-2">
               <Link
                 to="/nearby"
-                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--ct-surface-subtle)]"
               >
                 Browse Nearby Issues
               </Link>
               <Link
                 to="/map"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--ct-surface-subtle)]"
               >
-                <MapPin className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                <MapPin className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                 <span>Open India Map Search</span>
               </Link>
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <div className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              <ShieldCheck className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+              <ShieldCheck className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
               <span>Data Privacy &amp; Accountability</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
@@ -258,7 +258,7 @@ export default function CivicHelpPage() {
             <div className="mt-4">
               <Link
                 to="/analytics"
-                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+                className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--ct-surface-subtle)]"
               >
                 View Public Transparency Metrics
               </Link>
@@ -267,11 +267,11 @@ export default function CivicHelpPage() {
         </section>
 
         {/* Verified FAQ Accordion */}
-        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <section className="mt-6 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
             {language === 'hi' ? 'अक्सर पूछे जाने वाले प्रश्न' : 'Frequently Asked Questions'}
           </h2>
-          <div className="mt-4 divide-y divide-slate-100 dark:divide-[#1F2E2A]">
+          <div className="mt-4 divide-y divide-slate-100 dark:divide-[var(--ct-border)]">
             {VERIFIED_FAQS.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -280,7 +280,7 @@ export default function CivicHelpPage() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#0F172A] transition-colors hover:text-[#14532D] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
+                    className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#0F172A] transition-colors hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
                   >
                     <span>{language === 'hi' ? item.qHi : item.qEn}</span>
                     {isOpen ? (

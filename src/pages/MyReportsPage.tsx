@@ -102,7 +102,7 @@ export default function MyReportsPage() {
       actions={
         <Link
           to="/report"
-          className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
         >
           <FilePlus2 className="h-4 w-4" />
           {t.navReportIssue}
@@ -125,7 +125,7 @@ export default function MyReportsPage() {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
           >
             <option value="all">All Categories</option>
             {categories.map((cat) => (
@@ -141,7 +141,7 @@ export default function MyReportsPage() {
               setStatusFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
           >
             <option value="all">All Statuses</option>
             {ISSUE_STATUS_PIPELINE.map((st) => (
@@ -157,7 +157,7 @@ export default function MyReportsPage() {
               setSortOrder(e.target.value as SortOrder);
               setPage(1);
             }}
-            className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
           >
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
@@ -176,7 +176,7 @@ export default function MyReportsPage() {
             action={
               <Link
                 to="/report"
-                className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
               >
                 {t.navReportIssue}
               </Link>

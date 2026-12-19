@@ -73,7 +73,7 @@ export function AreaPerformanceChart({
             </div>
             <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
               <div
-                className="h-full rounded-full bg-[#14532D] transition-all duration-500 dark:bg-emerald-800"
+                className="h-full rounded-full bg-[var(--ct-brand)] transition-all duration-500 dark:bg-emerald-800"
                 style={{ width: `${widthPct}%` }}
               >
                 <div
@@ -169,7 +169,7 @@ export function ResolutionTrendChart({
       </svg>
       <div className="mt-2 flex items-center gap-5 text-xs text-[#64748B] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#14532D]" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--ct-brand)]" />
           Reported Issues
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -184,7 +184,7 @@ export function ResolutionTrendChart({
 // --- Interactive Analytics Components ---
 
 const filterSelectCls =
-  'h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:focus:border-emerald-500';
+  'h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:focus:border-[var(--ct-accent)]';
 
 export function CivicAnalyticsFilterBar({
   filters,
@@ -220,18 +220,18 @@ export function CivicAnalyticsFilterBar({
   return (
     <section
       aria-label="Analytics filters"
-      className="print:hidden rounded-xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]"
+      className="print:hidden rounded-xl border border-[var(--ct-border)] bg-white p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-[var(--ct-border)]">
         <div className="flex items-center gap-2">
-          <Filter className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+          <Filter className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <span className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
             Interactive Analytical Filters
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 text-[11px] dark:border-[#243631] dark:bg-[#16211E]">
+          <div className="inline-flex rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-0.5 text-[11px] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
             {(
               [
                 { id: '7d', label: '7D' },
@@ -248,7 +248,7 @@ export function CivicAnalyticsFilterBar({
                 onClick={() => update('datePreset', preset.id)}
                 className={`rounded-md px-2.5 py-1 font-semibold transition-colors whitespace-nowrap ${
                   filters.datePreset === preset.id
-                    ? 'bg-[#14532D] text-white dark:bg-emerald-600'
+                    ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
                     : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
@@ -261,7 +261,7 @@ export function CivicAnalyticsFilterBar({
             aria-label="Trend time granularity"
             value={filters.granularity}
             onChange={(e) => update('granularity', e.target.value as TrendGranularity)}
-            className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-2.5 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
           >
             <option value="daily">Daily Trend</option>
             <option value="weekly">Weekly Trend</option>
@@ -272,7 +272,7 @@ export function CivicAnalyticsFilterBar({
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] transition-colors hover:bg-slate-50 hover:text-[#0F172A] dark:border-[#243631] dark:text-slate-300 dark:hover:bg-[#16211E]"
+            className="inline-flex h-9 items-center gap-1 rounded-lg border border-[var(--ct-border)] px-2.5 py-1.5 text-xs font-medium text-[#475569] transition-colors hover:bg-slate-50 hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Reset</span>
@@ -516,7 +516,7 @@ export function ComplaintTrendChart({
 
       <div className="mt-2 flex flex-wrap items-center gap-5 text-xs text-[#64748B] dark:text-slate-400">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#14532D]" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--ct-brand)]" />
           Submitted ({granularity})
         </span>
         <span className="inline-flex items-center gap-1.5">
@@ -554,7 +554,7 @@ export function StatusDistributionChart({
     Rejected: 'bg-red-700',
     Resolved: 'bg-[#10B981]',
     'Awaiting Citizen Confirmation': 'bg-emerald-500',
-    Verified: 'bg-[#14532D]',
+    Verified: 'bg-[var(--ct-brand)]',
     Closed: 'bg-emerald-900',
     Reopened: 'bg-[#DC2626]',
   };
@@ -688,20 +688,20 @@ export function DepartmentComparisonChart({
       {data.map((dept) => (
         <div
           key={dept.departmentId}
-          className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
+          className="rounded-lg border border-slate-100 bg-[var(--ct-canvas)] p-3 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-semibold text-[#0F172A] dark:text-slate-100">
               {dept.departmentName}
             </span>
-            <span className="font-mono text-[#14532D] tabular-nums dark:text-emerald-400">
+            <span className="font-mono text-[var(--ct-accent)] tabular-nums dark:text-[var(--ct-accent)]">
               {dept.resolvedCount}/{dept.totalAssigned} resolved ({dept.resolutionRatePercent}%) ·
               Weighted load {dept.severityWeightedLoad}
             </span>
           </div>
           <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1F2E2A]">
             <div
-              className="h-full rounded-full bg-[#14532D] dark:bg-emerald-500"
+              className="h-full rounded-full bg-[var(--ct-brand)] dark:bg-emerald-500"
               style={{ width: `${dept.resolutionRatePercent}%` }}
             />
           </div>
@@ -720,15 +720,15 @@ export function AiCivicBriefingPanel({
   briefing: CivicAiInsightsSummary;
 }) {
   return (
-    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[#F8FAFC] p-5 dark:border-emerald-900/60 dark:bg-[#16211E]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-[#1F2E2A]">
+    <div className="mt-4 space-y-4 rounded-xl border border-emerald-200 bg-[var(--ct-canvas)] p-5 dark:border-emerald-900/60 dark:bg-[var(--ct-surface-subtle)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-[var(--ct-border)]">
         <div className="flex items-center gap-2">
-          <Cpu className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
-          <span className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+          <Cpu className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
+          <span className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
             Period Analyzed: {briefing.periodAnalyzed}
           </span>
         </div>
-        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-300">
+        <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-300">
           {briefing.modelName}
         </span>
       </div>
@@ -738,8 +738,8 @@ export function AiCivicBriefingPanel({
       </p>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
-          <h4 className="text-xs font-semibold tracking-wide text-[#14532D] dark:text-emerald-400">
+        <div className="rounded-lg border border-[var(--ct-border)] bg-white p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+          <h4 className="text-xs font-semibold tracking-wide text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
             Grounded Observations (Facts)
           </h4>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs text-[#0F172A] dark:text-slate-200">
@@ -749,7 +749,7 @@ export function AiCivicBriefingPanel({
           </ul>
         </div>
 
-        <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <div className="rounded-lg border border-[var(--ct-border)] bg-white p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           <h4 className="text-xs font-semibold tracking-wide text-amber-800 dark:text-amber-400">
             Advisory Recommendations (Requires Review)
           </h4>
@@ -761,7 +761,7 @@ export function AiCivicBriefingPanel({
         </div>
       </div>
 
-      <div className="space-y-1 border-t border-slate-200 pt-3 text-[11px] text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
+      <div className="space-y-1 border-t border-slate-200 pt-3 text-[11px] text-[#475569] dark:border-[var(--ct-border)] dark:text-slate-400">
         <p>
           <strong>Data Limitations:</strong> {briefing.dataLimitationsNote}
         </p>

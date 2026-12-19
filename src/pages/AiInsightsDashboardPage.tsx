@@ -235,7 +235,7 @@ export default function AiInsightsDashboardPage() {
       actions={
         <Link
           to="/map?mode=authority"
-          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
+          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
         >
           Authority Map View
         </Link>
@@ -245,8 +245,8 @@ export default function AiInsightsDashboardPage() {
         <DataSourceNotice source={source} compact />
 
         {/* Governance Notice */}
-        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-[#0F172A] dark:border-[#243631] dark:bg-emerald-950/30 dark:text-slate-200">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#14532D] dark:text-emerald-400" />
+        <div className="flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4 text-xs text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-emerald-950/30 dark:text-slate-200">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
           <p>
             <strong>Advisory Human-in-the-Loop Governance:</strong> Gemini AI provides category,
             duplicate, and priority recommendations solely as explainable decision support. Municipal
@@ -256,9 +256,9 @@ export default function AiInsightsDashboardPage() {
         </div>
 
         {/* Authority AI Assistant */}
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           <div className="flex items-center gap-2">
-            <Bot className="h-5 w-5 text-[#14532D] dark:text-emerald-400" />
+            <Bot className="h-5 w-5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
             <div>
               <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                 Authority Operational AI Assistant
@@ -277,12 +277,12 @@ export default function AiInsightsDashboardPage() {
               onChange={(e) => setAssistantQuestion(e.target.value)}
               placeholder="Ask about recurring issues, unresolved critical reports, or ward patterns..."
               aria-label="Ask Authority AI Assistant"
-              className="flex-1 rounded-lg border border-slate-300 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9] dark:focus:border-emerald-500"
+              className="flex-1 rounded-lg border border-slate-300 bg-[var(--ct-canvas)] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:bg-white focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
             />
             <button
               type="submit"
               disabled={askingAssistant || assistantQuestion.trim().length < 4}
-              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               {askingAssistant ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -303,7 +303,7 @@ export default function AiInsightsDashboardPage() {
                 key={sample}
                 type="button"
                 onClick={() => setAssistantQuestion(sample)}
-                className="rounded-md border border-slate-200 bg-[#F8FAFC] px-2.5 py-1 text-[11px] text-[#475569] hover:text-[#0F172A] dark:border-[#1F2E2A] dark:bg-[#16211E] dark:text-slate-400 dark:hover:text-[#F1F5F9]"
+                className="rounded-md border border-slate-200 bg-[var(--ct-canvas)] px-2.5 py-1 text-[11px] text-[#475569] hover:text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:text-[#F1F5F9]"
               >
                 {sample}
               </button>
@@ -317,7 +317,7 @@ export default function AiInsightsDashboardPage() {
           )}
 
           {assistantReply && (
-            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+            <div className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400">
                 <span>
                   Scope:{' '}
@@ -348,14 +348,14 @@ export default function AiInsightsDashboardPage() {
                         <Link
                           key={ref.complaintNumber}
                           to={`/issues/${match.id}`}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-[#243631] dark:bg-[#111917] dark:text-emerald-400 dark:hover:bg-[#1C2A26]"
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[#1C2A26]"
                         >
                           {ref.complaintNumber} ({ref.status})
                         </Link>
                       ) : (
                         <span
                           key={ref.complaintNumber}
-                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#0F172A] dark:border-[#243631] dark:bg-[#111917] dark:text-[#F1F5F9]"
+                          className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[#F1F5F9]"
                         >
                           {ref.complaintNumber}
                         </span>
@@ -372,10 +372,10 @@ export default function AiInsightsDashboardPage() {
         </section>
 
         {/* Recurring Civic Problem Detection */}
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Cpu className="h-5 w-5 text-[#14532D] dark:text-emerald-400" />
+              <Cpu className="h-5 w-5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
               <div>
                 <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Recurring Civic Problem Alerts
@@ -389,7 +389,7 @@ export default function AiInsightsDashboardPage() {
               type="button"
               disabled={generatingBriefing || issues.length === 0}
               onClick={handleGenerateAndPersistPatterns}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               {generatingBriefing && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>
@@ -399,7 +399,7 @@ export default function AiInsightsDashboardPage() {
           </div>
 
           {liveReport && (
-            <div className="mt-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-sm dark:border-[#1F2E2A] dark:bg-[#16211E]">
+            <div className="mt-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
               <p className="font-medium text-[#0F172A] dark:text-[#F1F5F9]">
                 {liveReport.executiveSummary}
               </p>
@@ -426,10 +426,10 @@ export default function AiInsightsDashboardPage() {
               {recurringInsights.map((insight) => (
                 <div
                   key={insight.id}
-                  className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                  className="rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                    <span className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       {insight.areaReference} · {insight.category}
                     </span>
                     <span className="font-mono text-xs text-[#475569] tabular-nums dark:text-slate-400">
@@ -446,21 +446,21 @@ export default function AiInsightsDashboardPage() {
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'acknowledged')}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[#F1F5F9] dark:hover:bg-[#1C2A26]"
                     >
                       Acknowledge
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'action_scheduled')}
-                      className="rounded-md bg-[#14532D] px-2.5 py-1 text-xs font-medium text-white hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      className="rounded-md bg-[var(--ct-brand)] px-2.5 py-1 text-xs font-medium text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                     >
                       Schedule Crew Action
                     </button>
                     <button
                       type="button"
                       onClick={() => handleRecurringStatus(insight.id, 'dismissed')}
-                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#DC2626] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400 dark:hover:text-red-400"
+                      className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:text-[#DC2626] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400 dark:hover:text-red-400"
                     >
                       Dismiss
                     </button>
@@ -473,7 +473,7 @@ export default function AiInsightsDashboardPage() {
 
         {/* Priority Recommendations Review & Override */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               AI Priority Recommendations & Human Override
             </h2>
@@ -492,12 +492,12 @@ export default function AiInsightsDashboardPage() {
                   return (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                      className="rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Link
                           to={`/issues/${rec.issueId}`}
-                          className="font-mono font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                          className="font-mono font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                         >
                           {issue?.complaintNumber || rec.issueId}
                         </Link>
@@ -512,7 +512,7 @@ export default function AiInsightsDashboardPage() {
                         {rec.explanation}
                       </p>
                       {rec.finalPriority ? (
-                        <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                        <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           Official decision: {rec.finalPriority} — {rec.overrideReason}
                         </p>
@@ -523,7 +523,7 @@ export default function AiInsightsDashboardPage() {
                             setOverrideTarget(rec);
                             setOverridePriority(rec.recommendedPriority);
                           }}
-                          className="mt-2.5 rounded-md border border-[#14532D] bg-white px-3 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-400 dark:hover:bg-[#1C2A26]"
+                          className="mt-2.5 rounded-md border border-[#14532D] bg-white px-3 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)] dark:hover:bg-[#1C2A26]"
                         >
                           Review / Override Priority
                         </button>
@@ -536,7 +536,7 @@ export default function AiInsightsDashboardPage() {
           </section>
 
           {/* Duplicate Candidates & Triage Log */}
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
             <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               Flagged Duplicate Candidates ({duplicates.length})
             </h2>
@@ -554,14 +554,14 @@ export default function AiInsightsDashboardPage() {
                 {duplicates.slice(0, 12).map((dup) => (
                   <div
                     key={dup.id}
-                    className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                    className="rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Matches{' '}
                         <Link
                           to={`/issues/${dup.candidateIssueId}`}
-                          className="text-[#14532D] underline dark:text-emerald-400"
+                          className="text-[var(--ct-accent)] underline dark:text-[var(--ct-accent)]"
                         >
                           {dup.candidateComplaintNumber}
                         </Link>
@@ -580,14 +580,14 @@ export default function AiInsightsDashboardPage() {
                           <button
                             type="button"
                             onClick={() => handleDuplicateDecision(dup.id, 'confirmed_duplicate')}
-                            className="rounded bg-[#14532D] px-2.5 py-1 font-semibold text-white dark:bg-emerald-600"
+                            className="rounded bg-[var(--ct-brand)] px-2.5 py-1 font-semibold text-white dark:bg-[var(--ct-brand)]"
                           >
                             Confirm Duplicate
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDuplicateDecision(dup.id, 'dismissed')}
-                            className="rounded border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#475569] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-400"
+                            className="rounded border border-slate-200 bg-white px-2.5 py-1 font-medium text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400"
                           >
                             Dismiss
                           </button>
@@ -600,7 +600,7 @@ export default function AiInsightsDashboardPage() {
             )}
 
             {analyses.length > 0 && (
-              <div className="mt-6 border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+              <div className="mt-6 border-t border-slate-100 pt-4 dark:border-[var(--ct-border)]">
                 <h3 className="text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   Recent AI Triage Runs ({analyses.length})
                 </h3>
@@ -630,7 +630,7 @@ export default function AiInsightsDashboardPage() {
           >
             <form
               onSubmit={handleSubmitPriorityReview}
-              className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#243631] dark:bg-[#111917]"
+              className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
             >
               <div className="flex items-center gap-2">
                 <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400" />
@@ -653,7 +653,7 @@ export default function AiInsightsDashboardPage() {
                 <select
                   value={overridePriority}
                   onChange={(e) => setOverridePriority(e.target.value as IssuePriority)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
                 >
                   {ISSUE_PRIORITIES.map((p) => (
                     <option key={p} value={p}>
@@ -673,7 +673,7 @@ export default function AiInsightsDashboardPage() {
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Document why you accepted or adjusted the AI urgency recommendation..."
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-[#F1F5F9]"
+                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
                 />
               </div>
 
@@ -681,14 +681,14 @@ export default function AiInsightsDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setOverrideTarget(null)}
-                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:text-[#F1F5F9]"
+                  className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:text-[#F1F5F9]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingOverride}
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white dark:bg-emerald-600"
+                  className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white dark:bg-[var(--ct-brand)]"
                 >
                   {savingOverride ? 'Saving...' : 'Confirm Official Decision'}
                 </button>

@@ -106,7 +106,7 @@ export function ErrorState({
       role="alert"
       className="ct-animate-fade-in flex flex-col items-center justify-center rounded-xl border border-red-200 bg-red-50/60 px-6 py-10 text-center dark:border-red-900/50 dark:bg-red-950/20"
     >
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 bg-white text-[#DC2626] dark:border-red-800/60 dark:bg-[#111917] dark:text-red-400">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-red-200 bg-white text-[#DC2626] dark:border-red-800/60 dark:bg-[var(--ct-surface)] dark:text-red-400">
         <AlertTriangle className="h-5 w-5" />
       </div>
       <h3 className="font-display text-base font-semibold text-[#111827] dark:text-slate-100">
@@ -119,7 +119,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="ct-btn-press mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#064E3B] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+          className="ct-btn-press mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           <span>Try Again</span>
@@ -141,9 +141,9 @@ export function EmptyState({
   icon?: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-[#243631] dark:bg-[#111917]">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
       {Icon && (
-        <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#475569] dark:border-[#243631] dark:bg-[#16211E] dark:text-emerald-400">
+        <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)]">
           <Icon className="h-5 w-5" />
         </div>
       )}
@@ -160,13 +160,13 @@ export function EmptyState({
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-slate-200 rounded-xl border border-[#E2E8F0] bg-white dark:divide-[#1F2E2A] dark:border-[#1F2E2A] dark:bg-[#111917]">
+    <div className="divide-y divide-slate-200 rounded-xl border border-[var(--ct-border)] bg-white dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="flex items-center justify-between gap-4 px-5 py-4">
-          <div className="h-4 w-28 animate-pulse rounded bg-slate-200/80 dark:bg-[#1A2623]" />
-          <div className="h-4 flex-1 animate-pulse rounded bg-slate-100 dark:bg-[#16211E]" />
-          <div className="h-4 w-24 animate-pulse rounded bg-slate-200/80 dark:bg-[#1A2623]" />
-          <div className="h-6 w-20 animate-pulse rounded bg-slate-100 dark:bg-[#16211E]" />
+          <div className="h-4 w-28 animate-pulse rounded bg-slate-200/80 dark:bg-[var(--ct-surface-subtle)]" />
+          <div className="h-4 flex-1 animate-pulse rounded bg-slate-100 dark:bg-[var(--ct-surface-subtle)]" />
+          <div className="h-4 w-24 animate-pulse rounded bg-slate-200/80 dark:bg-[var(--ct-surface-subtle)]" />
+          <div className="h-6 w-20 animate-pulse rounded bg-slate-100 dark:bg-[var(--ct-surface-subtle)]" />
         </div>
       ))}
     </div>
@@ -250,7 +250,7 @@ export function ConfirmDialog({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-200 dark:hover:bg-[#1E2D29]"
+          className="min-h-[38px] rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
         >
           Cancel
         </button>
@@ -261,7 +261,7 @@ export function ConfirmDialog({
           className={`min-h-[38px] rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
             destructive
               ? 'bg-[#DC2626] hover:bg-red-700'
-              : 'bg-[#14532D] hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600'
+              : 'bg-[var(--ct-brand)] hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]'
           }`}
         >
           {loading ? 'Processing...' : confirmLabel}
@@ -282,7 +282,7 @@ export function Pagination({
 }) {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
+    <div className="flex items-center justify-between border-t border-slate-200 pt-4 text-sm text-[#475569] dark:border-[var(--ct-border)] dark:text-slate-400">
       <span className="font-mono text-xs tabular-nums">
         Page {page} of {totalPages}
       </span>
@@ -291,7 +291,7 @@ export function Pagination({
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
+          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
           Previous
@@ -300,7 +300,7 @@ export function Pagination({
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
+          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-200 dark:hover:bg-[var(--ct-surface-subtle)]"
         >
           Next
           <ChevronRight className="h-3.5 w-3.5" />

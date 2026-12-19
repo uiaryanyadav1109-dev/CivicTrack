@@ -603,7 +603,7 @@ export default function IssueDetailsPage() {
         </div>
 
         {loading ? (
-          <div className="mt-6 h-80 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#111917]" />
+          <div className="mt-6 h-80 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]" />
         ) : !issue ? (
           <div className="mt-6">
             <EmptyState
@@ -612,7 +612,7 @@ export default function IssueDetailsPage() {
               action={
                 <Link
                   to="/map"
-                  className="rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+                  className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-sm font-medium text-white dark:bg-[var(--ct-brand)]"
                 >
                   Browse Public Map
                 </Link>
@@ -624,7 +624,7 @@ export default function IssueDetailsPage() {
             {source === 'demonstration' && <DataSourceNotice source="demonstration" compact />}
 
             {/* Primary Issue Header Card */}
-            <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 sm:p-8 dark:border-[#1F2E2A] dark:bg-[#111917]">
+            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 sm:p-8 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
@@ -655,8 +655,8 @@ export default function IssueDetailsPage() {
                     onClick={handleToggleSupport}
                     className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       supported
-                        ? 'border-[#14532D] bg-[#14532D] text-white dark:border-emerald-600 dark:bg-emerald-600'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
+                        ? 'border-[#14532D] bg-[var(--ct-brand)] text-white dark:border-emerald-600 dark:bg-[var(--ct-brand)]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -670,7 +670,7 @@ export default function IssueDetailsPage() {
                     className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       following
                         ? 'border-sky-600 bg-sky-50 text-sky-900 dark:border-sky-500 dark:bg-sky-950/50 dark:text-sky-300'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
+                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]'
                     }`}
                   >
                     {following ? (
@@ -687,15 +687,15 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={handleOpenEditModal}
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                       >
-                        <Edit3 className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                        <Edit3 className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>Edit</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => setWithdrawDialogOpen(true)}
-                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 dark:border-red-900 dark:bg-[#16211E] dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#DC2626] hover:bg-red-50 dark:border-red-900 dark:bg-[var(--ct-surface-subtle)] dark:text-red-400 dark:hover:bg-red-950/40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Withdraw</span>
@@ -714,7 +714,7 @@ export default function IssueDetailsPage() {
                         })
                       }
                       title="Flag spam, abusive text, or accidental PII exposure"
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-200 hover:text-[#DC2626] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-400 dark:hover:border-red-900 dark:hover:text-red-400"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-200 hover:text-[#DC2626] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:border-red-900 dark:hover:text-red-400"
                     >
                       <Flag className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Report</span>
@@ -734,9 +734,9 @@ export default function IssueDetailsPage() {
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-100 pt-4 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:text-slate-400">
                     <span className="inline-flex items-center gap-1.5">
-                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[#14532D] dark:text-emerald-400" />
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                       <span>
                         {issue.locationAddress} ({issue.areaWard}
                         {issue.pinCode ? ` · PIN ${issue.pinCode}` : ''})
@@ -768,7 +768,7 @@ export default function IssueDetailsPage() {
                       </span>
                     )}
                     {issue.fieldCheckInAt && (
-                      <span className="text-[#14532D] dark:text-emerald-400">
+                      <span className="text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         Officer site check-in logged: {formatIstDate(issue.fieldCheckInAt, true)}
                       </span>
                     )}
@@ -776,7 +776,7 @@ export default function IssueDetailsPage() {
 
                   {issue.officialRemarks && (
                     <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30">
-                      <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                      <p className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         Official Authority Decision &amp; Remarks
                       </p>
                       <p className="mt-1 text-sm text-[#0F172A] dark:text-slate-100">
@@ -786,10 +786,10 @@ export default function IssueDetailsPage() {
                   )}
 
                   {/* AI Recommendation (Advisory) */}
-                  <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]">
+                  <div className="space-y-2.5 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-slate-100">
-                        <Cpu className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                        <Cpu className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>AI Advisory Analysis</span>
                         {issue.aiAnalysisStatus && (
                           <span className="font-mono text-[11px] font-normal text-[#475569] dark:text-slate-400">
@@ -803,7 +803,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={retryingAi}
                             onClick={handleRetryAiEnrichment}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                           >
                             <RefreshCw className={`h-3 w-3 ${retryingAi ? 'animate-spin' : ''}`} />
                             <span>{retryingAi ? 'Retrying...' : 'Retry AI Analysis'}</span>
@@ -814,7 +814,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={recommendingDept}
                             onClick={handleRecommendDepartment}
-                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                           >
                             {recommendingDept && <Loader2 className="h-3 w-3 animate-spin" />}
                             <span>Suggest Department</span>
@@ -825,7 +825,7 @@ export default function IssueDetailsPage() {
                             type="button"
                             disabled={summarizing}
                             onClick={handleGenerateAiSummary}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-[11px] font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                           >
                             {summarizing && <Loader2 className="h-3 w-3 animate-spin" />}
                             <span>{summarizing ? 'Summarizing...' : 'AI Status Digest'}</span>
@@ -852,8 +852,8 @@ export default function IssueDetailsPage() {
                     )}
 
                     {deptRecommendation && (
-                      <div className="space-y-1 border-t border-slate-200 pt-2.5 text-xs dark:border-[#1F2E2A]">
-                        <p className="font-semibold text-[#14532D] dark:text-emerald-400">
+                      <div className="space-y-1 border-t border-slate-200 pt-2.5 text-xs dark:border-[var(--ct-border)]">
+                        <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           Recommended Municipal Unit: {deptRecommendation.recommendedDepartmentName}{' '}
                           ({Math.round(deptRecommendation.confidence * 100)}% confidence)
                         </p>
@@ -864,7 +864,7 @@ export default function IssueDetailsPage() {
                     )}
 
                     {aiDigest && (
-                      <div className="space-y-1.5 border-t border-slate-200 pt-2.5 text-xs dark:border-[#1F2E2A]">
+                      <div className="space-y-1.5 border-t border-slate-200 pt-2.5 text-xs dark:border-[var(--ct-border)]">
                         <p className="font-medium text-[#0F172A] dark:text-slate-100">
                           {aiDigest.conciseSummary}
                         </p>
@@ -888,7 +888,7 @@ export default function IssueDetailsPage() {
                           Submitted Photographs ({issue.imageUrls.length}/5)
                         </h2>
                         {canAddEvidence && (
-                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-xs font-semibold text-[#14532D] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[#111917] dark:text-emerald-300 dark:hover:bg-emerald-950/40">
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-[#14532D] bg-white px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] hover:bg-emerald-50 dark:border-emerald-600 dark:bg-[var(--ct-surface)] dark:text-emerald-300 dark:hover:bg-emerald-950/40">
                             {uploadingMorePhoto ? (
                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
                             ) : (
@@ -913,7 +913,7 @@ export default function IssueDetailsPage() {
                             return (
                               <div
                                 key={url + idx}
-                                className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                                className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                               >
                                 <img
                                   src={url}
@@ -922,7 +922,7 @@ export default function IssueDetailsPage() {
                                   className="h-44 w-full object-cover"
                                 />
                                 {evMeta && (
-                                  <div className="border-t border-slate-100 px-2.5 py-1.5 text-[11px] text-[#475569] dark:border-[#1F2E2A] dark:text-slate-400">
+                                  <div className="border-t border-slate-100 px-2.5 py-1.5 text-[11px] text-[#475569] dark:border-[var(--ct-border)] dark:text-slate-400">
                                     <p className="font-medium text-[#0F172A] dark:text-slate-200">
                                       {evMeta.caption ||
                                         getOriginProvenanceLabel(evMeta.origin).label}
@@ -961,7 +961,7 @@ export default function IssueDetailsPage() {
               issue.beforeImageUrl ||
               issue.afterImageUrl ||
               appeals.length > 0) && (
-              <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                   Resolution Evidence, Citizen Rating &amp; Appeals
                 </h2>
@@ -981,13 +981,13 @@ export default function IssueDetailsPage() {
                         src={issue.beforeImageUrl}
                         alt="Before municipal repair"
                         referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-slate-200 object-cover dark:border-[#1F2E2A]"
+                        className="h-52 w-full rounded-lg border border-slate-200 object-cover dark:border-[var(--ct-border)]"
                       />
                     </div>
                   )}
                   {issue.afterImageUrl && (
                     <div>
-                      <p className="mb-1.5 text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                      <p className="mb-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         After Repair
                       </p>
                       <img
@@ -1002,7 +1002,7 @@ export default function IssueDetailsPage() {
 
                 {typeof issue.resolutionRating === 'number' && (
                   <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50/40 p-3.5 text-xs dark:border-emerald-900 dark:bg-emerald-950/30">
-                    <p className="font-semibold text-[#14532D] dark:text-emerald-400">
+                    <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                       Citizen Resolution Rating: {issue.resolutionRating} / 5 Stars
                     </p>
                     {issue.resolutionFeedback && (
@@ -1016,7 +1016,7 @@ export default function IssueDetailsPage() {
                 {issue.status === 'Resolved' && isOwner && !issue.isDemoSeed && (
                   <div className="mt-6 space-y-4 rounded-xl border border-emerald-200 bg-emerald-50/50 p-5 dark:border-emerald-900 dark:bg-emerald-950/25">
                     <div>
-                      <h3 className="text-sm font-semibold text-[#14532D] dark:text-emerald-400">
+                      <h3 className="text-sm font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         Verify Completion &amp; Rate Resolution Quality
                       </h3>
                       <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
@@ -1039,7 +1039,7 @@ export default function IssueDetailsPage() {
                             className={`rounded-md border p-1.5 transition-colors ${
                               starVal <= rating
                                 ? 'border-amber-400 bg-amber-50 text-amber-500 dark:border-amber-600 dark:bg-amber-950/40 dark:text-amber-400'
-                                : 'border-slate-200 bg-white text-slate-300 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-600'
+                                : 'border-slate-200 bg-white text-slate-300 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-600'
                             }`}
                           >
                             <Star className="h-4 w-4 fill-current" />
@@ -1053,7 +1053,7 @@ export default function IssueDetailsPage() {
                       onChange={(e) => setVerifyRemarks(e.target.value)}
                       rows={2}
                       placeholder="Optional feedback on repair quality or incomplete work..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
                     />
 
                     <div className="flex flex-wrap gap-3">
@@ -1061,7 +1061,7 @@ export default function IssueDetailsPage() {
                         type="button"
                         disabled={verifying}
                         onClick={() => handleCitizenVerification('verify')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Verify &amp; Submit {rating}-Star Rating</span>
@@ -1070,7 +1070,7 @@ export default function IssueDetailsPage() {
                         type="button"
                         disabled={verifying}
                         onClick={() => handleCitizenVerification('reopen')}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:bg-[#111917] dark:text-red-400 dark:hover:bg-red-950/40"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:bg-[var(--ct-surface)] dark:text-red-400 dark:hover:bg-red-950/40"
                       >
                         <RotateCcw className="h-4 w-4" />
                         <span>Reopen Complaint</span>
@@ -1078,9 +1078,9 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAppealForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                       >
-                        <Scale className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                        <Scale className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>{showAppealForm ? 'Cancel Appeal' : 'File Formal Appeal'}</span>
                       </button>
                     </div>
@@ -1094,9 +1094,9 @@ export default function IssueDetailsPage() {
                       <button
                         type="button"
                         onClick={() => setShowAppealForm((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100 dark:hover:bg-[#1C2A26]"
                       >
-                        <Scale className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                        <Scale className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>{showAppealForm ? 'Hide Appeal Form' : 'Submit Formal Appeal'}</span>
                       </button>
                     </div>
@@ -1105,7 +1105,7 @@ export default function IssueDetailsPage() {
                 {showAppealForm && (
                   <form
                     onSubmit={handleSubmitAppeal}
-                    className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                    className="mt-4 space-y-3 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                   >
                     <p className="text-xs font-semibold text-[#0F172A] dark:text-slate-100">
                       Submit Appeal with Counter-Evidence (Reviewed by Department Head / Admin)
@@ -1115,11 +1115,11 @@ export default function IssueDetailsPage() {
                       value={appealReason}
                       onChange={(e) => setAppealReason(e.target.value)}
                       placeholder="Explain why the resolution was premature or unsatisfactory (at least 10 characters)..."
-                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100">
-                        <ImagePlus className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+                      <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100">
+                        <ImagePlus className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>Attach Counter-Evidence Photo ({appealEvidenceUrls.length}/5)</span>
                         <input
                           type="file"
@@ -1131,7 +1131,7 @@ export default function IssueDetailsPage() {
                       <button
                         type="submit"
                         disabled={submittingAppeal}
-                        className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                        className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                       >
                         {submittingAppeal ? 'Submitting Appeal...' : 'Submit Appeal'}
                       </button>
@@ -1140,14 +1140,14 @@ export default function IssueDetailsPage() {
                 )}
 
                 {appeals.length > 0 && (
-                  <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 dark:border-[#1F2E2A]">
+                  <div className="mt-5 space-y-2.5 border-t border-slate-100 pt-4 dark:border-[var(--ct-border)]">
                     <h3 className="text-xs font-semibold text-[#475569] dark:text-slate-400">
                       Appeal History ({appeals.length})
                     </h3>
                     {appeals.map((apl) => (
                       <div
                         key={apl.id}
-                        className="rounded-lg border border-slate-200 bg-[#F8FAFC] p-3 text-xs dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                        className="rounded-lg border border-slate-200 bg-[var(--ct-canvas)] p-3 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold capitalize text-[#0F172A] dark:text-slate-100">
@@ -1159,7 +1159,7 @@ export default function IssueDetailsPage() {
                         </div>
                         <p className="mt-1 text-[#0F172A] dark:text-slate-200">{apl.reason}</p>
                         {apl.reviewNote && (
-                          <p className="mt-1 text-[#14532D] dark:text-emerald-400">
+                          <p className="mt-1 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                             Reviewer note ({apl.reviewerName || 'Official'}): {apl.reviewNote}
                           </p>
                         )}
@@ -1172,7 +1172,7 @@ export default function IssueDetailsPage() {
 
             {/* Status Timeline & Community Comments */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                   Status Timeline (IST)
                 </h2>
@@ -1180,10 +1180,10 @@ export default function IssueDetailsPage() {
                   {history.map((entry) => (
                     <li
                       key={entry.id}
-                      className="flex flex-col gap-1 border-b border-slate-100 pb-3 last:border-0 dark:border-[#1F2E2A]"
+                      className="flex flex-col gap-1 border-b border-slate-100 pb-3 last:border-0 dark:border-[var(--ct-border)]"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-[#14532D] dark:text-emerald-400">
+                        <span className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                           {entry.newStatus}
                         </span>
                         <span className="font-mono text-[#475569] tabular-nums dark:text-slate-400">
@@ -1199,9 +1199,9 @@ export default function IssueDetailsPage() {
                 </ol>
               </section>
 
-              <section className="min-w-0 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+              <section className="min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                  <MessageSquare className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                   <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
                     Public Comments ({comments.length})
                   </h2>
@@ -1211,7 +1211,7 @@ export default function IssueDetailsPage() {
                   {comments.map((c) => (
                     <div
                       key={c.id}
-                      className="rounded-lg border border-slate-100 bg-[#F8FAFC] p-3.5 dark:border-[#1F2E2A] dark:bg-[#16211E]"
+                      className="rounded-lg border border-slate-100 bg-[var(--ct-canvas)] p-3.5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                     >
                       <div className="flex items-center justify-between gap-2 text-xs text-[#475569] dark:text-slate-400">
                         <span className="font-semibold text-[#0F172A] dark:text-slate-100">
@@ -1251,12 +1251,12 @@ export default function IssueDetailsPage() {
                       onChange={(e) => setCommentText(e.target.value)}
                       rows={2}
                       placeholder="Add an on-the-ground observation or update..."
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
                     />
                     <button
                       type="submit"
                       disabled={submittingComment || !commentText.trim()}
-                      className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                      className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
                     >
                       {submittingComment ? 'Posting...' : 'Post Comment'}
                     </button>
@@ -1265,7 +1265,7 @@ export default function IssueDetailsPage() {
                   <p className="mt-4 text-xs text-[#475569] dark:text-slate-400">
                     <Link
                       to="/login"
-                      className="font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+                      className="font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
                     >
                       Sign in
                     </Link>{' '}
@@ -1296,7 +1296,7 @@ export default function IssueDetailsPage() {
               minLength={5}
               maxLength={160}
               required
-              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
             />
           </div>
           <div>
@@ -1310,21 +1310,21 @@ export default function IssueDetailsPage() {
               minLength={15}
               maxLength={4000}
               required
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] focus:border-[#14532D] focus:outline-none dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setEditModalOpen(false)}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:text-slate-200"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[var(--ct-border)] dark:text-slate-200"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={savingEdit}
-              className="rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               {savingEdit ? 'Saving...' : 'Save Changes'}
             </button>
@@ -1354,7 +1354,7 @@ export default function IssueDetailsPage() {
         >
           <form
             onSubmit={handleSubmitAbuse}
-            className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#1F2E2A] dark:bg-[#111917]"
+            className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
           >
             <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
               Flag Content ({abuseTarget.label})
@@ -1366,7 +1366,7 @@ export default function IssueDetailsPage() {
               <select
                 value={abuseReason}
                 onChange={(e) => setAbuseReason(e.target.value as AbuseReportRecord['reason'])}
-                className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+                className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
               >
                 <option value="spam_or_fake">Spam or fake report</option>
                 <option value="abusive_language">Abusive or offensive content</option>
@@ -1384,14 +1384,14 @@ export default function IssueDetailsPage() {
                 value={abuseDetails}
                 onChange={(e) => setAbuseDetails(e.target.value)}
                 placeholder="Briefly describe the issue for platform moderators..."
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] dark:border-[#243631] dark:bg-[#16211E] dark:text-slate-100"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setAbuseTarget(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[#243631] dark:text-slate-200"
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-[#0F172A] dark:border-[var(--ct-border)] dark:text-slate-200"
               >
                 Cancel
               </button>

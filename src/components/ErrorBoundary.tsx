@@ -31,7 +31,7 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6 dark:bg-slate-950">
+        <div className="flex min-h-screen items-center justify-center bg-[var(--ct-canvas)] p-6 dark:bg-slate-950">
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-3 text-[#DC2626] dark:text-red-400">
               <AlertTriangle className="h-5 w-5 shrink-0" />
@@ -45,7 +45,7 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-sm font-medium text-white hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+              className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
             >
               <RefreshCw className="h-4 w-4" />
               Reload CivicTrack
