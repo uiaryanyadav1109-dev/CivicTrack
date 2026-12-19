@@ -231,7 +231,7 @@ export function CivicAnalyticsFilterBar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-0.5 text-[11px] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
+          <div className="inline-flex flex-wrap gap-0.5 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-0.5 text-[11px] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
             {(
               [
                 { id: '7d', label: '7D' },

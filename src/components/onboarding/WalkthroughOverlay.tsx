@@ -137,7 +137,7 @@ export function WalkthroughOverlay() {
         aria-modal="true"
         aria-labelledby="walkthrough-complete-title"
       >
-        <div className="ct-animate-fade-in w-full max-w-md rounded-2xl border border-[var(--color-selection-border)] bg-[var(--ct-surface)] p-6 text-center shadow-2xl">
+        <div className="ct-animate-fade-in max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--color-selection-border)] bg-[var(--ct-surface)] p-6 text-center ct-safe-pb shadow-2xl">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-300/60 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
             <Sparkles className="h-6 w-6" />
           </div>
@@ -238,7 +238,7 @@ export function WalkthroughOverlay() {
       )}
 
       {/* Guided Popover Card */}
-      <div className="ct-animate-fade-in relative z-50 w-full max-w-md rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5 shadow-2xl">
+      <div className="ct-animate-fade-in relative z-50 max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5 ct-safe-pb shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--color-selection-icon)]">

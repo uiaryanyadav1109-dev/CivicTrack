@@ -859,7 +859,7 @@ function CivicMapInner({
       </MapContainer>
 
       {pickerMode && (
-        <div className="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100">
+        <div className="pointer-events-none absolute bottom-8 left-3 right-3 z-[400] rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-medium text-[#0F172A] shadow-sm sm:right-auto sm:max-w-sm dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100">
           Click anywhere on the map or drag the pin to set exact coordinates
         </div>
       )}
@@ -903,7 +903,7 @@ function CivicMapInner({
       {error && (
         <div
           role="alert"
-          className="absolute left-1/2 top-3 z-[465] flex -translate-x-1/2 items-center gap-2.5 rounded-lg border border-red-200 bg-red-50/95 px-3.5 py-2 text-xs font-medium text-red-900 shadow-md backdrop-blur-sm dark:border-red-900/60 dark:bg-red-950/95 dark:text-red-200"
+          className="absolute left-1/2 top-3 z-[465] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center gap-2.5 rounded-lg border border-red-200 bg-red-50/95 px-3.5 py-2 text-xs font-medium text-red-900 shadow-md backdrop-blur-sm sm:w-auto dark:border-red-900/60 dark:bg-red-950/95 dark:text-red-200"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
           <span>{error}</span>
@@ -929,7 +929,7 @@ function CivicMapInner({
       {tileErrorNotice && (
         <div
           role="status"
-          className="absolute bottom-3 right-3 z-[460] flex items-center gap-2 rounded-lg border border-amber-200 bg-white/95 px-3 py-1.5 text-xs text-amber-900 shadow-md dark:border-amber-800 dark:bg-[var(--ct-surface)]/95 dark:text-amber-300"
+          className="absolute bottom-3 right-3 z-[460] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-white/95 px-3 py-1.5 text-xs text-amber-900 shadow-md dark:border-amber-800 dark:bg-[var(--ct-surface)]/95 dark:text-amber-300"
         >
           <span>Map tile server slowed down — switched to fallback street view.</span>
           <button

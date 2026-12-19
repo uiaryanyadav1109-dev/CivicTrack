@@ -8,9 +8,17 @@
      ======================================================================== */
   :root,
   [data-color-theme="aurora"] {
-    --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
-    --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    --font-display: "Plus Jakarta Sans", "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+    --font-sans: "Inter", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+    /* Fluid responsive typography & spacing tokens */
+    --ct-text-hero: clamp(1.875rem, 4vw + 0.75rem, 3.25rem);
+    --ct-text-h1: clamp(1.5rem, 2.5vw + 0.75rem, 2.25rem);
+    --ct-text-h2: clamp(1.25rem, 1.5vw + 0.75rem, 1.75rem);
+    --ct-text-h3: clamp(1.0625rem, 0.8vw + 0.75rem, 1.25rem);
+    --ct-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --ct-safe-top: env(safe-area-inset-top, 0px);
 
     --color-background: #f4f5ff;
     --color-surface: #ffffff;
@@ -591,6 +599,52 @@
 
   ::selection {
     background-color: var(--ct-glow-1);
+  }
+
+  html {
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    overflow-x: clip;
+    font-family: var(--font-sans);
+  }
+}
+
+.ct-touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.ct-fluid-hero {
+  font-size: var(--ct-text-hero);
+  line-height: 1.12;
+}
+
+.ct-fluid-h1 {
+  font-size: var(--ct-text-h1);
+  line-height: 1.18;
+}
+
+.ct-fluid-h2 {
+  font-size: var(--ct-text-h2);
+  line-height: 1.24;
+}
+
+.ct-safe-pb {
+  padding-bottom: max(1rem, var(--ct-safe-bottom));
+}
+
+@media (max-width: 639px) {
+  .ct-glass {
+    backdrop-filter: blur(8px) saturate(125%);
+    -webkit-backdrop-filter: blur(8px) saturate(125%);
+  }
+
+  .ct-aurora-orb {
+    animation: none;
   }
 }
 

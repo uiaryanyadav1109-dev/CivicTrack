@@ -1323,21 +1323,23 @@ export default function AdminDashboardPage({
                                   {u.isActive ? 'Active' : 'Deactivated'}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-right space-x-2">
-                                <button
-                                  type="button"
-                                  onClick={() => openUserRoleModal(u)}
-                                  className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:hover:bg-[var(--ct-surface-subtle)]"
-                                >
-                                  Role / Dept
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleUserStatus(u)}
-                                  className="rounded-lg border border-slate-200 dark:border-[var(--ct-border)] px-2.5 py-1 text-xs font-medium text-[#475569] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]"
-                                >
-                                  {u.isActive ? 'Deactivate' : 'Activate'}
-                                </button>
+                              <td className="px-4 py-3 text-right">
+                                <div className="flex flex-wrap justify-end gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => openUserRoleModal(u)}
+                                    className="min-h-[36px] rounded-lg border border-slate-200 dark:border-[var(--ct-border)] px-2.5 py-1 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] dark:hover:bg-[var(--ct-surface-subtle)]"
+                                  >
+                                    Role / Dept
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleUserStatus(u)}
+                                    className="min-h-[36px] rounded-lg border border-slate-200 dark:border-[var(--ct-border)] px-2.5 py-1 text-xs font-medium text-[#475569] dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-[var(--ct-surface-subtle)]"
+                                  >
+                                    {u.isActive ? 'Deactivate' : 'Activate'}
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           );
@@ -1348,10 +1350,10 @@ export default function AdminDashboardPage({
                 </section>
 
                 {editingUser && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-[1px] p-4">
+                  <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[1px] p-0 sm:items-center sm:p-4">
                     <form
                       onSubmit={handleSaveUserRole}
-                      className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] p-6 shadow-xl"
+                      className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-5 ct-safe-pb shadow-xl sm:rounded-xl sm:p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
                     >
                       <h3 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                         Assign Role &amp; Authority Scope: {editingUser.fullName}

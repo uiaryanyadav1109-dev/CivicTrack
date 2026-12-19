@@ -1377,11 +1377,11 @@ export default function IssueDetailsPage() {
           role="dialog"
           aria-modal="true"
           aria-label="Report Content for Moderation"
-          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/50 p-4"
+          className="fixed inset-0 z-[1000] flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4"
         >
           <form
             onSubmit={handleSubmitAbuse}
-            className="w-full max-w-md space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
+            className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-2xl border border-slate-200 bg-white p-5 ct-safe-pb shadow-xl sm:rounded-xl sm:p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
           >
             <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
               Flag Content ({abuseTarget.label})

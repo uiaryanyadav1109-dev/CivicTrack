@@ -46,7 +46,7 @@ export function Navbar() {
 
   return (
     <header className="ct-glass sticky top-0 z-40 border-b">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
         {/* Brand Wordmark */}
         <Link
           to="/"
@@ -85,7 +85,7 @@ export function Navbar() {
           <div
             role="group"
             aria-label="Language switcher"
-            className="inline-flex h-9 shrink-0 items-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-0.5 text-xs font-semibold"
+            className="hidden h-9 shrink-0 items-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-0.5 text-xs font-semibold min-[380px]:inline-flex"
           >
             <button
               type="button"
@@ -183,7 +183,7 @@ export function Navbar() {
 
       {/* Mobile Menu Drawer */}
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white px-4 py-4 ct-safe-pb lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => {
               const active = !item.to.includes('#') && location.pathname === item.to;
@@ -223,6 +223,38 @@ export function Navbar() {
             >
               {t.navReportIssue}
             </Link>
+            {!firebaseUser && (
+              <Link
+                to="/register"
+                onClick={() => setMobileOpen(false)}
+                className="ct-neu mt-1.5 flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-semibold text-[var(--ct-ink)]"
+              >
+                Create Account
+              </Link>
+            )}
+            <div className="mt-3 flex items-center justify-between border-t border-[var(--ct-border)] pt-3 min-[380px]:hidden">
+              <span className="text-xs font-medium text-[var(--ct-muted)]">Language</span>
+              <div
+                role="group"
+                aria-label="Mobile language switcher"
+                className="inline-flex h-9 items-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-0.5 text-xs font-semibold"
+              >
+                {(['en', 'hi', 'bn'] as const).map((lang) => (
+                  <button
+                    key={lang}
+                    type="button"
+                    onClick={() => setLanguage(lang)}
+                    className={`rounded-lg px-2.5 py-1 transition-colors ${
+                      language === lang
+                        ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
+                        : 'text-[var(--ct-muted)]'
+                    }`}
+                  >
+                    {lang === 'en' ? 'EN' : lang === 'hi' ? 'हिं' : 'বাং'}
+                  </button>
+                ))}
+              </div>
+            </div>
           </nav>
         </div>
       )}

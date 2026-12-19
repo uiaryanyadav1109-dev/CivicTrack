@@ -1483,9 +1483,9 @@ export default function ReportIssuePage() {
                                 type="button"
                                 onClick={() => handleRemovePhoto(p)}
                                 aria-label={`Remove photograph ${idx + 1}`}
-                                className="absolute right-2 top-2 rounded-md bg-white/95 p-1.5 text-[#DC2626] shadow-sm hover:bg-white dark:bg-[var(--ct-surface)]/95 dark:text-red-400"
+                                className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-lg bg-white/95 text-[#DC2626] shadow-sm hover:bg-white dark:bg-[var(--ct-surface)]/95 dark:text-red-400"
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-4 w-4" />
                               </button>
                             </div>
                             <div className="space-y-2 p-3 text-xs">
@@ -1705,7 +1705,7 @@ export default function ReportIssuePage() {
                           onChange={(e) =>
                             setWritingAssistLang(e.target.value === 'hi' ? 'hi' : 'en')
                           }
-                          className="h-8 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100"
+                          className="min-h-[40px] rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-[#0F172A] sm:min-h-[36px] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100"
                         >
                           <option value="en">Polish in English</option>
                           <option value="hi">अनुवाद / हिन्दी में लिखें</option>
@@ -1714,7 +1714,7 @@ export default function ReportIssuePage() {
                           type="button"
                           disabled={writingAssistLoading}
                           onClick={handleRunWritingAssist}
-                          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--color-selection-border)] bg-white px-3 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] disabled:opacity-50 dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[var(--color-selection-border)] bg-white px-3 text-xs font-semibold text-[var(--ct-accent)] hover:bg-[var(--color-selection-background)] disabled:opacity-50 sm:min-h-[36px] dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--color-selection-text)] dark:hover:bg-emerald-950/40"
                         >
                           {writingAssistLoading ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1792,7 +1792,7 @@ export default function ReportIssuePage() {
                         type="button"
                         disabled={aiLoading}
                         onClick={handleRunAiAnalysis}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-50 disabled:opacity-50 sm:min-h-[36px] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100 dark:hover:bg-[var(--color-hover-background)]"
                       >
                         {aiLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         <span>{aiLoading ? 'Checking...' : 'Check Duplicates & Triage'}</span>

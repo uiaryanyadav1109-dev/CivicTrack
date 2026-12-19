@@ -196,7 +196,7 @@ export function Modal({
   if (!open) return null;
   return (
     <div
-      className="ct-animate-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+      className="ct-animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -204,8 +204,8 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ct-animate-scale-in ct-paper w-full max-w-lg rounded-2xl shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[var(--ct-border)] px-5 py-4">
+      <div className="ct-animate-scale-in ct-paper flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-2xl shadow-2xl sm:rounded-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--ct-border)] px-5 py-4">
           <h2 className="font-display text-base font-semibold text-[var(--ct-ink)]">
             {title}
           </h2>
@@ -213,12 +213,12 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ct-muted)] transition-colors hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[var(--ct-muted)] transition-colors hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="p-5">{children}</div>
+        <div className="overflow-y-auto p-5 ct-safe-pb">{children}</div>
       </div>
     </div>
   );

@@ -69,7 +69,7 @@ export function ThemeQuickPicker({ compact = false }: { compact?: boolean }) {
         <div
           role="dialog"
           aria-label="Theme and appearance selector"
-          className="ct-glass ct-animate-scale-in absolute right-0 top-full z-50 mt-2 w-72 rounded-2xl p-3.5 shadow-2xl"
+          className="ct-glass ct-animate-scale-in fixed inset-x-3 top-16 z-50 max-h-[80dvh] overflow-y-auto rounded-2xl p-3.5 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72"
         >
           <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-2.5">
             <span className="font-display text-xs font-semibold text-[var(--ct-ink)]">

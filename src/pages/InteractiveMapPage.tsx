@@ -1024,14 +1024,20 @@ export default function InteractiveMapPage() {
               </div>
             ) : (
               <div>
-                <div className="relative">
+                <div
+                  className={
+                    isFullscreenMap
+                      ? 'fixed inset-0 z-50 flex flex-col bg-[var(--ct-canvas)] p-2 sm:p-4'
+                      : 'relative'
+                  }
+                >
                   {/* Floating Map Controls (Top-Right) */}
-                  <div className="absolute right-3 top-3 z-[450] flex flex-wrap items-center gap-1.5">
+                  <div className="absolute right-3 top-3 z-[450] flex max-w-[calc(100%-4.25rem)] flex-wrap items-center justify-end gap-1.5">
                     {issues.length > 0 && (
                       <button
                         type="button"
                         onClick={() => setFitTrigger((c) => c + 1)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                       >
                         <Focus className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
                         <span>Fit Results</span>
@@ -1046,7 +1052,7 @@ export default function InteractiveMapPage() {
                           zoom: 5,
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       <RotateCcw className="h-3.5 w-3.5 text-[#64748B] dark:text-slate-400" />
                       <span>India View</span>
@@ -1054,7 +1060,7 @@ export default function InteractiveMapPage() {
                     <button
                       type="button"
                       onClick={() => setIsFullscreenMap((v) => !v)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs font-semibold text-[#0F172A] shadow-sm hover:bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]/95 dark:text-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
                     >
                       {isFullscreenMap ? (
                         <>
@@ -1091,7 +1097,11 @@ export default function InteractiveMapPage() {
                     }}
                     loading={loading}
                     emptyMessage="No civic complaints match the current map filters."
-                    heightClass={isFullscreenMap ? 'h-[78vh] min-h-[540px]' : 'h-[420px] lg:h-[580px]'}
+                    heightClass={
+                      isFullscreenMap
+                        ? 'h-[calc(100dvh-1.5rem)] min-h-[320px] flex-1'
+                        : 'h-[360px] sm:h-[440px] lg:h-[580px]'
+                    }
                   />
                 </div>
 
