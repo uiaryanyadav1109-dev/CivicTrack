@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Navbar, CivicTrackMark } from '../components/Navbar';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
+import { InteractiveHowItWorks } from '../components/onboarding/InteractiveHowItWorks';
 import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
@@ -391,6 +392,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <InteractiveHowItWorks />
 
       {/* How It Works */}
       <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8">

@@ -20,6 +20,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { GettingStartedChecklist } from '../components/onboarding/GettingStartedChecklist';
 import { CivicMap } from '../components/CivicMap';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
@@ -301,6 +302,7 @@ export default function AuthorityDashboardPage() {
     >
       <div className="space-y-6">
         <DataSourceNotice source={source} compact />
+        <GettingStartedChecklist />
 
         {/* Officer Scope & Department Isolation Banner */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--color-selection-border)] dark:border-[var(--ct-border)] bg-white dark:bg-[var(--ct-surface)] px-5 py-4">

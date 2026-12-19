@@ -93,6 +93,11 @@
 - **Geographic Reference Sources:** State/UT presets in [src/utils/indiaGeo.ts](src/utils/indiaGeo.ts) follow Government of India Open Data (`data.gov.in`) and Census/Local Government Directory naming conventions without fabricating official municipal boundaries.
 - **Image Licensing & Attributions:** Recorded in [public/assets/image-attributions.json](public/assets/image-attributions.json) covering bundled project photography (`/src/assets/images/*.jpg`) and verified Wikimedia Commons CC-BY-4.0 / CC-BY-SA-3.0 references.
 
+### Interactive Walkthrough, Onboarding & Guidance
+- **Spotlight Tour Engine (`src/components/onboarding/WalkthroughOverlay.tsx`):** Supports 6 role/visitor tours (`visitor`, `citizen`, `authority`, `field_officer`, `department_head`, `admin`), Pause/Resume pill, optional Knowledge Checkpoints, Completion Celebration, keyboard navigation (`Escape`, `ArrowLeft`, `ArrowRight`), reduced-motion support, and EN/HI/BN localized controls (`WALKTHROUGH_UI_LABELS`).
+- **Interactive Lifecycle & Checklists:** Landing page includes `<InteractiveHowItWorks />` (5-stage demonstration timeline) and `<FirstVisitIntro />`; Citizen, Authority, and Admin dashboards include role-aware `<GettingStartedChecklist />` verifying real user actions.
+- **Persistence & Controls:** Syncs authenticated progress to `users/{uid}/private/onboarding` (guarded by `firestore.rules`) and anonymous visitor state to `localStorage`, with replay/reset/toggle controls under **Settings → Help & Support** and a searchable Learning Hub on `/help`.
+
 ---
 
 ## Design System & Multi-Theme UI

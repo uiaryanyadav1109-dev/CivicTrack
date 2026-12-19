@@ -6,6 +6,13 @@ export type OnboardingTourId =
   | 'department_head'
   | 'admin';
 
+export interface TourCheckpoint {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface TourStep {
   id: string;
   title: string;
@@ -14,7 +21,89 @@ export interface TourStep {
   targetSelector?: string;
   placement?: 'top' | 'bottom' | 'left' | 'right' | 'center';
   ctaLabel?: string;
+  checkpoint?: TourCheckpoint;
 }
+
+export const WALKTHROUGH_UI_LABELS: Record<
+  'en' | 'hi' | 'bn',
+  {
+    step: string;
+    of: string;
+    next: string;
+    previous: string;
+    skip: string;
+    pause: string;
+    resume: string;
+    pausedBanner: string;
+    finish: string;
+    close: string;
+    completedTitle: string;
+    completedSubtitle: string;
+    replay: string;
+    done: string;
+    checkpointTitle: string;
+    correct: string;
+    reviewHint: string;
+  }
+> = {
+  en: {
+    step: 'Step',
+    of: 'of',
+    next: 'Next',
+    previous: 'Previous',
+    skip: 'Skip Tour',
+    pause: 'Pause',
+    resume: 'Resume Tour',
+    pausedBanner: 'Guided tour paused',
+    finish: 'Finish',
+    close: 'Close',
+    completedTitle: 'Walkthrough Completed!',
+    completedSubtitle: 'You are ready to use this workspace. You can replay any tour from Settings or Help.',
+    replay: 'Replay Tour',
+    done: 'Done',
+    checkpointTitle: 'Quick Knowledge Check (Optional)',
+    correct: 'Correct!',
+    reviewHint: 'Not quite — review the explanation below.',
+  },
+  hi: {
+    step: 'चरण',
+    of: 'में से',
+    next: 'अगला',
+    previous: 'पिछला',
+    skip: 'टूर छोड़ें',
+    pause: 'रोकें',
+    resume: 'टूर जारी रखें',
+    pausedBanner: 'गाइडेड टूर रुका हुआ है',
+    finish: 'समाप्त करें',
+    close: 'बंद करें',
+    completedTitle: 'वॉकथ्रू पूरा हुआ!',
+    completedSubtitle: 'अब आप इस कार्यक्षेत्र का उपयोग करने के लिए तैयार हैं। आप सेटिंग्स या सहायता से इसे फिर से चला सकते हैं।',
+    replay: 'टूर फिर से चलाएं',
+    done: 'पूर्ण',
+    checkpointTitle: 'त्वरित जांच (वैकल्पिक)',
+    correct: 'सही उत्तर!',
+    reviewHint: 'नीचे दिया गया स्पष्टीकरण देखें।',
+  },
+  bn: {
+    step: 'ধাপ',
+    of: 'এর',
+    next: 'পরবর্তী',
+    previous: 'পূর্ববর্তী',
+    skip: 'ট্যুর এড়িয়ে যান',
+    pause: 'বিরতি',
+    resume: 'ট্যুর পুনরায় শুরু করুন',
+    pausedBanner: 'গাইডেড ট্যুর বিরতিতে আছে',
+    finish: 'শেষ করুন',
+    close: 'বন্ধ করুন',
+    completedTitle: 'ওয়াকথ্রু সম্পন্ন হয়েছে!',
+    completedSubtitle: 'আপনি এই ওয়ার্কস্পেস ব্যবহারের জন্য প্রস্তুত। সেটিংস বা সহায়তা থেকে আবার চালাতে পারেন।',
+    replay: 'ট্যুর পুনরায় চালান',
+    done: 'সম্পন্ন',
+    checkpointTitle: 'দ্রুত যাচাই (ঐচ্ছিক)',
+    correct: 'সঠিক!',
+    reviewHint: 'নিচের ব্যাখ্যাটি দেখুন।',
+  },
+};
 
 export interface OnboardingTourDefinition {
   id: OnboardingTourId;
@@ -107,6 +196,17 @@ export const ONBOARDING_TOURS: Record<OnboardingTourId, OnboardingTourDefinition
           'Every submitted report receives a unique CT-YYYY-XXXXXX reference ID with full status history, assigned authority details (where available), and official updates.',
         route: '/my-reports',
         placement: 'center',
+        checkpoint: {
+          question: 'Who can access your private email, phone number, and home address?',
+          options: [
+            'Everyone on the public map',
+            'Only your account and authorized governance workflows',
+            'Any visitor browsing /transparency',
+          ],
+          correctIndex: 1,
+          explanation:
+            'CivicTrack isolates personal PII in private Firestore subdocuments and strips it from public maps and transparency analytics.',
+        },
       },
       {
         id: 'citizen-confirm',
@@ -180,6 +280,16 @@ export const ONBOARDING_TOURS: Record<OnboardingTourId, OnboardingTourDefinition
           'Review explainable recurring hotspot trends and advisory priority recommendations. Human officers always retain final decision authority.',
         route: '/authority/ai-insights',
         placement: 'center',
+        checkpoint: {
+          question: 'Can Gemini AI automatically close or reject a civic complaint?',
+          options: [
+            'Yes, when confidence is high',
+            'No — AI is strictly advisory and human officers retain final decision authority',
+          ],
+          correctIndex: 1,
+          explanation:
+            'All AI recommendations in CivicTrack are advisory only and require authorized human review.',
+        },
       },
       {
         id: 'auth-settings',

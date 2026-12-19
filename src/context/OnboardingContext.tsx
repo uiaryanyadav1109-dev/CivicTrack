@@ -64,11 +64,16 @@ function writeLocalProgress(uid: string | null | undefined, progress: Onboarding
 interface OnboardingContextValue {
   progress: OnboardingProgress;
   recommendedTourId: OnboardingTourId;
+  paused: boolean;
+  justCompletedTourId: OnboardingTourId | null;
   startTour: (tourId: OnboardingTourId, stepIndex?: number) => void;
   nextStep: () => void;
   prevStep: () => void;
   skipTour: () => void;
   closeTour: () => void;
+  pauseTour: () => void;
+  resumeTour: () => void;
+  clearCompletedCelebration: () => void;
   dismissIntro: () => void;
   restartIntro: () => void;
   resetOnboarding: () => void;
@@ -84,6 +89,8 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   const uid = firebaseUser?.uid ?? null;
 
   const [progress, setProgress] = useState<OnboardingProgress>(() => readLocalProgress(uid));
+  const [paused, setPaused] = useState(false);
+  const [justCompletedTourId, setJustCompletedTourId] = useState<OnboardingTourId | null>(null);
 
   const recommendedTourId: OnboardingTourId = !firebaseUser
     ? 'visitor'
@@ -183,6 +190,8 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
 
   const startTour = useCallback(
     (tourId: OnboardingTourId, stepIndex = 0) => {
+      setPaused(false);
+      setJustCompletedTourId(null);
       persistProgress({
         ...progress,
         guidedToursEnabled: true,
@@ -200,6 +209,8 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
 
     if (progress.activeStepIndex + 1 >= tour.steps.length) {
       const completed = Array.from(new Set([...progress.completedTours, tour.id]));
+      setPaused(false);
+      setJustCompletedTourId(tour.id);
       persistProgress({
         ...progress,
         completedTours: completed,
@@ -225,6 +236,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   const skipTour = useCallback(() => {
     if (!progress.activeTourId) return;
     const dismissed = Array.from(new Set([...progress.dismissedTours, progress.activeTourId]));
+    setPaused(false);
     persistProgress({
       ...progress,
       dismissedTours: dismissed,
@@ -234,11 +246,16 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   }, [persistProgress, progress]);
 
   const closeTour = useCallback(() => {
+    setPaused(false);
     persistProgress({
       ...progress,
       activeTourId: null,
     });
   }, [persistProgress, progress]);
+
+  const pauseTour = useCallback(() => setPaused(true), []);
+  const resumeTour = useCallback(() => setPaused(false), []);
+  const clearCompletedCelebration = useCallback(() => setJustCompletedTourId(null), []);
 
   const dismissIntro = useCallback(() => {
     persistProgress({
@@ -301,11 +318,16 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       value={{
         progress,
         recommendedTourId,
+        paused,
+        justCompletedTourId,
         startTour,
         nextStep,
         prevStep,
         skipTour,
         closeTour,
+        pauseTour,
+        resumeTour,
+        clearCompletedCelebration,
         dismissIntro,
         restartIntro,
         resetOnboarding,

@@ -23,6 +23,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { GettingStartedChecklist } from '../components/onboarding/GettingStartedChecklist';
 import { CivicMap } from '../components/CivicMap';
 import { StatCard } from '../components/StatCard';
 import { PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
@@ -769,6 +770,7 @@ export default function AdminDashboardPage({
       }
     >
       <div className="space-y-6">
+        <GettingStartedChecklist />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Registered Accounts"
