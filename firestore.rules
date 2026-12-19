@@ -1436,8 +1436,8 @@ service cloud.firestore {
               (incoming().newStatus == 'Submitted' ||
                incoming().newStatus == 'Awaiting Authority Routing' ||
                incoming().newStatus == 'Under Review') &&
-              (isAdmin() || isAuthority() ||
-                getAfter(/databases/$(database)/documents/issues/$(issueId)).data.citizenId == request.auth.uid))
+              (getAfter(/databases/$(database)/documents/issues/$(issueId)).data.citizenId == request.auth.uid ||
+                isAdmin() || isAuthority()))
           );
         allow update, delete: if false;
       }
@@ -1691,11 +1691,11 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         (exists(/databases/$(database)/documents/issues/$(incoming().issueId)) ||
          existsAfter(/databases/$(database)/documents/issues/$(incoming().issueId))) && (
-          isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            incoming().reviewStatus == 'pending_review' &&
            !('reviewedBy' in incoming()) &&
-           !('overrideReason' in incoming()))
+           !('overrideReason' in incoming())) ||
+          isAuthority() || isAdmin()
         );
       allow update: if isValidId(analysisId) && (isAuthority() || isAdmin()) &&
         isValidAiAnalysis(incoming()) &&
@@ -1718,10 +1718,10 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         (exists(/databases/$(database)/documents/issues/$(incoming().sourceIssueId)) ||
          existsAfter(/databases/$(database)/documents/issues/$(incoming().sourceIssueId))) && (
-          isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            incoming().reviewStatus == 'pending_review' &&
-           !('reviewedBy' in incoming()))
+           !('reviewedBy' in incoming())) ||
+          isAuthority() || isAdmin()
         );
       allow update: if isValidId(candidateId) && (isAuthority() || isAdmin()) &&
         isValidDuplicateCandidate(incoming()) &&
@@ -1744,11 +1744,11 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         (exists(/databases/$(database)/documents/issues/$(incoming().issueId)) ||
          existsAfter(/databases/$(database)/documents/issues/$(incoming().issueId))) && (
-          isAuthority() || isAdmin() ||
           (incoming().citizenId == request.auth.uid &&
            !('reviewedBy' in incoming()) &&
            !('finalPriority' in incoming()) &&
-           !('overrideReason' in incoming()))
+           !('overrideReason' in incoming())) ||
+          isAuthority() || isAdmin()
         );
       allow update: if isValidId(recId) && (isAuthority() || isAdmin()) &&
         isValidAiPriorityRecommendation(incoming()) &&

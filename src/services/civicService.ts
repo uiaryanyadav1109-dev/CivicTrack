@@ -680,7 +680,7 @@ export async function createCivicIssue(params: {
     categoryId: params.categoryId,
     categoryName: params.categoryName.slice(0, 80),
     citizenId: params.citizenId,
-    citizenName: params.citizenName.slice(0, 120),
+    citizenName: (params.citizenName || 'Citizen').slice(0, 120),
     latitude: params.latitude,
     longitude: params.longitude,
     locationAddress: params.locationAddress.trim().slice(0, 300),
@@ -724,19 +724,26 @@ export async function createCivicIssue(params: {
   }
 
   try {
-    const batch = writeBatch(db);
-    batch.set(issueRef, issuePayload);
-    batch.set(historyRef, {
+    const coreBatch = writeBatch(db);
+    coreBatch.set(issueRef, issuePayload);
+    coreBatch.set(historyRef, {
       issueId: id,
       previousStatus: 'New',
       newStatus: 'Submitted',
       changedBy: params.citizenId,
-      changedByName: params.citizenName.slice(0, 120),
+      changedByName: (params.citizenName || 'Citizen').slice(0, 120),
       changedByRole: 'citizen',
       remarks: 'Complaint registered by citizen via CivicTrack India intake.',
       createdAt: serverTimestamp(),
     });
-    batch.set(notifRef, {
+    await coreBatch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
+  }
+
+  try {
+    const auxBatch = writeBatch(db);
+    auxBatch.set(notifRef, {
       userId: params.citizenId,
       title: `Complaint ${complaintNumber} registered`,
       message: `Your report "${params.title.trim().slice(0, 100)}" has been logged for ${params.areaWard.trim()}${
@@ -751,9 +758,9 @@ export async function createCivicIssue(params: {
       deliveryStatus: 'in_app',
       createdAt: serverTimestamp(),
     });
-    batch.set(auditRef, {
+    auxBatch.set(auditRef, {
       userId: params.citizenId,
-      actorName: params.citizenName.slice(0, 120),
+      actorName: (params.citizenName || 'Citizen').slice(0, 120),
       action: 'CREATE_ISSUE',
       entityType: 'issue',
       entityId: id,
@@ -763,7 +770,7 @@ export async function createCivicIssue(params: {
 
     if (params.aiAnalysis) {
       const analysisId = `aia-${crypto.randomUUID().slice(0, 10)}`;
-      batch.set(doc(db, 'ai_analyses', analysisId), {
+      auxBatch.set(doc(db, 'ai_analyses', analysisId), {
         id: analysisId,
         issueId: id,
         citizenId: params.citizenId,
@@ -780,7 +787,7 @@ export async function createCivicIssue(params: {
       });
 
       const recId = `aip-${crypto.randomUUID().slice(0, 10)}`;
-      batch.set(doc(db, 'ai_priority_recommendations', recId), {
+      auxBatch.set(doc(db, 'ai_priority_recommendations', recId), {
         id: recId,
         issueId: id,
         citizenId: params.citizenId,
@@ -799,7 +806,7 @@ export async function createCivicIssue(params: {
 
       for (const dup of params.aiAnalysis.potentialDuplicates.slice(0, 3)) {
         const dupId = `aid-${crypto.randomUUID().slice(0, 10)}`;
-        batch.set(doc(db, 'duplicate_candidates', dupId), {
+        auxBatch.set(doc(db, 'duplicate_candidates', dupId), {
           id: dupId,
           sourceIssueId: id,
           citizenId: params.citizenId,
@@ -814,12 +821,13 @@ export async function createCivicIssue(params: {
       }
     }
 
-    await batch.commit();
-    void invalidateAnalyticsCacheClient();
-    return { id, complaintNumber };
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
+    await auxBatch.commit();
+  } catch (auxError) {
+    console.warn('Auxiliary post-submission records skipped:', auxError);
   }
+
+  void invalidateAnalyticsCacheClient();
+  return { id, complaintNumber };
 }
 
 export async function fetchIssueHistory(issueId: string): Promise<IssueStatusHistoryEntry[]> {
@@ -3267,7 +3275,7 @@ export async function submitCitizenAppeal(params: {
         ? { departmentId: params.issue.assignedDepartmentId }
         : {}),
       citizenId: params.citizenId,
-      citizenName: params.citizenName.slice(0, 120),
+      citizenName: (params.citizenName || 'Citizen').slice(0, 120),
       reason: cleanReason,
       evidenceUrls: safeUrls,
       status: 'submitted',
