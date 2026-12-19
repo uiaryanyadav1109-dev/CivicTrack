@@ -56,6 +56,19 @@
       "attributionRequired": false
     },
     {
+      "id": "bundled-civic-city-aerial",
+      "localPath": "/src/assets/images/civic_city_aerial_1797565663237.jpg",
+      "title": "Indian urban city aerial infrastructure view",
+      "category": "indian-cities",
+      "source": "CivicTrack India Project Bundle",
+      "sourcePage": "Local project asset (src/assets/images/civic_city_aerial_1797565663237.jpg)",
+      "author": "CivicTrack India Project Assets",
+      "license": "Project Bundled Asset",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": false
+    },
+    {
       "id": "wikimedia-kolkata-street",
       "title": "Streets of Kolkata, Colonial downtown, India",
       "category": "indian-cities",

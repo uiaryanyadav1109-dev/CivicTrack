@@ -174,7 +174,7 @@ See [docs/USER_ROLES.md](docs/USER_ROLES.md) for the complete permission breakdo
 ```text
 civictrack/
 ├── .github/                           # Dependabot & security CI workflow
-├── docs/                              # GENIFFY_INTEGRATION.md, USER_ROLES.md
+├── docs/                              # GENIFFY_INTEGRATION.md, USER_ROLES.md, FIRESTORE_SECURITY_SPEC.md
 ├── public/
 │   ├── assets/image-attributions.json # Verified image licensing & attribution manifest
 │   ├── branding/                      # Brand SVG/PNG/ICO logos & favicons
