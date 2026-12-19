@@ -2,11 +2,13 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { OnboardingProvider } from './context/OnboardingContext';
 import { ThemePreferencesProvider } from './context/ThemePreferencesContext';
 import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrandLogo } from './components/BrandLogo';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { WalkthroughOverlay } from './components/onboarding/WalkthroughOverlay';
 
 import LandingPage from './pages/LandingPage';
 
@@ -52,8 +54,10 @@ export default function App() {
         <ToastProvider>
           <AuthProvider>
             <LanguageProvider>
-              <BrowserRouter>
-                <Suspense fallback={<RouteLoadingFallback />}>
+              <OnboardingProvider>
+                <BrowserRouter>
+                  <WalkthroughOverlay />
+                  <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
                   {/* Public Routes */}
                   <Route path="/" element={<LandingPage />} />
@@ -175,6 +179,7 @@ export default function App() {
               </Routes>
               </Suspense>
             </BrowserRouter>
+            </OnboardingProvider>
           </LanguageProvider>
         </AuthProvider>
       </ToastProvider>

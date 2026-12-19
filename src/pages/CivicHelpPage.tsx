@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  BookOpen,
   Building2,
   ChevronDown,
   ChevronUp,
+  Compass,
   HelpCircle,
   Loader2,
   MapPin,
+  Search,
   Send,
   ShieldCheck,
 } from 'lucide-react';
@@ -15,6 +18,12 @@ import { Navbar } from '../components/Navbar';
 import { PublicFooter } from '../components/PublicFooter';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { useLanguage } from '../context/LanguageContext';
+import { useOnboarding } from '../context/OnboardingContext';
+import {
+  HELP_ARTICLES,
+  ONBOARDING_TOURS,
+  STATUS_HELP_DEFINITIONS,
+} from '../data/onboardingTours';
 import { askCivicHelpAssistant } from '../services/apiClient';
 import type { CivicHelpAssistantResponse } from '../types/civic';
 
@@ -60,11 +69,29 @@ const VERIFIED_FAQS: FaqEntry[] = [
 
 export default function CivicHelpPage() {
   const { language } = useLanguage();
+  const { recommendedTourId, startTour } = useOnboarding();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
   const [helpError, setHelpError] = useState<string | null>(null);
   const [aiResponse, setAiResponse] = useState<CivicHelpAssistantResponse | null>(null);
+  const [hubQuery, setHubQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<'all' | 'citizen' | 'authority' | 'field_officer'>('all');
+
+  const filteredArticles = useMemo(() => {
+    const q = hubQuery.trim().toLowerCase();
+    return HELP_ARTICLES.filter((article) => {
+      const roleMatch = roleFilter === 'all' || article.roleScope === 'all' || article.roleScope === roleFilter;
+      if (!roleMatch) return false;
+      if (!q) return true;
+      return (
+        article.title.toLowerCase().includes(q) ||
+        article.category.toLowerCase().includes(q) ||
+        article.summary.toLowerCase().includes(q) ||
+        article.steps.some((s) => s.toLowerCase().includes(q))
+      );
+    });
+  }, [hubQuery, roleFilter]);
 
   const handleAskHelp = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -263,6 +290,113 @@ export default function CivicHelpPage() {
                 View Public Transparency Metrics
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* Searchable Learning Hub & Interactive Tour Launcher */}
+        <section className="mt-6 rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--ct-border)] pb-4">
+            <div>
+              <h2 className="inline-flex items-center gap-2 font-display text-lg font-semibold text-[var(--ct-ink)]">
+                <BookOpen className="h-5 w-5 text-[var(--color-selection-icon)]" />
+                Learning Hub &amp; Interactive Tours
+              </h2>
+              <p className="mt-1 text-xs text-[var(--ct-muted)]">
+                Browse step-by-step civic guides or launch an interactive walkthrough for your role.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => startTour(recommendedTourId, 0)}
+              className="ct-btn-primary inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              Start {ONBOARDING_TOURS[recommendedTourId].roleLabel} Tour
+            </button>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--ct-muted)]" />
+              <input
+                type="search"
+                value={hubQuery}
+                onChange={(e) => setHubQuery(e.target.value)}
+                placeholder="Search help articles..."
+                aria-label="Search help articles"
+                className="w-full rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] py-2 pl-9 pr-3 text-xs text-[var(--ct-ink)]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All Guides' },
+                  { id: 'citizen', label: 'Citizen' },
+                  { id: 'authority', label: 'Authority' },
+                  { id: 'field_officer', label: 'Field Officer' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setRoleFilter(tab.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium ${
+                    roleFilter === tab.id
+                      ? 'ct-selected'
+                      : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] text-[var(--ct-muted)]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {filteredArticles.map((article) => (
+              <article
+                key={article.id}
+                className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4"
+              >
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[var(--color-selection-text)]">
+                  {article.category}
+                </p>
+                <h3 className="mt-1 text-sm font-semibold text-[var(--ct-ink)]">{article.title}</h3>
+                <p className="mt-1 text-xs text-[var(--ct-muted)]">{article.summary}</p>
+                <ul className="mt-2.5 list-disc space-y-1 pl-4 text-[11px] text-[var(--ct-muted)]">
+                  {article.steps.slice(0, 3).map((s) => (
+                    <li key={s}>{s}</li>
+                  ))}
+                </ul>
+                {article.route && (
+                  <Link
+                    to={article.route}
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-selection-text)] hover:underline"
+                  >
+                    Open feature <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
+              </article>
+            ))}
+          </div>
+
+          {/* Complaint Status Reference */}
+          <div className="mt-6 border-t border-[var(--ct-border)] pt-5">
+            <h3 className="font-display text-sm font-semibold text-[var(--ct-ink)]">
+              Complaint Status Reference Guide
+            </h3>
+            <dl className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {STATUS_HELP_DEFINITIONS.map((item) => (
+                <div
+                  key={item.term}
+                  className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-3 text-xs"
+                >
+                  <dt className="font-semibold text-[var(--ct-ink)]">{item.term}</dt>
+                  <dd className="mt-1 text-[11px] text-[var(--ct-muted)]">{item.description}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </section>
 

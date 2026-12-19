@@ -814,6 +814,28 @@ service cloud.firestore {
         (!('deletionReason' in data) || (data.deletionReason is string && data.deletionReason.size() <= 500));
     }
 
+    function isValidOnboardingProgress(data) {
+      return data.keys().hasAll(['uid', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid', 'introDismissed', 'completedTours', 'dismissedTours',
+          'activeTourId', 'activeStepIndex', 'dismissedChecklistItems',
+          'contextualTipsEnabled', 'guidedToursEnabled',
+          'preferredLanguage', 'lastActivityAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.updatedAt is timestamp &&
+        (!('introDismissed' in data) || data.introDismissed is bool) &&
+        (!('completedTours' in data) || (data.completedTours is list && data.completedTours.size() <= 20)) &&
+        (!('dismissedTours' in data) || (data.dismissedTours is list && data.dismissedTours.size() <= 20)) &&
+        (!('activeTourId' in data) || (data.activeTourId is string && data.activeTourId.size() <= 40)) &&
+        (!('activeStepIndex' in data) || (data.activeStepIndex is int && data.activeStepIndex >= 0 && data.activeStepIndex <= 50)) &&
+        (!('dismissedChecklistItems' in data) || (data.dismissedChecklistItems is list && data.dismissedChecklistItems.size() <= 40)) &&
+        (!('contextualTipsEnabled' in data) || data.contextualTipsEnabled is bool) &&
+        (!('guidedToursEnabled' in data) || data.guidedToursEnabled is bool) &&
+        (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'hi', 'bn']) &&
+        (!('lastActivityAt' in data) || (data.lastActivityAt is string && data.lastActivityAt.size() <= 64));
+    }
+
     function isValidNotificationOutbox(data) {
       return data.keys().hasAll([
           'id', 'eventType', 'actorUid', 'recipientIds', 'idempotencyKey',
@@ -1051,14 +1073,16 @@ service cloud.firestore {
           incoming().uid == userId &&
           incoming().updatedAt == request.time && (
             (docId == 'info' && isValidUserPrivateInfo(incoming())) ||
-            (docId == 'settings' && isValidUserSettings(incoming()))
+            (docId == 'settings' && isValidUserSettings(incoming())) ||
+            (docId == 'onboarding' && isValidOnboardingProgress(incoming()))
           );
         allow update: if isValidId(userId) && isValidId(docId) &&
           isSignedIn() && (isOwner(userId) || isAdmin()) &&
           incoming().uid == existing().uid &&
           incoming().updatedAt == request.time && (
             (docId == 'info' && isValidUserPrivateInfo(incoming())) ||
-            (docId == 'settings' && isValidUserSettings(incoming()))
+            (docId == 'settings' && isValidUserSettings(incoming())) ||
+            (docId == 'onboarding' && isValidOnboardingProgress(incoming()))
           );
         allow delete: if isValidId(userId) && isAdmin();
       }

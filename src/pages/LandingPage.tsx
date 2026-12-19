@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { Navbar, CivicTrackMark } from '../components/Navbar';
+import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
 import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
@@ -240,6 +241,7 @@ export default function LandingPage() {
   return (
     <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
+      <FirstVisitIntro />
 
       {/* Hero Section */}
       <section className="ct-hero-grid relative overflow-hidden border-b border-[var(--ct-border)]">

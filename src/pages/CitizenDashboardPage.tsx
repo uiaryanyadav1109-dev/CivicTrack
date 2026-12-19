@@ -17,6 +17,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
+import { GettingStartedChecklist } from '../components/onboarding/GettingStartedChecklist';
 import { StatCard } from '../components/StatCard';
 import { IssueCard } from '../components/IssueCard';
 import { EmptyState, TableSkeleton } from '../components/UiPrimitives';
@@ -193,6 +194,8 @@ export default function CitizenDashboardPage() {
             </Link>
           </div>
         </section>
+
+        <GettingStartedChecklist hasSubmittedIssue={issues.length > 0} />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
