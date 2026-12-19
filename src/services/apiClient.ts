@@ -914,6 +914,24 @@ export async function requestPasswordResetAuditApi(
   return parseJsonResponse(res);
 }
 
+export async function requestRoleChangeApi(params: {
+  requestedRole: string;
+  justification?: string;
+}): Promise<{
+  accepted: boolean;
+  status: string;
+  currentRole: string;
+  message: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/auth/role-change-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
 export async function logoutBackendApi(): Promise<{
   loggedOut: boolean;
   revokedRefreshTokens: boolean;

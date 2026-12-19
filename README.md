@@ -77,6 +77,15 @@
 
 ---
 
+### Authentication, Role Selection & Access Control
+- **Strict Sign-In for Reporting & Dashboards:** `/report`, `/dashboard`, `/citizen/dashboard`, `/authority/dashboard`, `/field-officer/dashboard`, `/department/dashboard`, `/admin/dashboard`, `/settings`, and `/notifications` require Firebase authentication via `ProtectedRoute`, redirecting unauthenticated visitors to `/login?redirect=...`.
+- **Role-Based Signup & Onboarding (`/register`):** Step 1 displays **Citizen**, **Authority Officer** (requires admin verification), **Field Officer** (requires organization invite), and **Department Head** (requires authorized appointment). Platform Administrator is never exposed on public signup.
+- **Role-Specific Dashboard Routing:** `GET /api/auth/me` resolves `dashboardRoute` on the server (`/citizen/dashboard`, `/authority/dashboard`, `/field-officer/dashboard`, `/department/dashboard`, `/admin/dashboard`).
+- **Role-Change Governance:** `POST /api/auth/role-change-request` and `firestore.rules` block self-service privilege escalation (`403`) while allowing citizens to submit auditable Authority Onboarding requests under **Settings → Account**.
+- **Account Lifecycle:** Dedicated `/forgot-password`, `/account/status`, and `/account/delete` (re-authentication + `"DELETE MY ACCOUNT"` + retention-safe audit trail), plus `POST /api/auth/logout`.
+
+---
+
 ## Design System & Multi-Theme UI
 
 CivicTrack India uses a centralized CSS custom-property design system ([src/index.css](src/index.css), [ThemePreferencesContext.tsx](src/context/ThemePreferencesContext.tsx)) combining **Glassmorphism**, **Paper UI**, **Neumorphic controls**, **Bento grids**, and **Aurora ambient gradients**.

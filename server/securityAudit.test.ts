@@ -172,9 +172,11 @@ test('getConnectedServicesStatus never leaks secrets and buildUserIssuesCsv prev
 });
 
 test('resolveDashboardRouteForRole and renderAuthEmailTemplate enforce role routing and XSS escaping', () => {
-  assert.equal(resolveDashboardRouteForRole('admin'), '/admin');
-  assert.equal(resolveDashboardRouteForRole('authority'), '/authority');
-  assert.equal(resolveDashboardRouteForRole('citizen'), '/dashboard');
+  assert.equal(resolveDashboardRouteForRole('admin'), '/admin/dashboard');
+  assert.equal(resolveDashboardRouteForRole('authority'), '/authority/dashboard');
+  assert.equal(resolveDashboardRouteForRole('authority', 'field_officer'), '/field-officer/dashboard');
+  assert.equal(resolveDashboardRouteForRole('authority', 'department_head'), '/department/dashboard');
+  assert.equal(resolveDashboardRouteForRole('citizen'), '/citizen/dashboard');
 
   const email = renderAuthEmailTemplate('welcome', {
     recipientName: '<script>alert(1)</script>',

@@ -15,12 +15,13 @@ import {
   Mail,
   MailCheck,
   Phone,
+  Shield,
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
 import { FormField } from '../UiPrimitives';
 import { SettingsCard, SettingsSectionHeader } from './SettingsPrimitives';
-import { requestAccountDeletionApi } from '../../services/apiClient';
+import { requestAccountDeletionApi, requestRoleChangeApi } from '../../services/apiClient';
 import { useToast } from '../../context/ToastContext';
 import type { UserPrivateInfo, UserProfile } from '../../types/civic';
 import { formatIstDate } from '../../utils/indiaFormat';
@@ -81,7 +82,33 @@ export function AccountSection({
   const [deleteReason, setDeleteReason] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
 
+  // Role change request state
+  const [roleJustification, setRoleJustification] = useState('');
+  const [roleBusy, setRoleBusy] = useState(false);
+  const [roleNotice, setRoleNotice] = useState<string | null>(null);
+
   const strength = getPasswordStrength(newPassword);
+
+  const handleRoleChangeRequest = async () => {
+    setRoleBusy(true);
+    setRoleNotice(null);
+    try {
+      const res = await requestRoleChangeApi({
+        requestedRole: 'authority_onboarding',
+        justification: roleJustification.trim(),
+      });
+      setRoleNotice(res.message);
+      pushToast({ title: 'Authority onboarding request logged', variant: 'success' });
+    } catch (err) {
+      pushToast({
+        title: 'Role request rejected',
+        message: err instanceof Error ? err.message : 'Unable to process request.',
+        variant: 'error',
+      });
+    } finally {
+      setRoleBusy(false);
+    }
+  };
 
   const handleChangeEmail = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,8 +211,71 @@ export function AccountSection({
     <div className="space-y-6">
       <SettingsSectionHeader
         title="Account Settings"
-        description="Manage your verified email, mobile contact, password credentials, and account lifecycle."
+        description="Manage your account role, verified email, mobile contact, password credentials, and account lifecycle."
       />
+
+      {/* Account Type & Role */}
+      <SettingsCard
+        title="Account Type &amp; Role"
+        description="Roles and organization permissions are enforced on the backend and cannot be self-elevated."
+      >
+        <div className="grid gap-3 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4 text-xs sm:grid-cols-3">
+          <div>
+            <p className="text-[var(--ct-muted)]">Current Role</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 font-semibold capitalize text-[var(--ct-ink)]">
+              <Shield className="h-3.5 w-3.5 text-[var(--color-selection-icon)]" />
+              {profile?.role || 'citizen'}
+              {profile?.authorityLevel ? ` (${profile.authorityLevel.replace('_', ' ')})` : ''}
+            </p>
+          </div>
+          <div>
+            <p className="text-[var(--ct-muted)]">Organization / Dept</p>
+            <p className="mt-1 font-medium text-[var(--ct-ink)]">
+              {profile?.organizationName || profile?.departmentId || 'Citizen Workspace'}
+            </p>
+          </div>
+          <div>
+            <p className="text-[var(--ct-muted)]">Permissions Summary</p>
+            <p className="mt-1 text-[var(--ct-ink)]">
+              {profile?.role === 'admin'
+                ? 'Platform governance, org verification & audit logs'
+                : profile?.role === 'authority'
+                  ? 'Department complaint review, assignment & resolution'
+                  : 'Report civic issues, track status & verify repairs'}
+            </p>
+          </div>
+        </div>
+
+        {(!profile || profile.role === 'citizen') && (
+          <div className="mt-4 space-y-3 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-4 text-xs">
+            <p className="font-semibold text-[var(--ct-ink)]">Role-Change Eligibility</p>
+            <p className="text-[var(--ct-muted)]">
+              Citizens may request Municipal Authority onboarding (subject to administrator verification). Field Officer and Department Head roles require an organization invitation; Platform Administrator roles are provisioned internally.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                maxLength={500}
+                value={roleJustification}
+                onChange={(e) => setRoleJustification(e.target.value)}
+                placeholder="Organization / ULB name & official designation (optional)"
+                className="min-w-[220px] flex-1 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-2 text-xs text-[var(--ct-ink)]"
+              />
+              <button
+                type="button"
+                onClick={handleRoleChangeRequest}
+                disabled={roleBusy}
+                className="ct-btn-primary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60"
+              >
+                {roleBusy ? 'Submitting...' : 'Request Authority Onboarding'}
+              </button>
+            </div>
+            {roleNotice && (
+              <p className="font-medium text-emerald-700 dark:text-emerald-300">{roleNotice}</p>
+            )}
+          </div>
+        )}
+      </SettingsCard>
 
       {/* Email Management */}
       <SettingsCard

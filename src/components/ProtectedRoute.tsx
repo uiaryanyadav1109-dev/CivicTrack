@@ -1,21 +1,24 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Lock, MailCheck, ShieldAlert } from 'lucide-react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import { MailCheck, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import type { UserRole } from '../types/civic';
+import type { AuthorityLevel, UserRole } from '../types/civic';
 import { Navbar } from './Navbar';
 
 export function ProtectedRoute({
   allowedRoles,
+  allowedAuthorityLevels,
   requireVerified = false,
   children,
 }: {
   allowedRoles?: UserRole[];
+  allowedAuthorityLevels?: AuthorityLevel[];
   requireVerified?: boolean;
   children: React.ReactNode;
 }) {
-  const { authReady, firebaseUser, profile, resendVerification, refreshSession } = useAuth();
+  const { authReady, firebaseUser, profile, authorityMember, resendVerification, refreshSession } =
+    useAuth();
   const { pushToast } = useToast();
   const location = useLocation();
 
@@ -33,38 +36,8 @@ export function ProtectedRoute({
   }
 
   if (!firebaseUser) {
-    return (
-      <div className="min-h-screen bg-[var(--ct-canvas)] dark:bg-slate-950">
-        <Navbar />
-        <div className="mx-auto max-w-md px-4 py-20">
-          <div className="rounded-xl border border-[var(--ct-border)] bg-white p-7 text-center dark:border-slate-800 dark:bg-slate-900">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-selection-background)] text-[var(--ct-accent)] dark:bg-[var(--color-selection-background)] dark:text-[var(--ct-accent)]">
-              <Lock className="h-5 w-5" />
-            </div>
-            <h1 className="mt-4 font-display text-xl font-semibold text-[#111827] dark:text-slate-100">
-              Sign in required
-            </h1>
-            <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
-              Sign in to access your CivicTrack workspace, submit reports, or manage municipal issues.
-            </p>
-            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-              <Link
-                to={`/login?redirect=${encodeURIComponent(location.pathname)}`}
-                className="rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-[#111827] hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-              >
-                Create Account
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    const returnTo = `${location.pathname}${location.search}`;
+    return <Navigate to={`/login?redirect=${encodeURIComponent(returnTo)}`} replace />;
   }
 
   if (profile && !profile.isActive) {
@@ -133,7 +106,20 @@ export function ProtectedRoute({
   }
 
   const currentRole = profile?.role ?? 'citizen';
-  if (allowedRoles && !allowedRoles.includes(currentRole)) {
+  const currentLevel = authorityMember?.authorityLevel ?? profile?.authorityLevel;
+  const ownDashboard =
+    currentRole === 'admin'
+      ? '/admin'
+      : currentRole === 'authority'
+        ? '/authority'
+        : '/dashboard';
+
+  if (
+    (allowedRoles && !allowedRoles.includes(currentRole)) ||
+    (allowedAuthorityLevels &&
+      currentRole === 'authority' &&
+      (!currentLevel || !allowedAuthorityLevels.includes(currentLevel)))
+  ) {
     return (
       <div className="min-h-screen bg-[var(--ct-canvas)] dark:bg-slate-950">
         <Navbar />
@@ -144,14 +130,14 @@ export function ProtectedRoute({
               Role permission required
             </h1>
             <p className="mt-2 text-sm text-[#64748B] dark:text-slate-400">
-              This workspace requires {allowedRoles.join(' or ')} authorization. Your current role is{' '}
+              This workspace requires {allowedRoles ? allowedRoles.join(' or ') : 'authorized'} access. Your current role is{' '}
               <span className="font-semibold text-[#111827] dark:text-slate-100">{currentRole}</span>.
             </p>
             <Link
-              to="/dashboard"
+              to={ownDashboard}
               className="mt-5 inline-block rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-medium text-white dark:bg-[var(--ct-brand)]"
             >
-              Return to Citizen Dashboard
+              Return to Your Dashboard
             </Link>
           </div>
         </div>

@@ -79,7 +79,14 @@ export default function App() {
                   <Route path="/analytics" element={<PublicAnalyticsPage />} />
                   <Route path="/transparency" element={<PublicAnalyticsPage />} />
                   <Route path="/issues/:id" element={<IssueDetailsPage />} />
-                  <Route path="/report" element={<ReportIssuePage />} />
+                  <Route
+                    path="/report"
+                    element={
+                      <ProtectedRoute requireVerified>
+                        <ReportIssuePage />
+                      </ProtectedRoute>
+                    }
+                  />
 
                 {/* Authenticated Citizen & Shared Account Routes */}
                 <Route
@@ -91,7 +98,23 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/citizen/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <CitizenDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/my-reports"
+                  element={
+                    <ProtectedRoute>
+                      <MyReportsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/my-complaints"
                   element={
                     <ProtectedRoute>
                       <MyReportsPage />
@@ -141,6 +164,38 @@ export default function App() {
                   }
                 />
                 <Route
+                  path="/authority/dashboard"
+                  element={
+                    <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
+                      <AuthorityDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/field-officer/dashboard"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['authority', 'admin']}
+                      allowedAuthorityLevels={['field_officer', 'officer', 'authority_officer', 'department_head']}
+                      requireVerified
+                    >
+                      <AuthorityDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/department/dashboard"
+                  element={
+                    <ProtectedRoute
+                      allowedRoles={['authority', 'admin']}
+                      allowedAuthorityLevels={['department_head', 'authority_officer']}
+                      requireVerified
+                    >
+                      <AuthorityDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/authority/issues"
                   element={
                     <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
@@ -160,6 +215,14 @@ export default function App() {
                 {/* Admin Governance & Executive Analytics Routes */}
                 <Route
                   path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']} requireVerified>
+                      <AdminDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/dashboard"
                   element={
                     <ProtectedRoute allowedRoles={['admin']} requireVerified>
                       <AdminDashboardPage />

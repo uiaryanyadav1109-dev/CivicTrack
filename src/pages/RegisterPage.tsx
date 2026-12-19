@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Eye, EyeOff, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Building2,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  User,
+  UserCheck,
+  Wrench,
+} from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { BrandLogo } from '../components/BrandLogo';
 import { FormField } from '../components/UiPrimitives';
@@ -9,6 +18,45 @@ import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import { validateRegistrationApi } from '../services/apiClient';
 import { isValidIndianMobile, normalizeIndianMobile } from '../utils/indiaGeo';
+
+type SignupRoleChoice = 'citizen' | 'authority' | 'field_officer' | 'department_head';
+
+const SIGNUP_ROLE_CARDS: Array<{
+  id: SignupRoleChoice;
+  title: string;
+  eligibility: string;
+  description: string;
+  icon: typeof User;
+}> = [
+  {
+    id: 'citizen',
+    title: 'Citizen',
+    eligibility: 'Public self-registration',
+    description: 'Report civic issues, track complaints, and confirm or dispute repairs.',
+    icon: User,
+  },
+  {
+    id: 'authority',
+    title: 'Authority Officer',
+    eligibility: 'Requires admin verification',
+    description: 'Request municipal/organization onboarding to manage verified ward complaints.',
+    icon: Building2,
+  },
+  {
+    id: 'field_officer',
+    title: 'Field Officer',
+    eligibility: 'Requires organization invite',
+    description: 'Join an authorized department via invitation to log inspections and evidence.',
+    icon: Wrench,
+  },
+  {
+    id: 'department_head',
+    title: 'Department Head',
+    eligibility: 'Requires authorized appointment',
+    description: 'Supervise department queues, officer workload, and SLA escalations.',
+    icon: ShieldCheck,
+  },
+];
 
 export default function RegisterPage() {
   const {
@@ -22,7 +70,11 @@ export default function RegisterPage() {
   const { language, setLanguage } = useLanguage();
   const { pushToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectAfter = searchParams.get('redirect');
 
+  const [selectedRole, setSelectedRole] = useState<SignupRoleChoice>('citizen');
+  const [step, setStep] = useState<1 | 2>(1);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -142,14 +194,80 @@ export default function RegisterPage() {
           </div>
 
           <div className="ct-paper rounded-3xl p-6 sm:p-8 lg:col-span-7">
-            <h1 className="font-display text-2xl font-bold text-[var(--ct-ink)]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-selection-text)]">
+                Step {step} of 2 · {step === 1 ? 'Select Account Type' : 'Account & Verification'}
+              </span>
+              {step === 2 && (
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="text-xs font-medium text-[var(--ct-muted)] hover:text-[var(--ct-ink)] hover:underline"
+                >
+                  Change Role
+                </button>
+              )}
+            </div>
+            <h1 className="mt-1 font-display text-2xl font-bold text-[var(--ct-ink)]">
               {language === 'hi' ? 'CivicTrack भारत खाता बनाएं' : 'Create a CivicTrack India account'}
             </h1>
             <p className="mt-1.5 text-sm leading-relaxed text-[var(--ct-muted)]">
               {language === 'hi'
                 ? 'नए खाते नागरिक अनुमतियों के साथ बनते हैं। अधिकारी भूमिका केवल व्यवस्थापक द्वारा दी जाती है।'
-                : 'New accounts register with standard Citizen permissions. Administrators assign Municipal Authority roles.'}
+                : 'Public registration creates a Citizen account. Authority, Field Officer, and Department Head access require verification or invitation.'}
             </p>
+
+          {step === 1 ? (
+            <div className="mt-6 space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2">
+                {SIGNUP_ROLE_CARDS.map((card) => {
+                  const Icon = card.icon;
+                  const active = selectedRole === card.id;
+                  return (
+                    <button
+                      key={card.id}
+                      type="button"
+                      onClick={() => setSelectedRole(card.id)}
+                      aria-pressed={active}
+                      className={`rounded-2xl border p-4 text-left transition ${
+                        active
+                          ? 'ct-selected'
+                          : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] hover:border-[var(--color-selection-border)]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ct-ink)]">
+                          <Icon className="h-4 w-4 text-[var(--color-selection-icon)]" />
+                          {card.title}
+                        </span>
+                        <span className="rounded-full border border-[var(--ct-border)] bg-[var(--ct-surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--ct-muted)]">
+                          {card.eligibility}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-xs text-[var(--ct-muted)]">{card.description}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {selectedRole !== 'citizen' && (
+                <div className="rounded-xl border border-amber-300/60 bg-amber-50/50 p-3.5 text-xs text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/20 dark:text-amber-200">
+                  {selectedRole === 'authority'
+                    ? 'Authority Officer accounts start as Citizen accounts until you submit organization details and receive administrator verification.'
+                    : 'Field Officers and Department Heads cannot self-grant privileges. Create your account with your invited email and accept your organization invitation after verification.'}
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="ct-btn-press ct-brand-gradient min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110"
+              >
+                Continue as {SIGNUP_ROLE_CARDS.find((c) => c.id === selectedRole)?.title}
+              </button>
+            </div>
+          ) : (
+            <>
 
           {displayError && (
             <div
@@ -207,10 +325,20 @@ export default function RegisterPage() {
                 <div className="mt-5 flex flex-wrap justify-center gap-2.5">
                   <button
                     type="button"
-                    onClick={() => navigate('/dashboard')}
+                    onClick={() =>
+                      navigate(
+                        redirectAfter && redirectAfter.startsWith('/') && !redirectAfter.startsWith('//')
+                          ? redirectAfter
+                          : selectedRole === 'authority'
+                            ? '/settings/account'
+                            : '/citizen/dashboard'
+                      )
+                    }
                     className="ct-btn-primary rounded-xl px-4 py-2 text-xs font-semibold"
                   >
-                    Continue to Dashboard
+                    {selectedRole === 'authority'
+                      ? 'Continue to Authority Onboarding'
+                      : 'Continue to Dashboard'}
                   </button>
                   <Link
                     to="/account/status"
@@ -392,6 +520,8 @@ export default function RegisterPage() {
               {language === 'hi' ? 'साइन इन करें' : 'Sign in'}
             </Link>
           </p>
+            </>
+          )}
         </div>
         </div>
       </main>

@@ -144,20 +144,30 @@ export function Navbar() {
               </Link>
             </>
           ) : (
-            <Link
-              to="/login"
-              className="ct-neu hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)] lg:inline-flex"
-            >
-              {t.navLogin}
-            </Link>
+            <>
+              <Link
+                to="/login"
+                className="ct-neu hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)] lg:inline-flex"
+              >
+                {t.navLogin}
+              </Link>
+              <Link
+                to="/register"
+                className="ct-btn-press ct-brand-gradient hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 sm:inline-flex"
+              >
+                Create Account
+              </Link>
+            </>
           )}
 
-          <Link
-            to="/report"
-            className="ct-btn-press ct-brand-gradient hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 sm:inline-flex"
-          >
-            {t.navReportIssue}
-          </Link>
+          {firebaseUser && (
+            <Link
+              to="/report"
+              className="ct-btn-press ct-brand-gradient hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 sm:inline-flex"
+            >
+              {t.navReportIssue}
+            </Link>
+          )}
 
           <button
             type="button"

@@ -3,14 +3,19 @@ import { getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { requireAuth, type AuthenticatedRequest } from '../authMiddleware';
 import { fetchDocRest, resolveActorRoleFromToken } from '../firestorePublicReader';
+import { requireActiveAccount } from '../middleware/accountGuard';
 import { authRateLimiter } from '../middleware/rateLimiters';
 import { logEvent } from '../services/logger';
 import { isValidIndianMobile } from '../../src/utils/indiaGeo';
 
-export function resolveDashboardRouteForRole(role: string): string {
-  if (role === 'admin') return '/admin';
-  if (role === 'authority') return '/authority';
-  return '/dashboard';
+export function resolveDashboardRouteForRole(role: string, authorityLevel?: string | null): string {
+  if (role === 'admin') return '/admin/dashboard';
+  if (role === 'authority') {
+    if (authorityLevel === 'field_officer') return '/field-officer/dashboard';
+    if (authorityLevel === 'department_head') return '/department/dashboard';
+    return '/authority/dashboard';
+  }
+  return '/citizen/dashboard';
 }
 
 export function createAuthRouter(): Router {
@@ -33,14 +38,14 @@ export function createAuthRouter(): Router {
         organizationName: actor.organizationName ?? null,
         authorityLevel: actor.authorityLevel,
         isActive: actor.isActive !== false,
-        dashboardRoute: resolveDashboardRouteForRole(actor.role),
+        dashboardRoute: resolveDashboardRouteForRole(actor.role, actor.authorityLevel),
       });
     } catch {
       res.json({
         user: req.authUser,
         role: 'citizen',
         isActive: true,
-        dashboardRoute: '/dashboard',
+        dashboardRoute: '/citizen/dashboard',
       });
     }
   });
@@ -84,7 +89,7 @@ export function createAuthRouter(): Router {
           role: actor.role,
           authorityLevel: actor.authorityLevel ?? null,
           organizationName: actor.organizationName ?? null,
-          dashboardRoute: resolveDashboardRouteForRole(actor.role),
+          dashboardRoute: resolveDashboardRouteForRole(actor.role, actor.authorityLevel),
         });
       } catch {
         res.json({
@@ -96,7 +101,7 @@ export function createAuthRouter(): Router {
           role: 'citizen',
           authorityLevel: null,
           organizationName: null,
-          dashboardRoute: '/dashboard',
+          dashboardRoute: '/citizen/dashboard',
         });
       }
     }
@@ -155,6 +160,71 @@ export function createAuthRouter(): Router {
         'If an account is registered with that email address, password reset instructions will be sent.',
     });
   });
+
+  router.post(
+    '/auth/role-change-request',
+    authRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const uid = req.authUser!.uid;
+      const idToken = (req.headers.authorization || '').slice('Bearer '.length).trim();
+      const body =
+        req.body && typeof req.body === 'object' ? (req.body as Record<string, unknown>) : {};
+      const requestedRole =
+        typeof body.requestedRole === 'string' ? body.requestedRole.trim() : '';
+      const justification =
+        typeof body.justification === 'string' ? body.justification.trim().slice(0, 500) : '';
+
+      if (
+        requestedRole === 'admin' ||
+        requestedRole === 'field_officer' ||
+        requestedRole === 'department_head'
+      ) {
+        logEvent('warn', 'Blocked self-service privileged role change attempt', {
+          uid,
+          requestedRole,
+        });
+        res.status(403).json({
+          error:
+            'Privileged roles cannot be self-assigned. Field officers and department heads require an organization invitation; platform administrators are provisioned internally.',
+        });
+        return;
+      }
+
+      if (requestedRole !== 'authority_onboarding') {
+        res.status(400).json({ error: 'Invalid role-change request type.' });
+        return;
+      }
+
+      const actor = await resolveActorRoleFromToken({
+        uid,
+        email: req.authUser!.email ?? undefined,
+        emailVerified: req.authUser!.emailVerified,
+        idToken,
+      });
+
+      if (actor.role !== 'citizen') {
+        res.status(400).json({
+          error: `Current role (${actor.role}) is not eligible for citizen-to-authority onboarding request.`,
+        });
+        return;
+      }
+
+      logEvent('info', 'Citizen requested authority onboarding', {
+        uid,
+        hasJustification: justification.length > 0,
+      });
+
+      res.json({
+        accepted: true,
+        status: 'pending_verification',
+        currentRole: actor.role,
+        message:
+          'Your Authority Onboarding request has been logged. Submit your organization verification details for administrator review before authority access is granted.',
+      });
+    }
+  );
 
   router.post(
     '/auth/logout',
