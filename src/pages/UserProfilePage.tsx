@@ -1,44 +1,165 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertCircle,
   Bell,
-  CheckCircle2,
-  Eye,
+  ChevronRight,
+  Database,
   Globe,
+  HelpCircle,
+  KeyRound,
   Lock,
-  MailCheck,
-  Monitor,
-  Moon,
+  MapPin,
   Palette,
+  Plug,
+  RotateCcw,
   Save,
-  ShieldCheck,
-  Sun,
+  Search,
+  Sliders,
   User,
 } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import { DashboardLayout } from '../components/DashboardLayout';
-import { IndiaLocationSelector, type IndiaLocationValue } from '../components/IndiaLocationSelector';
-import { ConfirmDialog, FormField } from '../components/UiPrimitives';
+import type { IndiaLocationValue } from '../components/IndiaLocationSelector';
+import { ConfirmDialog } from '../components/UiPrimitives';
+import { AccountSection } from '../components/settings/AccountSection';
+import { AppearanceSection } from '../components/settings/AppearanceSection';
+import { ConnectedServicesSection } from '../components/settings/ConnectedServicesSection';
+import { DataPrivacySection } from '../components/settings/DataPrivacySection';
+import { HelpSupportSection } from '../components/settings/HelpSupportSection';
+import { LanguageAccessibilitySection } from '../components/settings/LanguageAccessibilitySection';
+import { LocationMapsSection } from '../components/settings/LocationMapsSection';
+import { NotificationsSection } from '../components/settings/NotificationsSection';
+import { PreferencesSection } from '../components/settings/PreferencesSection';
+import { ProfileSection } from '../components/settings/ProfileSection';
+import { SecurityPrivacySection } from '../components/settings/SecurityPrivacySection';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import {
-  COLOR_THEMES,
-  type TextScale,
-  type ThemePreference,
-  useThemePreferences,
-} from '../context/ThemePreferencesContext';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { useToast } from '../context/ToastContext';
-import { saveNotificationPreferencesApi } from '../services/apiClient';
+import {
+  fetchUserSettingsApi,
+  saveNotificationPreferencesApi,
+  saveUserSettingsApi,
+} from '../services/apiClient';
 import {
   fetchNotificationPreferences,
+  fetchUserSettings,
   saveNotificationPreferences,
+  saveUserSettings,
 } from '../services/civicService';
-import type { NotificationPreferences } from '../types/civic';
+import type {
+  AuthorityLevel,
+  NotificationPreferences,
+  UserSessionSummary,
+  UserSettings,
+} from '../types/civic';
 import {
   isValidIndianMobile,
   isValidIndianPinCode,
   normalizeIndianMobile,
 } from '../utils/indiaGeo';
+import { BASEMAP_STORAGE_KEY } from '../utils/mapConfig';
 
-type ProfileTab = 'profile' | 'appearance' | 'notifications' | 'language' | 'security';
+type SettingsSectionId =
+  | 'profile'
+  | 'account'
+  | 'security'
+  | 'appearance'
+  | 'language'
+  | 'notifications'
+  | 'maps'
+  | 'preferences'
+  | 'connected'
+  | 'data'
+  | 'help';
+
+interface SectionMeta {
+  id: SettingsSectionId;
+  label: string;
+  group: 'Personal' | 'Experience' | 'Security & Data' | 'Platform';
+  keywords: string;
+  icon: typeof User;
+}
+
+const SETTINGS_SECTIONS: SectionMeta[] = [
+  {
+    id: 'profile',
+    label: 'My Profile',
+    group: 'Personal',
+    keywords: 'name avatar photo bio locality address pin visibility',
+    icon: User,
+  },
+  {
+    id: 'account',
+    label: 'Account Settings',
+    group: 'Personal',
+    keywords: 'email verification phone password deactivate delete account',
+    icon: KeyRound,
+  },
+  {
+    id: 'security',
+    label: 'Security & Privacy',
+    group: 'Security & Data',
+    keywords: 'sessions device sign out 2fa privacy attribution',
+    icon: Lock,
+  },
+  {
+    id: 'appearance',
+    label: 'Appearance & Themes',
+    group: 'Experience',
+    keywords: 'theme palette aurora emerald sunset midnight paper dark light density contrast motion',
+    icon: Palette,
+  },
+  {
+    id: 'language',
+    label: 'Language & Accessibility',
+    group: 'Experience',
+    keywords: 'english hindi bengali voice speech date time timezone ist simple language',
+    icon: Globe,
+  },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    group: 'Experience',
+    keywords: 'alerts email quiet hours digest sla escalation comments',
+    icon: Bell,
+  },
+  {
+    id: 'maps',
+    label: 'Location & Maps',
+    group: 'Experience',
+    keywords: 'basemap street satellite terrain hybrid zoom geolocation distance precision',
+    icon: MapPin,
+  },
+  {
+    id: 'preferences',
+    label: 'Workspace Preferences',
+    group: 'Experience',
+    keywords: 'role citizen authority field officer admin dashboard queue sort',
+    icon: Sliders,
+  },
+  {
+    id: 'connected',
+    label: 'Connected Services',
+    group: 'Platform',
+    keywords: 'firebase gemini geniffy maptiler smtp integrations status',
+    icon: Plug,
+  },
+  {
+    id: 'data',
+    label: 'Data & Privacy',
+    group: 'Security & Data',
+    keywords: 'export json csv download retention policy deletion',
+    icon: Database,
+  },
+  {
+    id: 'help',
+    label: 'Help & Support',
+    group: 'Platform',
+    keywords: 'support guide shortcuts keyboard accessibility faq',
+    icon: HelpCircle,
+  },
+];
 
 const DEFAULT_NOTIF_PREFS: Omit<NotificationPreferences, 'uid' | 'updatedAt'> = {
   issueStatusUpdates: true,
@@ -48,35 +169,90 @@ const DEFAULT_NOTIF_PREFS: Omit<NotificationPreferences, 'uid' | 'updatedAt'> = 
   departmentAnnouncements: true,
   systemNotifications: true,
   emailNotifications: false,
+  securityAlerts: true,
+  communityActivity: true,
+  slaWarnings: true,
+  escalationAlerts: true,
+  quietHoursEnabled: false,
+  quietHoursStart: '22:00',
+  quietHoursEnd: '07:00',
+  digestFrequency: 'instant',
 };
 
+function createDefaultSettings(uid: string): UserSettings {
+  return {
+    uid,
+    displayName: '',
+    bio: '',
+    locality: '',
+    dateOfBirth: '',
+    profileVisibility: 'authority_only',
+    showDisplayName: true,
+    showLocality: false,
+    themePreference: 'system',
+    colorTheme: 'aurora',
+    interfaceDensity: 'comfortable',
+    textScale: '100',
+    highContrast: false,
+    reducedMotion: false,
+    language: 'en',
+    dateFormat: 'DD/MM/YYYY',
+    timeFormat: '12h',
+    timezone: 'Asia/Kolkata',
+    simpleLanguage: false,
+    voiceInputEnabled: true,
+    readAloudEnabled: true,
+    defaultMapStyle: 'street',
+    defaultMapZoom: 12,
+    locationSharingEnabled: true,
+    defaultSearchArea: '',
+    distanceUnit: 'km',
+    publicLocationPrecision: 'ward_area',
+    complaintVisibilityDefault: 'public_anonymized',
+    notificationPrivacy: 'full_preview',
+    defaultDashboardView: 'overview',
+    autoSaveDrafts: true,
+    showNearbyAlerts: true,
+    defaultQueueSort: 'priority',
+    showUnassignedFirst: true,
+    autoOpenNavigation: true,
+    preferLowDataUploads: false,
+    requireReasonForOverrides: true,
+  };
+}
+
 export default function UserProfilePage() {
+  const { section } = useParams<{ section?: string }>();
   const {
     firebaseUser,
     profile,
     privateInfo,
+    authorityMember,
     updateProfileData,
     resendVerification,
     refreshSession,
+    sendResetEmail,
     signOutUser,
   } = useAuth();
-  const { language, setLanguage, simpleLanguage, setSimpleLanguage, t } = useLanguage();
+  const { setLanguage, setSimpleLanguage } = useLanguage();
   const {
-    themePreference,
-    resolvedTheme,
     setThemePreference,
-    colorTheme,
     setColorTheme,
-    textScale,
+    setInterfaceDensity,
     setTextScale,
-    highContrast,
     setHighContrast,
-    reducedMotion,
     setReducedMotion,
   } = useThemePreferences();
   const { pushToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
+  const initialSection: SettingsSectionId = SETTINGS_SECTIONS.some((s) => s.id === section)
+    ? (section as SettingsSectionId)
+    : 'profile';
+
+  const [activeSection, setActiveSection] = useState<SettingsSectionId>(initialSection);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Profile fields
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
@@ -91,13 +267,29 @@ export default function UserProfilePage() {
     locationAddress: '',
     landmark: '',
   });
-  const [saving, setSaving] = useState(false);
+
+  // Unified Settings & Session state
+  const [settings, setSettings] = useState<UserSettings>(() =>
+    createDefaultSettings(firebaseUser?.uid || 'guest')
+  );
+  const [savedSettingsSnapshot, setSavedSettingsSnapshot] = useState<string>('');
+  const [sessionSummary, setSessionSummary] = useState<UserSessionSummary | null>(null);
+  const [actorLevel, setActorLevel] = useState<AuthorityLevel | null>(null);
+
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
 
   const [notifPrefs, setNotifPrefs] =
     useState<Omit<NotificationPreferences, 'uid' | 'updatedAt'>>(DEFAULT_NOTIF_PREFS);
   const [notifLoading, setNotifLoading] = useState(false);
   const [notifSaving, setNotifSaving] = useState(false);
+
+  useEffect(() => {
+    if (section && SETTINGS_SECTIONS.some((s) => s.id === section)) {
+      setActiveSection(section as SettingsSectionId);
+    }
+  }, [section]);
 
   useEffect(() => {
     if (profile) setFullName(profile.fullName);
@@ -114,11 +306,14 @@ export default function UserProfilePage() {
     }
   }, [profile, privateInfo]);
 
+  // Hydrate unified settings & notification preferences from Firestore + Backend
   useEffect(() => {
-    if (!firebaseUser) return;
+    const uid = firebaseUser?.uid;
+    if (!uid) return;
     let active = true;
+
     setNotifLoading(true);
-    fetchNotificationPreferences(firebaseUser.uid)
+    fetchNotificationPreferences(uid)
       .then((prefs) => {
         if (!active) return;
         setNotifPrefs({
@@ -129,17 +324,93 @@ export default function UserProfilePage() {
           departmentAnnouncements: prefs.departmentAnnouncements,
           systemNotifications: prefs.systemNotifications,
           emailNotifications: prefs.emailNotifications,
+          securityAlerts: true,
+          communityActivity: prefs.communityActivity !== false,
+          slaWarnings: prefs.slaWarnings !== false,
+          escalationAlerts: prefs.escalationAlerts !== false,
+          quietHoursEnabled: Boolean(prefs.quietHoursEnabled),
+          quietHoursStart: prefs.quietHoursStart || '22:00',
+          quietHoursEnd: prefs.quietHoursEnd || '07:00',
+          digestFrequency: prefs.digestFrequency || 'instant',
         });
       })
       .finally(() => {
         if (active) setNotifLoading(false);
       });
+
+    Promise.all([
+      fetchUserSettings(uid).catch(() => null),
+      fetchUserSettingsApi().catch(() => null),
+    ]).then(([firestoreSettings, apiRes]) => {
+      if (!active) return;
+      const merged: UserSettings = {
+        ...createDefaultSettings(uid),
+        ...(apiRes?.settings || {}),
+        ...(firestoreSettings || {}),
+        uid,
+      };
+      setSettings(merged);
+      setSavedSettingsSnapshot(JSON.stringify(merged));
+      if (apiRes?.session) setSessionSummary(apiRes.session);
+      if (apiRes?.actor?.authorityLevel) {
+        setActorLevel(apiRes.actor.authorityLevel as AuthorityLevel);
+      }
+      try {
+        window.localStorage.setItem(BASEMAP_STORAGE_KEY, merged.defaultMapStyle);
+      } catch {
+        // Ignore storage error
+      }
+    });
+
     return () => {
       active = false;
     };
   }, [firebaseUser?.uid]);
 
-  const handleSave = async (e: React.FormEvent) => {
+  const settingsDirty = useMemo(() => {
+    if (!savedSettingsSnapshot) return false;
+    return JSON.stringify(settings) !== savedSettingsSnapshot;
+  }, [settings, savedSettingsSnapshot]);
+
+  useEffect(() => {
+    if (!settingsDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [settingsDirty]);
+
+  const patchSettings = (patch: Partial<UserSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  };
+
+  const persistSettings = async (override?: UserSettings) => {
+    const uid = firebaseUser?.uid;
+    if (!uid) return;
+    const target = override || settings;
+    setSavingSettings(true);
+    try {
+      const apiRes = await saveUserSettingsApi(target).catch(() => null);
+      const normalized = apiRes?.settings ?? target;
+      const { uid: _u, updatedAt: _t, ...rest } = normalized;
+      await saveUserSettings(uid, rest);
+      setSettings(normalized);
+      setSavedSettingsSnapshot(JSON.stringify(normalized));
+      pushToast({ title: 'Settings saved & synchronized', variant: 'success' });
+    } catch (err) {
+      pushToast({
+        title: 'Could not save settings',
+        message: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'error',
+      });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) return;
 
@@ -147,7 +418,7 @@ export default function UserProfilePage() {
     if (cleanPhone && !isValidIndianMobile(cleanPhone)) {
       pushToast({
         title: 'Invalid Indian mobile number',
-        message: 'Enter a valid 10-digit Indian mobile number starting with 6–9 (e.g. +91 98765 43210).',
+        message: 'Enter a valid 10-digit Indian mobile number starting with 6–9.',
         variant: 'error',
       });
       return;
@@ -163,7 +434,7 @@ export default function UserProfilePage() {
       return;
     }
 
-    setSaving(true);
+    setSavingProfile(true);
     try {
       await updateProfileData({
         fullName,
@@ -174,7 +445,7 @@ export default function UserProfilePage() {
         district: indiaLoc.district,
         cityTown: indiaLoc.cityTown,
       });
-      pushToast({ title: 'Profile saved to private record', variant: 'success' });
+      await persistSettings();
     } catch (err) {
       pushToast({
         title: 'Profile update failed',
@@ -182,8 +453,25 @@ export default function UserProfilePage() {
         variant: 'error',
       });
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
     }
+  };
+
+  const handleUpdateAvatar = async (nextUrl: string) => {
+    await updateProfileData({
+      fullName: fullName || profile?.fullName || 'Citizen',
+      phone,
+      address,
+      pinCode: indiaLoc.pinCode,
+      stateUt: indiaLoc.stateUt,
+      district: indiaLoc.district,
+      cityTown: indiaLoc.cityTown,
+      profileImage: nextUrl,
+    });
+    pushToast({
+      title: nextUrl ? 'Profile photo updated' : 'Profile photo removed',
+      variant: 'success',
+    });
   };
 
   const handleSaveNotificationPrefs = async (e: React.FormEvent) => {
@@ -206,7 +494,7 @@ export default function UserProfilePage() {
   };
 
   const handleDeactivate = async () => {
-    setSaving(true);
+    setSavingProfile(true);
     try {
       await updateProfileData({
         fullName: fullName || profile?.fullName || 'Citizen',
@@ -228,597 +516,305 @@ export default function UserProfilePage() {
         variant: 'error',
       });
     } finally {
-      setSaving(false);
+      setSavingProfile(false);
     }
   };
 
-  const tabs: Array<{ id: ProfileTab; label: string; icon: typeof User }> = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'appearance', label: 'Appearance & Accessibility', icon: Palette },
-    { id: 'notifications', label: 'Notifications', icon: Bell },
-    { id: 'language', label: 'Language & Region', icon: Globe },
-    { id: 'security', label: 'Account & Security', icon: Lock },
-  ];
+  const handleResetDefaults = () => {
+    const uid = firebaseUser?.uid || 'guest';
+    const defaults = createDefaultSettings(uid);
+    setSettings(defaults);
+    setThemePreference(defaults.themePreference);
+    setColorTheme(defaults.colorTheme);
+    setInterfaceDensity(defaults.interfaceDensity);
+    setTextScale(defaults.textScale);
+    setHighContrast(defaults.highContrast);
+    setReducedMotion(defaults.reducedMotion);
+    setLanguage(defaults.language);
+    setSimpleLanguage(defaults.simpleLanguage);
+    try {
+      window.localStorage.setItem(BASEMAP_STORAGE_KEY, defaults.defaultMapStyle);
+    } catch {
+      // Ignore
+    }
+    pushToast({
+      title: 'Reset to default preferences',
+      message: 'Click Save Changes to sync defaults to your account.',
+      variant: 'info',
+    });
+  };
+
+  const filteredSections = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return SETTINGS_SECTIONS;
+    return SETTINGS_SECTIONS.filter(
+      (s) =>
+        s.label.toLowerCase().includes(q) ||
+        s.keywords.toLowerCase().includes(q) ||
+        s.group.toLowerCase().includes(q)
+    );
+  }, [searchQuery]);
+
+  const activeMeta = SETTINGS_SECTIONS.find((s) => s.id === activeSection) || SETTINGS_SECTIONS[0];
 
   return (
-    <DashboardLayout
-      title="Profile, Preferences & Privacy (India)"
-      breadcrumb="CivicTrack India / Account / Settings"
-    >
-      <div className="max-w-4xl space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-selection-border)] bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-400">
-          <Lock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
+    <DashboardLayout title="Profile, Account & Settings" breadcrumb="Settings">
+      <div className="mx-auto max-w-6xl space-y-6">
+        {/* Top Header + Breadcrumbs */}
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--ct-border)] pb-5">
           <div>
-            <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
-            <p className="mt-0.5 leading-relaxed">{t.dpdpNoticeBody}</p>
+            <nav aria-label="Breadcrumb" className="mb-1.5 flex items-center gap-1.5 text-xs text-[var(--ct-muted)]">
+              <Link to="/dashboard" className="hover:text-[var(--ct-ink)]">
+                Dashboard
+              </Link>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span>Settings</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+              <span className="font-semibold text-[var(--ct-ink)]">{activeMeta.label}</span>
+            </nav>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)]">
+              Profile, Account &amp; Settings
+            </h1>
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">
+              Manage your personal profile, security, theme, language, maps, and privacy controls.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleResetDefaults}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] px-3.5 py-2 text-xs font-medium text-[var(--ct-muted)] hover:border-[var(--color-selection-border)] hover:text-[var(--ct-ink)]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Defaults
+            </button>
           </div>
         </div>
 
-        {/* Workspace Tab Switcher */}
-        <div className="flex flex-wrap gap-1 rounded-xl border border-[var(--ct-border)] bg-white p-1.5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-          {tabs.map((tabItem) => {
-            const Icon = tabItem.icon;
-            const active = activeTab === tabItem.id;
-            return (
+        {/* Unsaved Changes Banner */}
+        {settingsDirty && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)] px-4 py-3 text-xs">
+            <span className="inline-flex items-center gap-2 font-medium text-[var(--color-selection-text)]">
+              <AlertCircle className="h-4 w-4" />
+              You have unsaved preference changes.
+            </span>
+            <div className="flex items-center gap-2">
               <button
-                key={tabItem.id}
                 type="button"
-                onClick={() => setActiveTab(tabItem.id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
-                    : 'text-[#475569] hover:bg-slate-50 hover:text-[#0F172A] dark:text-slate-400 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-[#F1F5F9]'
-                }`}
+                onClick={() => {
+                  if (savedSettingsSnapshot) {
+                    setSettings(JSON.parse(savedSettingsSnapshot) as UserSettings);
+                  }
+                }}
+                className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] px-3 py-1.5 font-medium text-[var(--ct-ink)]"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tabItem.label}</span>
+                Discard
               </button>
-            );
-          })}
-        </div>
-
-        {/* Tab 1: Private Profile */}
-        {activeTab === 'profile' && (
-          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-[var(--ct-border)]">
-              <div>
-                <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  {profile?.fullName}
-                </h2>
-                <p className="text-xs text-[#475569] dark:text-slate-400">
-                  {privateInfo?.email || firebaseUser?.email} ·{' '}
-                  <span className="capitalize font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                    {profile?.role}
-                  </span>
-                </p>
-              </div>
-              {firebaseUser?.emailVerified ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                  <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                  Verified Email
-                </span>
-              ) : (
-                <span className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                  Email verification pending (see Account &amp; Security)
-                </span>
-              )}
-            </div>
-
-            <form onSubmit={handleSave} className="mt-5 space-y-5">
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Full Name" htmlFor="prof-name" required>
-                  <input
-                    id="prof-name"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
-                  />
-                </FormField>
-
-                <FormField
-                  label="Indian Mobile Number (Private)"
-                  htmlFor="prof-phone"
-                  hint="Validated +91 10-digit Indian mobile; stored strictly in your private record."
-                >
-                  <input
-                    id="prof-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+91 98765 43210"
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
-                  />
-                </FormField>
-              </div>
-
-              <IndiaLocationSelector
-                value={indiaLoc}
-                onChange={setIndiaLoc}
-                showHouseAndStreet={false}
-              />
-
-              <FormField
-                label="Private Residential Street / House Address (Optional)"
-                htmlFor="prof-addr"
-                hint="Excluded from public civic maps, transparency dashboards, and CSV exports."
+              <button
+                type="button"
+                onClick={() => persistSettings()}
+                disabled={savingSettings}
+                className="ct-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-semibold disabled:opacity-60"
               >
-                <input
-                  id="prof-addr"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  placeholder="e.g. Flat 204, Sector 18, Indiranagar / Koramangala"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
-                />
-              </FormField>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
-                >
-                  <Save className="h-4 w-4" />
-                  <span>{saving ? 'Saving Changes...' : 'Save Private Profile'}</span>
-                </button>
-              </div>
-            </form>
-          </section>
+                <Save className="h-3.5 w-3.5" />
+                {savingSettings ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
         )}
 
-        {/* Tab 2: Appearance & Accessibility */}
-        {activeTab === 'appearance' && (
-          <section className="ct-paper space-y-6 rounded-2xl p-6">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[var(--ct-ink)]">
-                Theme &amp; Visual Accessibility
-              </h2>
-              <p className="mt-1 text-xs text-[var(--ct-muted)]">
-                Preferences take effect immediately across all dashboards, maps, and forms, and are
-                saved to your browser. Active resolved theme:{' '}
-                <strong className="capitalize text-[var(--ct-accent)]">
-                  {colorTheme} · {resolvedTheme}
-                </strong>
-                .
-              </p>
+        {/* Responsive Shell: Sidebar (Desktop) + Pill Nav (Mobile) */}
+        <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+          <aside className="space-y-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--ct-muted)]" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search settings..."
+                aria-label="Search settings"
+                className="w-full rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] py-2 pl-9 pr-3 text-xs text-[var(--ct-ink)] placeholder:text-[var(--ct-muted)]"
+              />
             </div>
 
-            <div>
-              <p className="text-xs font-semibold text-[var(--ct-muted)]">
-                Visual Palette Theme
-              </p>
-              <div className="mt-2.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {COLOR_THEMES.map((theme) => {
-                  const active = colorTheme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      onClick={() => setColorTheme(theme.id)}
-                      className={`ct-card-hover flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-all ${
-                        active
-                          ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-subtle)] shadow-sm'
-                          : 'border-[var(--ct-border)] bg-[var(--ct-surface)] hover:bg-[var(--ct-surface-subtle)]'
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between">
-                        <span className="flex -space-x-1.5">
-                          {theme.swatches.map((hex) => (
-                            <span
-                              key={hex}
-                              className="h-4 w-4 rounded-full ring-2 ring-[var(--ct-surface)]"
-                              style={{ backgroundColor: hex }}
-                            />
-                          ))}
-                        </span>
-                        {active && <CheckCircle2 className="h-4 w-4 text-[var(--ct-accent)]" />}
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold text-[var(--ct-ink)]">{theme.name}</p>
-                        <p className="mt-0.5 text-xs text-[var(--ct-muted)]">{theme.tagline}</p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="border-t border-[var(--ct-border)] pt-5">
-              <p className="text-xs font-semibold text-[var(--ct-muted)]">
-                Color Theme Mode
-              </p>
-              <div className="mt-2.5 grid gap-3 sm:grid-cols-3">
-                {(
-                  [
-                    {
-                      id: 'light' as ThemePreference,
-                      label: 'Light',
-                      desc: 'Clean civic slate & deep forest contrast',
-                      icon: Sun,
-                    },
-                    {
-                      id: 'dark' as ThemePreference,
-                      label: 'Dark',
-                      desc: 'Low-glare charcoal & pine surfaces',
-                      icon: Moon,
-                    },
-                    {
-                      id: 'system' as ThemePreference,
-                      label: 'System Default',
-                      desc: 'Follows your OS display preference',
-                      icon: Monitor,
-                    },
-                  ] as const
-                ).map((mode) => {
-                  const Icon = mode.icon;
-                  const active = themePreference === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      type="button"
-                      onClick={() => setThemePreference(mode.id)}
-                      className={`flex flex-col items-start gap-1.5 rounded-xl border p-4 text-left transition-colors ${
-                        active
-                          ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] dark:border-[var(--color-selection-border)] dark:bg-[var(--color-selection-background)]'
-                          : 'border-slate-200 bg-[var(--ct-canvas)] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:hover:bg-[var(--color-hover-background)]'
-                      }`}
-                    >
-                      <div className="flex w-full items-center justify-between">
-                        <Icon
-                          className={`h-4 w-4 ${
-                            active
-                              ? 'text-[var(--ct-accent)] dark:text-[var(--ct-accent)]'
-                              : 'text-[#475569] dark:text-slate-400'
-                          }`}
-                        />
-                        {active && (
-                          <CheckCircle2 className="h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
-                        )}
-                      </div>
-                      <span className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {mode.label}
-                      </span>
-                      <span className="text-xs text-[#475569] dark:text-slate-400">{mode.desc}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="border-t border-slate-100 pt-5 dark:border-[var(--ct-border)]">
-              <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
-                Interface Text Size
-              </p>
-              <div className="mt-2.5 flex flex-wrap gap-2">
-                {(
-                  [
-                    { id: '100' as TextScale, label: 'Standard (100%)' },
-                    { id: '112' as TextScale, label: 'Comfortable (112%)' },
-                    { id: '125' as TextScale, label: 'Large (125%)' },
-                  ] as const
-                ).map((opt) => (
+            {/* Mobile horizontal nav */}
+            <nav
+              aria-label="Settings sections"
+              className="flex gap-1.5 overflow-x-auto pb-2 lg:hidden"
+            >
+              {filteredSections.map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                return (
                   <button
-                    key={opt.id}
+                    key={item.id}
                     type="button"
-                    onClick={() => setTextScale(opt.id)}
-                    className={`rounded-lg border px-4 py-2 text-xs font-semibold transition-colors ${
-                      textScale === opt.id
-                        ? 'border-[var(--color-selection-border)] bg-[var(--ct-brand)] text-white dark:border-[var(--color-selection-border)] dark:bg-[var(--ct-brand)]'
-                        : 'border-slate-200 bg-white text-[#0F172A] hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[var(--color-hover-background)]'
+                    onClick={() => setActiveSection(item.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                      active
+                        ? 'ct-selected'
+                        : 'border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-muted)]'
                     }`}
                   >
-                    {opt.label}
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.label}
                   </button>
-                ))}
-              </div>
-            </div>
+                );
+              })}
+            </nav>
 
-            <div className="space-y-3 border-t border-slate-100 pt-5 dark:border-[var(--ct-border)]">
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
-                <div className="flex items-start gap-3">
-                  <Eye className="mt-0.5 h-4 w-4 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
-                  <div>
-                    <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      High Contrast Mode
+            {/* Desktop grouped sidebar */}
+            <nav
+              aria-label="Settings categories"
+              className="hidden space-y-4 rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-3 lg:block"
+            >
+              {(['Personal', 'Experience', 'Security & Data', 'Platform'] as const).map((group) => {
+                const groupItems = filteredSections.filter((s) => s.group === group);
+                if (groupItems.length === 0) return null;
+                return (
+                  <div key={group} className="space-y-1">
+                    <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ct-muted)]">
+                      {group}
                     </p>
-                    <p className="text-xs text-[#475569] dark:text-slate-400">
-                      Strengthens foreground-to-background contrast across controls, forms, and focus outlines.
-                    </p>
+                    {groupItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeSection === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setActiveSection(item.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition ${
+                            active
+                              ? 'ct-selected'
+                              : 'text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]'
+                          }`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={highContrast}
-                  onChange={(e) => setHighContrast(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-control-checked)]"
-                />
-              </label>
-
-              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
-                <div>
-                  <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                    Reduce Motion &amp; Transitions
-                  </p>
-                  <p className="text-xs text-[#475569] dark:text-slate-400">
-                    Minimizes CSS transitions and animated scroll behavior across dialogs and views.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={reducedMotion}
-                  onChange={(e) => setReducedMotion(e.target.checked)}
-                  className="h-4 w-4 accent-[var(--color-control-checked)]"
-                />
-              </label>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 3: Notification Preferences */}
-        {activeTab === 'notifications' && (
-          <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-              Civic Alert &amp; Notification Subscriptions
-            </h2>
-            <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-              Control which complaint lifecycle notifications are saved to your account feed.
-            </p>
-
-            {notifLoading ? (
-              <p className="mt-6 text-xs text-[#475569] dark:text-slate-400">
-                Loading notification settings...
-              </p>
-            ) : (
-              <form onSubmit={handleSaveNotificationPrefs} className="mt-5 space-y-3">
-                {(
-                  [
-                    {
-                      key: 'issueStatusUpdates' as const,
-                      title: 'Issue Status Transitions',
-                      desc: 'Alert me when a reported or followed issue moves between Under Review, Assigned, or In Progress.',
-                    },
-                    {
-                      key: 'assignmentUpdates' as const,
-                      title: 'Officer & Department Dispatches',
-                      desc: 'Notify when municipal departments or field officers accept or inspect a complaint.',
-                    },
-                    {
-                      key: 'commentsAndReplies' as const,
-                      title: 'Official Remarks & Public Comments',
-                      desc: 'Notify when officers request clarification or community members respond.',
-                    },
-                    {
-                      key: 'resolutionUpdates' as const,
-                      title: 'Resolution & Verification Requests',
-                      desc: 'Prompt me when after-repair photos are uploaded and citizen verification is ready.',
-                    },
-                    {
-                      key: 'departmentAnnouncements' as const,
-                      title: 'Department & Escalation Alerts',
-                      desc: 'SLA escalation notifications and ward-level municipal advisories.',
-                    },
-                    {
-                      key: 'systemNotifications' as const,
-                      title: 'System & Account Security Notices',
-                      desc: 'Platform updates, verification reminders, and account changes.',
-                    },
-                    {
-                      key: 'emailNotifications' as const,
-                      title: 'Email Digest Preference',
-                      desc: 'Opt-in preference for future municipal email digests when configured by administrators.',
-                    },
-                  ] as const
-                ).map((item) => (
-                  <label
-                    key={item.key}
-                    className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-[#475569] dark:text-slate-400">{item.desc}</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={notifPrefs[item.key]}
-                      onChange={(e) =>
-                        setNotifPrefs((prev) => ({ ...prev, [item.key]: e.target.checked }))
-                      }
-                      className="h-4 w-4 accent-[var(--color-control-checked)]"
-                    />
-                  </label>
-                ))}
-
-                <div className="pt-3">
-                  <button
-                    type="submit"
-                    disabled={notifSaving}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[var(--ct-brand)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
-                  >
-                    <Save className="h-4 w-4" />
-                    <span>{notifSaving ? 'Saving Preferences...' : 'Save Notification Settings'}</span>
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
-        )}
-
-        {/* Tab 4: Language & Region */}
-        {activeTab === 'language' && (
-          <section className="space-y-5 rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            <div>
-              <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                Language &amp; Indian Regional Formatting
-              </h2>
-              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-                CivicTrack India displays timestamps in Indian Standard Time (IST, Asia/Kolkata),
-                metrics in Indian number formatting, and supports bilingual English / Hindi labels.
-              </p>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`rounded-xl border p-4 text-left transition-colors ${
-                  language === 'en'
-                    ? 'ct-selected'
-                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
-                }`}
-              >
-                <p className="text-sm font-semibold text-[var(--ct-ink)]">
-                  English (India)
+                );
+              })}
+              {filteredSections.length === 0 && (
+                <p className="px-2 py-3 text-xs text-[var(--ct-muted)]">
+                  No matching settings found.
                 </p>
-                <p className="mt-1 text-xs text-[var(--ct-muted)]">
-                  Default civic taxonomy &amp; SLA administrative terminology
-                </p>
-              </button>
+              )}
+            </nav>
+          </aside>
 
-              <button
-                type="button"
-                onClick={() => setLanguage('hi')}
-                className={`rounded-xl border p-4 text-left transition-colors ${
-                  language === 'hi'
-                    ? 'ct-selected'
-                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
-                }`}
-              >
-                <p className="text-sm font-semibold text-[var(--ct-ink)]">
-                  हिन्दी (Hindi)
-                </p>
-                <p className="mt-1 text-xs text-[var(--ct-muted)]">
-                  द्विभाषी नेविगेशन, शिकायत प्रपत्र और नागरिक सहायता मार्गदर्शिका
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLanguage('bn')}
-                className={`rounded-xl border p-4 text-left transition-colors ${
-                  language === 'bn'
-                    ? 'ct-selected'
-                    : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] dark:bg-[var(--ct-surface-subtle)]'
-                }`}
-              >
-                <p className="text-sm font-semibold text-[var(--ct-ink)]">
-                  বাংলা (Bengali)
-                </p>
-                <p className="mt-1 text-xs text-[var(--ct-muted)]">
-                  বাংলা নেভিগেশন, বিভাগ এবং নাগরিক অভিযোগ ফর্ম
-                </p>
-              </button>
-            </div>
-
-            <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4 dark:bg-[var(--ct-surface-subtle)]">
-              <div>
-                <p className="text-sm font-semibold text-[var(--ct-ink)]">
-                  Simple Language Guidance
-                </p>
-                <p className="text-xs text-[var(--ct-muted)]">
-                  Prefer shorter, plain-language prompts and status explanations where available.
-                </p>
-              </div>
-              <input
-                type="checkbox"
-                checked={simpleLanguage}
-                onChange={(e) => setSimpleLanguage(e.target.checked)}
-                className="h-4 w-4 accent-[var(--color-control-checked)]"
+          {/* Active Section Content */}
+          <div className="min-w-0">
+            {activeSection === 'profile' && (
+              <ProfileSection
+                profile={profile}
+                privateInfo={privateInfo}
+                email={privateInfo?.email || firebaseUser?.email || ''}
+                fullName={fullName}
+                setFullName={setFullName}
+                phone={phone}
+                setPhone={setPhone}
+                address={address}
+                setAddress={setAddress}
+                indiaLoc={indiaLoc}
+                setIndiaLoc={setIndiaLoc}
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveProfile={handleSaveProfile}
+                onUpdateAvatar={handleUpdateAvatar}
+                saving={savingProfile || savingSettings}
               />
-            </label>
+            )}
 
-            <dl className="grid gap-4 rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] sm:grid-cols-3">
-              <div>
-                <dt className="text-[#475569] dark:text-slate-400">Timezone Standard</dt>
-                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  IST (UTC+05:30)
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#475569] dark:text-slate-400">Mobile Validation</dt>
-                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  +91 [6-9]XXXXXXXXX
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#475569] dark:text-slate-400">Postal Jurisdiction</dt>
-                <dd className="mt-1 font-mono font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                  6-digit PIN · 28 States &amp; 8 UTs
-                </dd>
-              </div>
-            </dl>
-          </section>
-        )}
+            {activeSection === 'account' && (
+              <AccountSection
+                firebaseUser={firebaseUser}
+                profile={profile}
+                privateInfo={privateInfo}
+                onResendVerification={resendVerification}
+                onRefreshSession={refreshSession}
+                onSendResetEmail={sendResetEmail}
+                onOpenDeactivate={() => setDeactivateOpen(true)}
+                onDeactivateAfterDeleteRequest={handleDeactivate}
+              />
+            )}
 
-        {/* Tab 5: Account & Security */}
-        {activeTab === 'security' && (
-          <div className="space-y-6">
-            <section className="rounded-xl border border-[var(--ct-border)] bg-white p-6 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-              <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                Email Verification &amp; Session Status
-              </h2>
-              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-                Signed in as{' '}
-                <strong className="font-mono text-[#0F172A] dark:text-[#F1F5F9]">
-                  {privateInfo?.email || firebaseUser?.email}
-                </strong>{' '}
-                · Account ID:{' '}
-                <span className="font-mono">{firebaseUser?.uid.slice(0, 12)}...</span>
-              </p>
+            {activeSection === 'security' && (
+              <SecurityPrivacySection
+                session={sessionSummary}
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveSettings={() => persistSettings()}
+                onSignOut={signOutUser}
+                saving={savingSettings}
+              />
+            )}
 
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                {firebaseUser?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                    <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                    Email Verified via Firebase Authentication
-                  </span>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await resendVerification();
-                        pushToast({ title: 'Verification link sent', variant: 'success' });
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-300"
-                    >
-                      <MailCheck className="h-3.5 w-3.5" />
-                      Resend Verification Email
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await refreshSession();
-                        pushToast({ title: 'Session refreshed', variant: 'info' });
-                      }}
-                      className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-medium text-[#0F172A] dark:border-[var(--ct-border)] dark:text-[#F1F5F9]"
-                    >
-                      Refresh Verification Status
-                    </button>
-                  </>
-                )}
-              </div>
-            </section>
+            {activeSection === 'appearance' && (
+              <AppearanceSection
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveSettings={() => persistSettings()}
+                saving={savingSettings}
+              />
+            )}
 
-            <section className="rounded-xl border border-red-200 bg-white p-6 dark:border-red-900/60 dark:bg-[var(--ct-surface)]">
-              <h2 className="font-display text-base font-semibold text-[#DC2626] dark:text-red-400">
-                Account Deactivation
-              </h2>
-              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
-                Deactivating your account suspends access to your workspace while preserving historical
-                municipal audit records.
-              </p>
-              <button
-                type="button"
-                onClick={() => setDeactivateOpen(true)}
-                className="mt-4 rounded-lg border border-red-200 px-4 py-2 text-xs font-semibold text-[#DC2626] hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/30"
-              >
-                Deactivate My Account
-              </button>
-            </section>
+            {activeSection === 'language' && (
+              <LanguageAccessibilitySection
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveSettings={() => persistSettings()}
+                saving={savingSettings}
+              />
+            )}
+
+            {activeSection === 'notifications' && (
+              <NotificationsSection
+                role={profile?.role || 'citizen'}
+                notifPrefs={notifPrefs}
+                setNotifPrefs={setNotifPrefs}
+                loading={notifLoading}
+                saving={notifSaving}
+                onSave={handleSaveNotificationPrefs}
+              />
+            )}
+
+            {activeSection === 'maps' && (
+              <LocationMapsSection
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveSettings={() => persistSettings()}
+                saving={savingSettings}
+              />
+            )}
+
+            {activeSection === 'preferences' && (
+              <PreferencesSection
+                profile={profile}
+                authorityLevel={authorityMember?.authorityLevel || actorLevel}
+                settings={settings}
+                onPatchSettings={patchSettings}
+                onSaveSettings={() => persistSettings()}
+                saving={savingSettings}
+              />
+            )}
+
+            {activeSection === 'connected' && <ConnectedServicesSection />}
+
+            {activeSection === 'data' && (
+              <DataPrivacySection
+                onGoToAccountDeletion={() => setActiveSection('account')}
+              />
+            )}
+
+            {activeSection === 'help' && <HelpSupportSection />}
           </div>
-        )}
+        </div>
       </div>
 
       <ConfirmDialog
@@ -829,7 +825,7 @@ export default function UserProfilePage() {
         message="Are you sure you want to deactivate your CivicTrack account? You will be signed out immediately."
         confirmLabel="Deactivate Account"
         destructive
-        loading={saving}
+        loading={savingProfile}
       />
     </DashboardLayout>
   );

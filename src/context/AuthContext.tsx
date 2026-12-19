@@ -16,6 +16,7 @@ import {
   fetchAuthorityMembership,
   updateUserProfileAndPrivateInfo,
 } from '../services/civicService';
+import { logoutBackendApi } from '../services/apiClient';
 import type { AuthorityMember, UserPrivateInfo, UserProfile } from '../types/civic';
 
 interface AuthContextValue {
@@ -243,10 +244,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [hydrateUserDocs]);
 
   const signOutUser = useCallback(async () => {
+    try {
+      await logoutBackendApi();
+    } catch {
+      // Proceed with client sign-out even if network call fails
+    }
     await signOut(auth);
     setProfile(null);
     setAuthorityMember(null);
     setPrivateInfo(null);
+    try {
+      window.sessionStorage.clear();
+    } catch {
+      // Ignore storage restrictions
+    }
   }, []);
 
   const updateProfileData = useCallback(

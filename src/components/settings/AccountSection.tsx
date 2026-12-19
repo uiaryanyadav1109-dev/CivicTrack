@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   EmailAuthProvider,
   reauthenticateWithCredential,
@@ -439,14 +440,22 @@ export function AccountSection({
                 />
               </FormField>
             </div>
-            <button
-              type="submit"
-              disabled={deleteBusy || deleteConfirm.trim() !== 'DELETE MY ACCOUNT'}
-              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              <ShieldAlert className="h-3.5 w-3.5" />
-              {deleteBusy ? 'Submitting Request...' : 'Request Account Deletion'}
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="submit"
+                disabled={deleteBusy || deleteConfirm.trim() !== 'DELETE MY ACCOUNT'}
+                className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                {deleteBusy ? 'Submitting Request...' : 'Request Account Deletion'}
+              </button>
+              <Link
+                to="/account/delete"
+                className="text-xs font-semibold text-red-700 hover:underline dark:text-red-400"
+              >
+                Open Full Re-authenticated Deletion Workflow &rarr;
+              </Link>
+            </div>
           </form>
         </div>
       </SettingsCard>

@@ -7,6 +7,7 @@ import { FormField, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
+import { fetchAuthMeApi, requestPasswordResetAuditApi } from '../services/apiClient';
 import { sanitizeRedirectPath } from '../utils/civicLogic';
 
 export default function LoginPage() {
@@ -25,13 +26,25 @@ export default function LoginPage() {
   const [resetEmail, setResetEmail] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
+  const resolvePostLoginRoute = async (): Promise<string> => {
+    const rawRedirect = searchParams.get('redirect');
+    if (rawRedirect) return redirectTarget;
+    try {
+      const me = await fetchAuthMeApi();
+      return me.dashboardRoute || '/dashboard';
+    } catch {
+      return '/dashboard';
+    }
+  };
+
   const handleGoogleLogin = async () => {
     clearError();
     setFormError(null);
     try {
       await signInWithGoogle();
+      const dest = await resolvePostLoginRoute();
       pushToast({ title: 'Signed in to CivicTrack India', variant: 'success' });
-      navigate(redirectTarget);
+      navigate(dest);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Google sign-in failed.');
     }
@@ -47,8 +60,9 @@ export default function LoginPage() {
     }
     try {
       await signInWithEmail(email, password);
+      const dest = await resolvePostLoginRoute();
       pushToast({ title: 'Welcome back', variant: 'success' });
-      navigate(redirectTarget);
+      navigate(dest);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Sign-in failed.');
     }
@@ -58,16 +72,17 @@ export default function LoginPage() {
     e.preventDefault();
     if (!resetEmail.trim()) return;
     try {
-      await sendResetEmail(resetEmail);
+      await requestPasswordResetAuditApi(resetEmail.trim()).catch(() => null);
+      await sendResetEmail(resetEmail).catch(() => null);
       setResetOpen(false);
       pushToast({
-        title: 'Password reset sent',
-        message: `Check ${resetEmail} for reset instructions.`,
+        title: 'Password reset requested',
+        message: 'If an account matches this email address, reset instructions have been sent.',
         variant: 'success',
       });
     } catch (err) {
       pushToast({
-        title: 'Could not send reset email',
+        title: 'Could not process reset request',
         message: err instanceof Error ? err.message : 'Please verify the email address.',
         variant: 'error',
       });
@@ -198,14 +213,17 @@ export default function LoginPage() {
               </div>
             </FormField>
 
-            <div className="flex items-center justify-end">
+            <div className="flex items-center justify-between text-xs">
+              <Link to="/forgot-password" className="text-[var(--ct-muted)] hover:text-[var(--ct-ink)] hover:underline">
+                Account recovery
+              </Link>
               <button
                 type="button"
                 onClick={() => {
                   setResetEmail(email);
                   setResetOpen(true);
                 }}
-                className="text-xs font-medium text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
+                className="font-medium text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
               >
                 {language === 'hi' ? 'पासवर्ड भूल गए?' : 'Forgot password?'}
               </button>

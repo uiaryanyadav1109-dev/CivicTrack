@@ -3651,8 +3651,8 @@ export async function saveNotificationPreferences(
         : '07:00',
     digestFrequency:
       prefs.digestFrequency === 'daily' || prefs.digestFrequency === 'weekly'
-        ? prefs.digestFrequency
-        : 'instant',
+        ? (prefs.digestFrequency as 'daily' | 'weekly')
+        : ('instant' as const),
     updatedAt: serverTimestamp(),
   };
   try {

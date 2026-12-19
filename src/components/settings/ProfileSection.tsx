@@ -253,8 +253,7 @@ export function ProfileSection({
             <IndiaLocationSelector
               value={indiaLoc}
               onChange={(next) => setIndiaLoc(next)}
-              showAddressDetails={false}
-              pinOptional
+              showHouseAndStreet={false}
             />
             <div className="mt-4">
               <FormField label="Street Address / House Details">

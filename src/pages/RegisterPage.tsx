@@ -7,20 +7,32 @@ import { FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
+import { validateRegistrationApi } from '../services/apiClient';
+import { isValidIndianMobile, normalizeIndianMobile } from '../utils/indiaGeo';
 
 export default function RegisterPage() {
-  const { signInWithGoogle, registerWithEmail, loading, error, clearError } = useAuth();
-  const { language } = useLanguage();
+  const {
+    signInWithGoogle,
+    registerWithEmail,
+    updateProfileData,
+    loading,
+    error,
+    clearError,
+  } = useAuth();
+  const { language, setLanguage } = useLanguage();
   const { pushToast } = useToast();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [registrationComplete, setRegistrationComplete] = useState(false);
 
   const handleGoogleRegister = async () => {
     clearError();
@@ -47,6 +59,11 @@ export default function RegisterPage() {
       setFormError('Please enter a valid email address.');
       return;
     }
+    const cleanPhone = phone.trim();
+    if (cleanPhone && !isValidIndianMobile(cleanPhone)) {
+      setFormError('Enter a valid 10-digit Indian mobile number (+91) or leave it blank.');
+      return;
+    }
     if (password.length < 6) {
       setFormError('Password must be at least 6 characters.');
       return;
@@ -55,15 +72,32 @@ export default function RegisterPage() {
       setFormError('Passwords do not match.');
       return;
     }
+    if (!acceptedTerms) {
+      setFormError('Please accept the CivicTrack Terms of Service and Privacy Policy.');
+      return;
+    }
 
     try {
+      await validateRegistrationApi({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: cleanPhone ? normalizeIndianMobile(cleanPhone) : '',
+        password,
+        acceptedTerms,
+      });
       await registerWithEmail({ fullName, email, password });
+      if (cleanPhone) {
+        await updateProfileData({
+          fullName: fullName.trim(),
+          phone: normalizeIndianMobile(cleanPhone),
+        }).catch(() => null);
+      }
+      setRegistrationComplete(true);
       pushToast({
         title: 'Account created',
         message: 'A verification link has been sent to your email address.',
         variant: 'success',
       });
-      navigate('/dashboard');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Registration failed.');
     }
@@ -160,29 +194,86 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <FormField label={language === 'hi' ? 'पूरा नाम' : 'Full Name'} htmlFor="reg-name" required>
-              <input
-                id="reg-name"
-                type="text"
-                autoComplete="name"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Aarav Sharma"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
-              />
-            </FormField>
+            {registrationComplete ? (
+              <div className="rounded-2xl border border-emerald-300/60 bg-emerald-50/60 p-6 text-center dark:border-emerald-800/60 dark:bg-emerald-950/20">
+                <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600 dark:text-emerald-400" />
+                <h2 className="mt-3 font-display text-lg font-bold text-[var(--ct-ink)]">
+                  Citizen Account Created
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--ct-muted)]">
+                  We sent a verification link to <strong className="font-mono text-[var(--ct-ink)]">{email}</strong>.
+                  Verify your email before submitting municipal complaints.
+                </p>
+                <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => navigate('/dashboard')}
+                    className="ct-btn-primary rounded-xl px-4 py-2 text-xs font-semibold"
+                  >
+                    Continue to Dashboard
+                  </button>
+                  <Link
+                    to="/account/status"
+                    className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] px-4 py-2 text-xs font-semibold text-[var(--ct-ink)]"
+                  >
+                    Check Verification Status
+                  </Link>
+                </div>
+              </div>
+            ) : (
+              <>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={language === 'hi' ? 'पूरा नाम' : 'Full Name'} htmlFor="reg-name" required>
+                <input
+                  id="reg-name"
+                  type="text"
+                  autoComplete="name"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Aarav Sharma"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
+                />
+              </FormField>
 
-            <FormField label={language === 'hi' ? 'ईमेल पता' : 'Email Address'} htmlFor="reg-email" required>
-              <input
-                id="reg-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="aarav.sharma@civictrack.in"
-                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
-              />
-            </FormField>
+              <FormField label="Preferred Language" htmlFor="reg-lang">
+                <select
+                  id="reg-lang"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value as 'en' | 'hi' | 'bn')}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
+                >
+                  <option value="en">English (India)</option>
+                  <option value="hi">हिन्दी (Hindi)</option>
+                  <option value="bn">বাংলা (Bengali)</option>
+                </select>
+              </FormField>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={language === 'hi' ? 'ईमेल पता' : 'Email Address'} htmlFor="reg-email" required>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="aarav.sharma@civictrack.in"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9] dark:focus:border-[var(--ct-accent)]"
+                />
+              </FormField>
+
+              <FormField label="Mobile Number (Optional)" htmlFor="reg-phone" hint="10-digit +91 mobile">
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-[#F1F5F9]"
+                />
+              </FormField>
+            </div>
 
             <FormField
               label={language === 'hi' ? 'पासवर्ड' : 'Password'}
@@ -262,6 +353,22 @@ export default function RegisterPage() {
               )}
             </FormField>
 
+            <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-3 text-xs text-[var(--ct-muted)]">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-control-checked)]"
+              />
+              <span>
+                I accept the CivicTrack India{' '}
+                <Link to="/transparency" className="font-semibold text-[var(--ct-accent)] hover:underline">
+                  Public Transparency &amp; Retention Policy
+                </Link>{' '}
+                and understand that submitted civic complaints are retained for municipal accountability.
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={loading}
@@ -275,6 +382,8 @@ export default function RegisterPage() {
                 ? 'नागरिक खाता बनाएं'
                 : 'Create Citizen Account'}
             </button>
+              </>
+            )}
           </form>
 
           <p className="mt-6 text-center text-sm text-[var(--ct-muted)]">

@@ -14,6 +14,14 @@ import {
   validateImageBuffer,
 } from './validation';
 import { evaluateIssueAbuseRisk } from './services/abuseGuard';
+import {
+  buildUserIssuesCsv,
+  getConnectedServicesStatus,
+  sanitizeUserSettingsPayload,
+} from './services/settingsService';
+import { sanitizePreferencePayload } from './services/notificationService';
+import { resolveDashboardRouteForRole } from './routes/authRoutes';
+import { renderAuthEmailTemplate } from './services/authEmailTemplates';
 import { sanitizeRedirectPath } from '../src/utils/civicLogic';
 
 test('env validation catches VITE_-prefixed secrets and wildcard CORS origins', () => {
@@ -115,4 +123,64 @@ test('evaluateIssueAbuseRisk flags spam links and repeated bursts while keeping 
   assert.equal(spam.requiresHumanReview, true);
   assert.ok(spam.signals.includes('multiple_external_links'));
   assert.ok(spam.signals.includes('repeated_character_spam'));
+});
+
+test('sanitizeUserSettingsPayload prevents mass assignment and enforces bounds', () => {
+  const sanitized = sanitizeUserSettingsPayload('auth-user-123', {
+    uid: 'attacker-uid',
+    role: 'admin',
+    organizationId: 'org-hijack',
+    departmentId: 'dept-hijack',
+    colorTheme: 'sunset',
+    defaultMapZoom: 99,
+    dateOfBirth: 'invalid-date',
+    profileVisibility: 'invalid_mode',
+  }) as unknown as Record<string, unknown>;
+
+  assert.equal(sanitized.uid, 'auth-user-123');
+  assert.equal('role' in sanitized, false);
+  assert.equal('organizationId' in sanitized, false);
+  assert.equal('departmentId' in sanitized, false);
+  assert.equal(sanitized.colorTheme, 'sunset');
+  assert.equal(sanitized.defaultMapZoom, 18);
+  assert.equal(sanitized.dateOfBirth, '');
+  assert.equal(sanitized.profileVisibility, 'authority_only');
+});
+
+test('getConnectedServicesStatus never leaks secrets and buildUserIssuesCsv prevents formula injection', () => {
+  const services = getConnectedServicesStatus();
+  const serialized = JSON.stringify(services);
+  assert.ok(services.length >= 4);
+  assert.ok(!/AIza[0-9A-Za-z_-]{15,}/.test(serialized));
+  assert.ok(!/gnf_[0-9A-Za-z_-]{10,}/.test(serialized));
+
+  const csv = buildUserIssuesCsv([
+    {
+      complaintNumber: 'CT-2026-001',
+      title: '=CMD("calc")',
+      categoryName: 'Roads',
+      status: 'Submitted',
+      priority: 'High',
+    },
+  ]);
+  assert.ok(csv.includes("'=CMD"));
+
+  const prefs = sanitizePreferencePayload('user-1', { securityAlerts: false }) as {
+    securityAlerts?: boolean;
+  };
+  assert.equal(prefs.securityAlerts, true);
+});
+
+test('resolveDashboardRouteForRole and renderAuthEmailTemplate enforce role routing and XSS escaping', () => {
+  assert.equal(resolveDashboardRouteForRole('admin'), '/admin');
+  assert.equal(resolveDashboardRouteForRole('authority'), '/authority');
+  assert.equal(resolveDashboardRouteForRole('citizen'), '/dashboard');
+
+  const email = renderAuthEmailTemplate('welcome', {
+    recipientName: '<script>alert(1)</script>',
+    actionUrl: 'https://civictrack.in/login',
+  });
+  assert.ok(!email.html.includes('<script>'));
+  assert.ok(email.html.includes('&lt;script&gt;'));
+  assert.ok(email.subject.includes('CivicTrack India'));
 });

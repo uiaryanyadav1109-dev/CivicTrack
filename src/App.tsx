@@ -13,6 +13,9 @@ import LandingPage from './pages/LandingPage';
 // Lazy-loaded route chunks reduce initial bundle download and isolate heavy map/admin modules
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const AccountStatusPage = lazy(() => import('./pages/AccountStatusPage'));
+const DeleteAccountPage = lazy(() => import('./pages/DeleteAccountPage'));
 const CitizenDashboardPage = lazy(() => import('./pages/CitizenDashboardPage'));
 const ReportIssuePage = lazy(() => import('./pages/ReportIssuePage'));
 const MyReportsPage = lazy(() => import('./pages/MyReportsPage'));
@@ -56,6 +59,16 @@ export default function App() {
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                  <Route path="/account/status" element={<AccountStatusPage />} />
+                  <Route
+                    path="/account/delete"
+                    element={
+                      <ProtectedRoute>
+                        <DeleteAccountPage />
+                      </ProtectedRoute>
+                    }
+                  />
                   <Route path="/map" element={<InteractiveMapPage />} />
                   <Route path="/nearby" element={<NearbyIssuesPage />} />
                   <Route path="/help" element={<CivicHelpPage />} />

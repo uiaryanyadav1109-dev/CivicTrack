@@ -6,7 +6,17 @@ import { isValidMapTilerKey } from '../../src/utils/mapConfig';
 import { getConfiguredProjectId } from '../authMiddleware';
 import { getSafeEnvDiagnostics, validateServerEnv } from '../env';
 import { isGeniffyConfigured } from './geniffyService';
-import { escapeCsvCell } from '../validation';
+
+function escapeCsvCell(value: unknown): string {
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
 
 export function getDefaultUserSettings(uid: string): UserSettings {
   return {

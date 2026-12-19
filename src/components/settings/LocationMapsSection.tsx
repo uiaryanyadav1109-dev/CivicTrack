@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Compass, Layers, MapPin, Navigation } from 'lucide-react';
-import { BASEMAP_STORAGE_KEY, getBasemapPresets, type BasemapId } from '../../utils/mapConfig';
+import { BASEMAP_STORAGE_KEY, createBasemapPresets, type BasemapId } from '../../utils/mapConfig';
 import { SettingsCard, SettingsSectionHeader, SettingsToggle } from './SettingsPrimitives';
 import type { DistanceUnit, PublicLocationPrecision, UserSettings } from '../../types/civic';
 
@@ -17,7 +17,7 @@ export function LocationMapsSection({
   onSaveSettings,
   saving,
 }: LocationMapsSectionProps) {
-  const presets = getBasemapPresets();
+  const presets = Object.values(createBasemapPresets());
   const [geoStatus, setGeoStatus] = useState<string | null>(null);
 
   const handleSelectBasemap = (id: BasemapId) => {

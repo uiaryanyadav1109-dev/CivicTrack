@@ -872,3 +872,61 @@ export async function revokeSessionsApi(): Promise<{
   return parseJsonResponse(res);
 }
 
+// --- Authentication Lifecycle API ---
+
+export async function fetchAuthMeApi(): Promise<{
+  role: string;
+  departmentId?: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
+  authorityLevel?: string;
+  isActive: boolean;
+  dashboardRoute: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/auth/me', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function validateRegistrationApi(params: {
+  fullName: string;
+  email: string;
+  phone?: string;
+  password: string;
+  acceptedTerms: boolean;
+}): Promise<{ valid: boolean; assignedRole: 'citizen' }> {
+  const res = await fetch('/api/auth/registration-check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function requestPasswordResetAuditApi(
+  email: string
+): Promise<{ accepted: boolean; message: string }> {
+  const res = await fetch('/api/auth/password-reset-request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email }),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function logoutBackendApi(): Promise<{
+  loggedOut: boolean;
+  revokedRefreshTokens: boolean;
+  clearedAt: string;
+}> {
+  const headers = await getOptionalAuthHeaders();
+  if (!headers.Authorization) {
+    return { loggedOut: true, revokedRefreshTokens: false, clearedAt: new Date().toISOString() };
+  }
+  const res = await fetch('/api/auth/logout', {
+    method: 'POST',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+
