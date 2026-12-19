@@ -724,9 +724,13 @@ export async function createCivicIssue(params: {
   }
 
   try {
-    const coreBatch = writeBatch(db);
-    coreBatch.set(issueRef, issuePayload);
-    coreBatch.set(historyRef, {
+    await setDoc(issueRef, issuePayload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
+  }
+
+  try {
+    await setDoc(historyRef, {
       issueId: id,
       previousStatus: 'New',
       newStatus: 'Submitted',
@@ -736,9 +740,8 @@ export async function createCivicIssue(params: {
       remarks: 'Complaint registered by citizen via CivicTrack India intake.',
       createdAt: serverTimestamp(),
     });
-    await coreBatch.commit();
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
+  } catch (historyError) {
+    console.warn('Initial issue history write skipped:', historyError);
   }
 
   try {
