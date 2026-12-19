@@ -1,6 +1,9 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
+dotenv.config();
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { getConfiguredProjectId } from './server/authMiddleware';

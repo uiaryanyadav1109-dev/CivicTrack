@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getConfiguredProjectId } from '../authMiddleware';
 import { isValidMapTilerKey } from '../../src/utils/mapConfig';
 import { getSafeEnvDiagnostics, validateServerEnv } from '../env';
+import { isGeniffyConfigured } from '../services/geniffyService';
 import { buildOpenApiSpec, escapeHtml } from '../validation';
 
 export function createHealthRouter(): Router {
@@ -17,6 +18,7 @@ export function createHealthRouter(): Router {
       version: '1.0.0',
       firebaseProjectId: getConfiguredProjectId() || null,
       geminiConfigured: safeDiagnostics.geminiConfigured,
+      geniffyConfigured: isGeniffyConfigured(),
       emailConfigured: safeDiagnostics.emailConfigured,
       mapProviderMode: isValidMapTilerKey(process.env.VITE_MAPTILER_KEY)
         ? 'maptiler_enhanced'

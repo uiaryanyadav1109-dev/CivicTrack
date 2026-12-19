@@ -25,6 +25,11 @@ import {
 } from '../geminiService';
 import { requireActiveAccount } from '../middleware/accountGuard';
 import { aiRateLimiter } from '../middleware/rateLimiters';
+import {
+  fetchGeniffyBriefing,
+  isGeniffyConfigured,
+  recordGeniffyInteraction,
+} from '../services/geniffyService';
 import { sanitizeInternalErrorMessage, sanitizePlainText } from '../validation';
 
 export function handleAiError(res: express.Response, error: unknown) {
@@ -352,15 +357,33 @@ export function createAiRouter(): Router {
         }
 
         const { issues, source } = await fetchIssuesFromFirestoreRest();
+        const memorySpaceId =
+          actor.role === 'authority' && actor.departmentId
+            ? `dept_${actor.departmentId}`
+            : `admin_${req.authUser!.uid}`;
+        const memoryBriefing = await fetchGeniffyBriefing(memorySpaceId, question);
+        const enrichedQuestion = memoryBriefing
+          ? `${question}\n\n[Prior operational context]: ${memoryBriefing}`
+          : question;
+
         const result = await askAuthorityAssistantWithAI({
-          question,
+          question: enrichedQuestion,
           issues,
           roleContext: actor.role === 'admin' ? 'admin' : 'authority',
           departmentFilter:
             actor.role === 'authority' && actor.departmentId ? actor.departmentId : undefined,
         });
+
+        if (isGeniffyConfigured()) {
+          void recordGeniffyInteraction(
+            memorySpaceId,
+            `Authority Q: ${question}\nSummary: ${result.answer.slice(0, 600)}`
+          );
+        }
+
         res.json({
           ...result,
+          memoryEnabled: isGeniffyConfigured(),
           dataSource: source,
           scope: actor.role === 'authority' && actor.departmentId ? actor.departmentId : 'city-wide',
         });
