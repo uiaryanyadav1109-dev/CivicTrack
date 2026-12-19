@@ -6,7 +6,7 @@ import {
   STATUS_HELP_DEFINITIONS,
   WALKTHROUGH_UI_LABELS,
   type OnboardingTourId,
-} from './onboardingTours';
+} from '../data/onboardingTours';
 
 test('ONBOARDING_TOURS defines all 6 role & visitor tours with unique steps and valid checkpoints', () => {
   const expectedTours: OnboardingTourId[] = [
