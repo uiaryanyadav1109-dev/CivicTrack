@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { PublicFooter } from '../components/PublicFooter';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import {
@@ -70,30 +71,30 @@ export default function PublicAnalyticsPage() {
   const kpis = payload?.kpis;
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <div className="print:hidden">
         <Navbar />
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="print:hidden flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)]">
               CivicTrack {t.brandCountry} · Open Accountability
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] sm:text-3xl">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[var(--ct-ink)] sm:text-3xl">
               {t.analyticsPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.analyticsPageSubtitle}</p>
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">{t.analyticsPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <a
               href={buildPublicAnalyticsCsvUrl(filters)}
               download="civictrack-india-public-analytics.csv"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+              className="ct-neu ct-btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
             >
-              <Download className="h-3.5 w-3.5 text-[#14532D] dark:text-emerald-400" />
+              <Download className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
               <span>Export Public CSV</span>
             </a>
             <CivicPrintReportButton />
@@ -430,6 +431,7 @@ export default function PublicAnalyticsPage() {
           </>
         ) : null}
       </main>
+      <PublicFooter />
     </div>
   );
 }

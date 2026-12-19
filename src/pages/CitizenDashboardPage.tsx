@@ -151,7 +151,7 @@ export default function CitizenDashboardPage() {
       actions={
         <Link
           to="/report"
-          className="inline-flex h-[38px] items-center gap-2 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+          className="ct-brand-gradient ct-btn-press inline-flex h-[38px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white whitespace-nowrap shadow-sm hover:brightness-110"
         >
           <FilePlus2 className="h-4 w-4" />
           {t.navReportIssue}
@@ -159,6 +159,41 @@ export default function CitizenDashboardPage() {
       }
     >
       <div className="space-y-6">
+        {/* Personalized Welcome Bento Banner */}
+        <section className="ct-paper ct-soft-gradient flex flex-col justify-between gap-4 rounded-2xl p-6 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--ct-accent)]">
+              Citizen Civic Workspace
+            </p>
+            <h2 className="mt-1 font-display text-xl font-bold text-[var(--ct-ink)] sm:text-2xl">
+              {language === 'hi'
+                ? `नमस्ते, ${profile?.fullName || 'नागरिक'}`
+                : `Welcome back, ${profile?.fullName || 'Citizen'}`}
+            </h2>
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">
+              {language === 'hi'
+                ? 'अपनी शिकायतों की स्थिति देखें, नई समस्या दर्ज करें, या अपने वार्ड का मानचित्र देखें।'
+                : 'Track active municipal repairs, review before-and-after evidence, or explore reports in your ward.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/map"
+              className="ct-neu ct-btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+              <span>Explore Map</span>
+            </Link>
+            <Link
+              to="/nearby"
+              className="ct-neu ct-btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+            >
+              <Compass className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+              <span>Nearby Issues</span>
+            </Link>
+          </div>
+        </section>
+
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label={t.kpiTotalSubmitted}

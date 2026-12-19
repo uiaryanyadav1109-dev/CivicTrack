@@ -1,9 +1,51 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
+export type ColorThemeId = 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper';
 export type TextScale = '100' | '112' | '125';
 
+export interface ColorThemeOption {
+  id: ColorThemeId;
+  name: string;
+  tagline: string;
+  swatches: [string, string, string];
+}
+
+export const COLOR_THEMES: ColorThemeOption[] = [
+  {
+    id: 'aurora',
+    name: 'Aurora Civic',
+    tagline: 'Indigo, violet, and cyan gradient highlights',
+    swatches: ['#312E81', '#7C3AED', '#06B6D4'],
+  },
+  {
+    id: 'emerald',
+    name: 'Emerald Republic',
+    tagline: 'Deep forest, emerald, and lime civic accents',
+    swatches: ['#064E3B', '#10B981', '#84CC16'],
+  },
+  {
+    id: 'sunset',
+    name: 'Sunset Heritage',
+    tagline: 'Rosewood, warm coral, and amber highlights',
+    swatches: ['#9D174D', '#F97316', '#F59E0B'],
+  },
+  {
+    id: 'midnight',
+    name: 'Midnight GovTech',
+    tagline: 'Deep navy, cobalt blue, and teal accents',
+    swatches: ['#172554', '#2563EB', '#0D9488'],
+  },
+  {
+    id: 'paper',
+    name: 'Minimal Paper',
+    tagline: 'Editorial monochrome paper with crisp slate ink',
+    swatches: ['#111827', '#64748B', '#F1F5F9'],
+  },
+];
+
 const THEME_KEY = 'civictrack_theme';
+const COLOR_THEME_KEY = 'civictrack_color_theme';
 const SCALE_KEY = 'civictrack_text_scale';
 const CONTRAST_KEY = 'civictrack_high_contrast';
 const MOTION_KEY = 'civictrack_reduced_motion';
@@ -13,6 +55,8 @@ interface ThemePreferencesContextValue {
   resolvedTheme: 'light' | 'dark';
   setThemePreference: (pref: ThemePreference) => void;
   cycleTheme: () => void;
+  colorTheme: ColorThemeId;
+  setColorTheme: (theme: ColorThemeId) => void;
   textScale: TextScale;
   setTextScale: (scale: TextScale) => void;
   highContrast: boolean;
@@ -31,6 +75,24 @@ function readInitialTheme(): ThemePreference {
     // Ignore storage read restrictions
   }
   return 'system';
+}
+
+function readInitialColorTheme(): ColorThemeId {
+  try {
+    const val = window.localStorage.getItem(COLOR_THEME_KEY);
+    if (
+      val === 'aurora' ||
+      val === 'emerald' ||
+      val === 'sunset' ||
+      val === 'midnight' ||
+      val === 'paper'
+    ) {
+      return val;
+    }
+  } catch {
+    // Ignore storage read restrictions
+  }
+  return 'aurora';
 }
 
 function readInitialScale(): TextScale {
@@ -53,6 +115,7 @@ function readInitialBool(key: string): boolean {
 
 export function ThemePreferencesProvider({ children }: { children: ReactNode }) {
   const [themePreference, setThemePreferenceState] = useState<ThemePreference>(readInitialTheme);
+  const [colorTheme, setColorThemeState] = useState<ColorThemeId>(readInitialColorTheme);
   const [systemDark, setSystemDark] = useState<boolean>(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -81,6 +144,11 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
     const root = document.documentElement;
     root.classList.toggle('dark', resolvedTheme === 'dark');
   }, [resolvedTheme]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-color-theme', colorTheme);
+  }, [colorTheme]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -124,6 +192,15 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
     setThemePreference(next);
   }, [resolvedTheme, setThemePreference, themePreference]);
 
+  const setColorTheme = useCallback((nextTheme: ColorThemeId) => {
+    setColorThemeState(nextTheme);
+    try {
+      window.localStorage.setItem(COLOR_THEME_KEY, nextTheme);
+    } catch {
+      // Ignore storage write error
+    }
+  }, []);
+
   const setTextScale = useCallback((scale: TextScale) => {
     setTextScaleState(scale);
     try {
@@ -158,6 +235,8 @@ export function ThemePreferencesProvider({ children }: { children: ReactNode }) 
         resolvedTheme,
         setThemePreference,
         cycleTheme,
+        colorTheme,
+        setColorTheme,
         textScale,
         setTextScale,
         highContrast,

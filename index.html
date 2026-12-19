@@ -20,25 +20,7 @@
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='7' fill='%2314532D'/%3E%3Cpath d='M14 6.5C10.96 6.5 8.5 8.96 8.5 12C8.5 16.12 14 21.5 14 21.5C14 21.5 19.5 16.12 19.5 12C19.5 8.96 17.04 6.5 14 6.5Z' stroke='%2310B981' stroke-width='2' fill='none'/%3E%3Ccircle cx='14' cy='12' r='2.2' fill='%23FFFFFF'/%3E%3C/svg%3E"
     />
-    <script>
-      (function () {
-        try {
-          var root = document.documentElement;
-          var pref = localStorage.getItem('civictrack_theme') || 'system';
-          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var dark = pref === 'dark' || (pref === 'system' && sysDark);
-          root.classList.toggle('dark', dark);
-          var scale = localStorage.getItem('civictrack_text_scale');
-          if (scale === '112' || scale === '125') root.setAttribute('data-text-scale', scale);
-          if (localStorage.getItem('civictrack_high_contrast') === 'true') {
-            root.setAttribute('data-high-contrast', 'true');
-          }
-          if (localStorage.getItem('civictrack_reduced_motion') === 'true') {
-            root.setAttribute('data-reduced-motion', 'true');
-          }
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

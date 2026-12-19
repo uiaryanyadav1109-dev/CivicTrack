@@ -419,19 +419,19 @@ export default function InteractiveMapPage() {
   }, [isFullscreenMap, showFilterRail]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
-      <main className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
         {/* Compact GIS Portal Header */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)]">
               Live Spatial Portal · India
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-slate-100">
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
               {t.mapPageTitle}
             </h1>
-            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.mapPageSubtitle}</p>
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">{t.mapPageSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -510,9 +510,9 @@ export default function InteractiveMapPage() {
         <div className="mt-4 space-y-3">
           <DataSourceNotice source={source} compact />
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 dark:border-[#1F2E2A] dark:bg-[#111917]">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-              <form onSubmit={handlePlaceSearch} className="relative flex flex-1 gap-2">
+          <div className="ct-paper rounded-2xl p-3.5">
+            <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+              <form onSubmit={handlePlaceSearch} className="relative flex min-w-[240px] flex-1 gap-2">
                 <div className="relative flex-1">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B] dark:text-slate-400" />
                   <input
@@ -709,7 +709,7 @@ export default function InteractiveMapPage() {
           {showFilterRail && !isFullscreenMap && (
             <aside
               aria-label="Map attribute and spatial filters"
-              className="order-3 rounded-xl border border-[#E2E8F0] bg-white p-4 lg:order-1 lg:col-span-3 dark:border-[#1F2E2A] dark:bg-[#111917]"
+              className="ct-paper order-3 rounded-2xl p-4 lg:order-1 lg:col-span-3"
             >
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#1F2E2A]">
                 <div className="flex items-center gap-2">
@@ -757,6 +757,12 @@ export default function InteractiveMapPage() {
                       const stObj = findStateUtByName(next);
                       if (stObj) {
                         setFlyToTarget({ ...stObj.center, zoom: stObj.zoom });
+                      } else if (next === 'all') {
+                        setFlyToTarget({
+                          lat: INDIA_DEFAULT_CENTER[0],
+                          lng: INDIA_DEFAULT_CENTER[1],
+                          zoom: 5,
+                        });
                       }
                     }}
                     className="w-full rounded-lg border border-slate-200 bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#0F172A] dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100"
@@ -839,13 +845,22 @@ export default function InteractiveMapPage() {
                       onChange={(e) => {
                         const val = Number(e.target.value);
                         setRadiusKm(val);
-                        if (val > 0 && !userLocation) {
-                          setUserLocation({
-                            lat: INDIA_DEFAULT_CENTER[0],
-                            lng: INDIA_DEFAULT_CENTER[1],
-                          });
+                        if (val === 0) {
+                          setGeoStatusMessage(null);
+                          return;
+                        }
+                        if (!userLocation) {
+                          const selectedState = findStateUtByName(stateFilter);
+                          const center = flyToTarget
+                            ? { lat: flyToTarget.lat, lng: flyToTarget.lng }
+                            : selectedState
+                            ? selectedState.center
+                            : { lat: INDIA_DEFAULT_CENTER[0], lng: INDIA_DEFAULT_CENTER[1] };
+                          setUserLocation(center);
                           setGeoStatusMessage(
-                            `Filtering within ${val} km of map center (click Locate Me for your GPS).`
+                            `Filtering within ${val} km of ${
+                              selectedState ? selectedState.name : 'map center'
+                            } (click Locate Me for your GPS).`
                           );
                         }
                       }}
@@ -880,7 +895,23 @@ export default function InteractiveMapPage() {
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setOpenOnly((v) => !v)}
+                      onClick={() =>
+                        setOpenOnly((v) => {
+                          const next = !v;
+                          if (
+                            next &&
+                            (statusFilter === 'Resolved' ||
+                              statusFilter === 'Awaiting Citizen Confirmation' ||
+                              statusFilter === 'Verified' ||
+                              statusFilter === 'Closed' ||
+                              statusFilter === 'Rejected' ||
+                              statusFilter === 'Duplicate')
+                          ) {
+                            setStatusFilter('all');
+                          }
+                          return next;
+                        })
+                      }
                       aria-pressed={openOnly}
                       className={`rounded-md border px-2.5 py-1 font-medium transition-colors ${
                         openOnly

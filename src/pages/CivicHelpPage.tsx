@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { PublicFooter } from '../components/PublicFooter';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { useLanguage } from '../context/LanguageContext';
 import { askCivicHelpAssistant } from '../services/apiClient';
@@ -91,20 +92,20 @@ export default function CivicHelpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)]">
               Citizen Guidance &amp; Helplines
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] sm:text-3xl">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[var(--ct-ink)] sm:text-3xl">
               {language === 'hi'
                 ? 'CivicTrack भारत — सहायता केंद्र और ज्ञान मार्गदर्शिका'
                 : 'CivicTrack India — Help & Knowledge Center'}
             </h1>
-            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">
               {language === 'hi'
                 ? 'शिकायत प्रक्रिया, आधिकारिक भारतीय हेल्पलाइन और एआई मार्गदर्शन सहायता।'
                 : 'Step-by-step guidance on civic reporting, appeals, privacy safeguards, and verified Indian emergency contacts.'}
@@ -112,7 +113,7 @@ export default function CivicHelpPage() {
           </div>
           <Link
             to="/report"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+            className="ct-btn-press ct-brand-gradient inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-110"
           >
             <span>Report an Issue</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -125,10 +126,10 @@ export default function CivicHelpPage() {
         </div>
 
         {/* Interactive Gemini Civic Knowledge Assistant */}
-        <section className="mt-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+        <section className="ct-paper mt-6 rounded-2xl p-6">
           <div className="flex items-center gap-2">
-            <HelpCircle className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
-            <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+            <HelpCircle className="h-4 w-4 text-[var(--ct-accent)]" />
+            <h2 className="font-display text-lg font-semibold text-[var(--ct-ink)]">
               {language === 'hi'
                 ? 'नागरिक प्रक्रिया सहायक (Gemini AI)'
                 : 'Civic Process Assistant (Verified Platform Workflows)'}
@@ -299,6 +300,7 @@ export default function CivicHelpPage() {
           </div>
         </section>
       </main>
+      <PublicFooter />
     </div>
   );
 }

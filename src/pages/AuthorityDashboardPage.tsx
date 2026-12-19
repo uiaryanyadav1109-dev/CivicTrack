@@ -313,7 +313,7 @@ export default function AuthorityDashboardPage() {
                 <p className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
                   {activeDepartment ? activeDepartment.departmentName : 'Municipal Operations'}
                 </p>
-                <span className="rounded-md bg-slate-100 dark:bg-[#16211E] px-2 py-0.5 text-[11px] font-semibold text-[#14532D] dark:text-emerald-400">
+                <span className="ct-soft-gradient rounded-md border border-[var(--ct-border)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ct-accent)]">
                   {authorityLevelLabel}
                 </span>
               </div>
@@ -350,10 +350,10 @@ export default function AuthorityDashboardPage() {
             {(() => {
               const dispatchSection =
                 isFieldOfficer || (fieldTasks && fieldTasks.stops.length > 0) ? (
-                  <section className="rounded-xl border border-emerald-200 dark:border-[#243631] bg-white dark:bg-[#111917] p-6">
+                  <section className="ct-paper rounded-2xl p-6">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-[#14532D] dark:text-emerald-400">
+                        <div className="ct-soft-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--ct-border)] text-[var(--ct-accent)]">
                           <Compass className="h-4.5 w-4.5" />
                         </div>
                         <div>

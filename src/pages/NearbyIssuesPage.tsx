@@ -11,6 +11,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { PublicFooter } from '../components/PublicFooter';
 import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { PriorityIndicator, StatusBadge, DataSourceNotice } from '../components/StatusAndPriority';
@@ -294,20 +295,20 @@ export default function NearbyIssuesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)]">
               Ward &amp; PIN Discovery
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-slate-100">
+            <h1 className="mt-1 font-display text-2xl font-bold text-[var(--ct-ink)] sm:text-3xl">
               {language === 'hi'
                 ? 'आसपास के नागरिक मुद्दे और सामुदायिक समर्थन'
                 : 'Nearby Civic Issues & Community Support'}
             </h1>
-            <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">
+            <p className="mt-1 text-sm text-[var(--ct-muted)]">
               {language === 'hi'
                 ? 'अपने शहर, वार्ड या पिन कोड की शिकायतें देखें, समर्थन करें, या डुप्लिकेट रिपोर्ट से बचने के लिए अपडेट फॉलो करें।'
                 : 'Discover public reports near your ward, PIN code, or city. Endorse existing issues to avoid duplicates or follow updates.'}
@@ -316,13 +317,13 @@ export default function NearbyIssuesPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/map"
-              className="inline-flex min-h-[38px] items-center rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+              className="ct-neu ct-btn-press inline-flex min-h-[38px] items-center rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
             >
               Open Live India Map
             </Link>
             <Link
               to="/report"
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#14532D] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-700 dark:hover:bg-emerald-600"
+              className="ct-brand-gradient ct-btn-press inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm hover:brightness-110"
             >
               <span>Report New Issue</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -637,6 +638,7 @@ export default function NearbyIssuesPage() {
           )}
         </section>
       </main>
+      <PublicFooter />
     </div>
   );
 }

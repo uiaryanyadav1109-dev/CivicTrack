@@ -40,7 +40,7 @@ export function CategoryBreakdownChart({
                 style={{ width: `${totalPct}%` }}
               >
                 <div
-                  className="h-full rounded-full bg-[#10B981]"
+                  className="ct-brand-gradient h-full rounded-full transition-all duration-500"
                   style={{ width: `${resolvedPct}%` }}
                 />
               </div>

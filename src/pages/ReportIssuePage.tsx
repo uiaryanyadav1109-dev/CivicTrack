@@ -1044,15 +1044,15 @@ export default function ReportIssuePage() {
   const provenanceMeta = getOriginProvenanceLabel(locationSource);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+            <p className="text-xs font-semibold text-[var(--ct-accent)]">
               Citizen Issue Intake
             </p>
-            <h1 className="mt-1 font-display text-2xl font-bold text-balance text-[#0F172A] sm:text-3xl dark:text-slate-100">
+            <h1 className="mt-1 font-display text-2xl font-bold text-balance text-[var(--ct-ink)] sm:text-3xl">
               {t.reportPageTitle}
             </h1>
             <p className="mt-1 text-sm text-[#475569] dark:text-slate-400">{t.reportPageSubtitle}</p>

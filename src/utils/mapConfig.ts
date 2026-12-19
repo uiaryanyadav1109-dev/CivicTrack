@@ -338,11 +338,8 @@ export const BASEMAP_PRESETS: Record<BasemapId, BasemapPreset> = createBasemapPr
 
 export const MAP_STYLE_SELECTOR_IDS: SelectableMapStyle[] = [
   'street',
-  'light',
   'dark',
-  'terrain',
   'satellite',
-  'hybrid',
 ];
 
 export function resolveBasemapPreset(

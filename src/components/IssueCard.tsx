@@ -12,7 +12,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
   const categoryLabel = translateCategoryName(issue.categoryId, issue.categoryName);
 
   return (
-    <article className="ct-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 hover:border-slate-300 dark:border-[#1F2E2A] dark:bg-[#111917] dark:hover:border-emerald-800/70">
+    <article className="ct-paper ct-card-hover group flex flex-col justify-between rounded-2xl p-5">
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#64748B] dark:text-slate-400">
@@ -33,7 +33,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
 
         <Link
           to={`/issues/${issue.id}`}
-          className="mt-3 block font-display text-base font-semibold leading-snug text-[#0F172A] transition-colors group-hover:text-[#14532D] dark:text-slate-100 dark:group-hover:text-emerald-400"
+          className="mt-3 block font-display text-base font-semibold leading-snug text-[var(--ct-ink)] transition-colors group-hover:text-[var(--ct-accent)]"
         >
           {issue.title}
         </Link>

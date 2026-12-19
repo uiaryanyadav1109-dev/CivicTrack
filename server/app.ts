@@ -107,17 +107,31 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
   });
 
   app.use(
-    cors({
-      origin: (origin, callback) => {
-        if (isOriginAllowed(origin, envReport.allowedOrigins, process.env.NODE_ENV)) {
-          callback(null, true);
-        } else {
-          callback(new Error('Origin not permitted by CORS policy.'));
+    cors((req, callback) => {
+      const origin = req.headers.origin;
+      const hostHeader = req.get('host');
+      let isSameOrigin = false;
+      if (origin && hostHeader) {
+        try {
+          isSameOrigin = new URL(origin).host === hostHeader;
+        } catch {
+          isSameOrigin = false;
         }
-      },
-      credentials: false,
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      }
+
+      if (
+        isSameOrigin ||
+        isOriginAllowed(origin, envReport.allowedOrigins, process.env.NODE_ENV)
+      ) {
+        callback(null, {
+          origin: true,
+          credentials: false,
+          methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+          allowedHeaders: ['Content-Type', 'Authorization'],
+        });
+      } else {
+        callback(new Error('Origin not permitted by CORS policy.'));
+      }
     })
   );
 

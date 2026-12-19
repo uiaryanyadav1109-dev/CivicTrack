@@ -25,9 +25,9 @@ const STATUS_META: Record<
   { color: string; bg: string; border: string; icon: typeof Clock }
 > = {
   Submitted: {
-    color: 'text-slate-700 dark:text-slate-200',
-    bg: 'bg-slate-100/90 dark:bg-[#1A2623]',
-    border: 'border-slate-200 dark:border-[#2A3B36]',
+    color: 'text-indigo-800 dark:text-indigo-300',
+    bg: 'bg-indigo-50 dark:bg-indigo-950/50',
+    border: 'border-indigo-200 dark:border-indigo-800/70',
     icon: Clock,
   },
   'Awaiting Authority Routing': {
@@ -55,9 +55,9 @@ const STATUS_META: Record<
     icon: UserCheck,
   },
   'In Progress': {
-    color: 'text-emerald-900 dark:text-emerald-300',
-    bg: 'bg-emerald-50 dark:bg-emerald-950/50',
-    border: 'border-emerald-200 dark:border-emerald-800/70',
+    color: 'text-blue-800 dark:text-blue-300',
+    bg: 'bg-blue-50 dark:bg-blue-950/50',
+    border: 'border-blue-200 dark:border-blue-800/70',
     icon: Wrench,
   },
   'Awaiting Citizen Information': {

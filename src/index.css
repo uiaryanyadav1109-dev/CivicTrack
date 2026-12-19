@@ -3,37 +3,243 @@
 @import "leaflet/dist/leaflet.css";
 
 @layer base {
-  :root {
+  /* Default & Aurora Civic Theme */
+  :root,
+  [data-color-theme="aurora"] {
     --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
     --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
     --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
     --ct-canvas: #f8fafc;
     --ct-surface: #ffffff;
     --ct-surface-subtle: #f1f5f9;
     --ct-border: #e2e8f0;
     --ct-ink: #111827;
     --ct-muted: #64748b;
-    --ct-brand: #14532d;
-    --ct-brand-dark: #064e3b;
-    --ct-accent: #10b981;
-    --ct-warning: #d97706;
+
+    --ct-brand: #312e81;
+    --ct-brand-strong: #1e1b4b;
+    --ct-accent: #7c3aed;
+    --ct-secondary: #06b6d4;
+    --ct-highlight: #a855f7;
+    --ct-ring: #7c3aed;
+    --ct-warning: #f59e0b;
     --ct-error: #dc2626;
+    --ct-success: #10b981;
+
+    --ct-glow-1: rgba(124, 58, 237, 0.14);
+    --ct-glow-2: rgba(6, 182, 212, 0.13);
+    --ct-glow-3: rgba(168, 85, 247, 0.10);
+    --ct-gradient-brand: linear-gradient(135deg, #312e81 0%, #7c3aed 55%, #06b6d4 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(49, 46, 129, 0.08) 0%, rgba(124, 58, 237, 0.08) 50%, rgba(6, 182, 212, 0.08) 100%);
     color-scheme: light;
   }
 
-  .dark {
-    --ct-canvas: #0b1110;
-    --ct-surface: #111917;
-    --ct-surface-subtle: #16211e;
-    --ct-border: #1f2e2a;
-    --ct-ink: #f1f5f9;
+  .dark,
+  .dark[data-color-theme="aurora"] {
+    --ct-canvas: #090b16;
+    --ct-surface: #111528;
+    --ct-surface-subtle: #181d36;
+    --ct-border: #252c4d;
+    --ct-ink: #f8fafc;
     --ct-muted: #94a3b8;
-    --ct-brand: #10b981;
-    --ct-brand-dark: #064e3b;
-    --ct-accent: #34d399;
+
+    --ct-brand: #7c3aed;
+    --ct-brand-strong: #6d28d9;
+    --ct-accent: #a855f7;
+    --ct-secondary: #06b6d4;
+    --ct-highlight: #67e8f9;
+    --ct-ring: #a855f7;
     --ct-warning: #f59e0b;
     --ct-error: #f87171;
+    --ct-success: #34d399;
+
+    --ct-glow-1: rgba(124, 58, 237, 0.22);
+    --ct-glow-2: rgba(6, 182, 212, 0.18);
+    --ct-glow-3: rgba(168, 85, 247, 0.15);
+    --ct-gradient-brand: linear-gradient(135deg, #4338ca 0%, #7c3aed 50%, #06b6d4 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(67, 56, 202, 0.20) 0%, rgba(124, 58, 237, 0.16) 50%, rgba(6, 182, 212, 0.14) 100%);
     color-scheme: dark;
+  }
+
+  /* Emerald Republic Theme */
+  [data-color-theme="emerald"] {
+    --ct-canvas: #f8fafc;
+    --ct-surface: #ffffff;
+    --ct-surface-subtle: #f1f5f9;
+    --ct-border: #e2e8f0;
+    --ct-ink: #111827;
+    --ct-muted: #64748b;
+
+    --ct-brand: #064e3b;
+    --ct-brand-strong: #022c22;
+    --ct-accent: #10b981;
+    --ct-secondary: #0d9488;
+    --ct-highlight: #84cc16;
+    --ct-ring: #10b981;
+
+    --ct-glow-1: rgba(16, 185, 129, 0.14);
+    --ct-glow-2: rgba(132, 204, 22, 0.12);
+    --ct-glow-3: rgba(13, 148, 136, 0.10);
+    --ct-gradient-brand: linear-gradient(135deg, #064e3b 0%, #10b981 60%, #84cc16 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(6, 78, 59, 0.08) 0%, rgba(16, 185, 129, 0.08) 60%, rgba(132, 204, 22, 0.08) 100%);
+  }
+
+  .dark[data-color-theme="emerald"] {
+    --ct-canvas: #081210;
+    --ct-surface: #0f1d19;
+    --ct-surface-subtle: #152823;
+    --ct-border: #1e3830;
+    --ct-ink: #f8fafc;
+    --ct-muted: #94a3b8;
+
+    --ct-brand: #10b981;
+    --ct-brand-strong: #059669;
+    --ct-accent: #6ee7b7;
+    --ct-secondary: #0d9488;
+    --ct-highlight: #84cc16;
+    --ct-ring: #10b981;
+
+    --ct-glow-1: rgba(16, 185, 129, 0.20);
+    --ct-glow-2: rgba(132, 204, 22, 0.14);
+    --ct-glow-3: rgba(13, 148, 136, 0.16);
+    --ct-gradient-brand: linear-gradient(135deg, #064e3b 0%, #10b981 60%, #84cc16 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(6, 78, 59, 0.22) 0%, rgba(16, 185, 129, 0.16) 60%, rgba(132, 204, 22, 0.12) 100%);
+  }
+
+  /* Sunset Heritage Theme */
+  [data-color-theme="sunset"] {
+    --ct-canvas: #fdfbfa;
+    --ct-surface: #ffffff;
+    --ct-surface-subtle: #f8f2ef;
+    --ct-border: #e9dfd9;
+    --ct-ink: #111827;
+    --ct-muted: #64748b;
+
+    --ct-brand: #9d174d;
+    --ct-brand-strong: #831843;
+    --ct-accent: #f97316;
+    --ct-secondary: #e879a5;
+    --ct-highlight: #f59e0b;
+    --ct-ring: #f97316;
+
+    --ct-glow-1: rgba(157, 23, 77, 0.13);
+    --ct-glow-2: rgba(249, 115, 22, 0.14);
+    --ct-glow-3: rgba(245, 158, 11, 0.12);
+    --ct-gradient-brand: linear-gradient(135deg, #9d174d 0%, #f97316 60%, #f59e0b 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(157, 23, 77, 0.08) 0%, rgba(249, 115, 22, 0.08) 60%, rgba(245, 158, 11, 0.08) 100%);
+  }
+
+  .dark[data-color-theme="sunset"] {
+    --ct-canvas: #140b12;
+    --ct-surface: #1e111b;
+    --ct-surface-subtle: #291825;
+    --ct-border: #3d2436;
+    --ct-ink: #f8fafc;
+    --ct-muted: #a1a1aa;
+
+    --ct-brand: #e879a5;
+    --ct-brand-strong: #db2777;
+    --ct-accent: #f97316;
+    --ct-secondary: #f59e0b;
+    --ct-highlight: #fdba74;
+    --ct-ring: #f97316;
+
+    --ct-glow-1: rgba(232, 121, 165, 0.18);
+    --ct-glow-2: rgba(249, 115, 22, 0.18);
+    --ct-glow-3: rgba(245, 158, 11, 0.14);
+    --ct-gradient-brand: linear-gradient(135deg, #9d174d 0%, #f97316 60%, #f59e0b 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(157, 23, 77, 0.24) 0%, rgba(249, 115, 22, 0.18) 60%, rgba(245, 158, 11, 0.14) 100%);
+  }
+
+  /* Midnight GovTech Theme */
+  [data-color-theme="midnight"] {
+    --ct-canvas: #f8fafc;
+    --ct-surface: #ffffff;
+    --ct-surface-subtle: #f1f5f9;
+    --ct-border: #e2e8f0;
+    --ct-ink: #111827;
+    --ct-muted: #64748b;
+
+    --ct-brand: #172554;
+    --ct-brand-strong: #0f172a;
+    --ct-accent: #2563eb;
+    --ct-secondary: #0d9488;
+    --ct-highlight: #67e8f9;
+    --ct-ring: #2563eb;
+
+    --ct-glow-1: rgba(37, 99, 235, 0.14);
+    --ct-glow-2: rgba(13, 148, 136, 0.13);
+    --ct-glow-3: rgba(103, 232, 249, 0.14);
+    --ct-gradient-brand: linear-gradient(135deg, #172554 0%, #2563eb 55%, #0d9488 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(23, 37, 84, 0.08) 0%, rgba(37, 99, 235, 0.08) 55%, rgba(13, 148, 136, 0.08) 100%);
+  }
+
+  .dark[data-color-theme="midnight"] {
+    --ct-canvas: #070d1b;
+    --ct-surface: #0e172c;
+    --ct-surface-subtle: #16223e;
+    --ct-border: #223359;
+    --ct-ink: #f8fafc;
+    --ct-muted: #94a3b8;
+
+    --ct-brand: #2563eb;
+    --ct-brand-strong: #1d4ed8;
+    --ct-accent: #67e8f9;
+    --ct-secondary: #0d9488;
+    --ct-highlight: #38bdf8;
+    --ct-ring: #67e8f9;
+
+    --ct-glow-1: rgba(37, 99, 235, 0.22);
+    --ct-glow-2: rgba(13, 148, 136, 0.18);
+    --ct-glow-3: rgba(103, 232, 249, 0.14);
+    --ct-gradient-brand: linear-gradient(135deg, #172554 0%, #2563eb 55%, #0d9488 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(23, 37, 84, 0.26) 0%, rgba(37, 99, 235, 0.18) 55%, rgba(13, 148, 136, 0.15) 100%);
+  }
+
+  /* Minimal Paper Theme */
+  [data-color-theme="paper"] {
+    --ct-canvas: #f8fafc;
+    --ct-surface: #ffffff;
+    --ct-surface-subtle: #f1f5f9;
+    --ct-border: #e2e8f0;
+    --ct-ink: #111827;
+    --ct-muted: #64748b;
+
+    --ct-brand: #111827;
+    --ct-brand-strong: #030712;
+    --ct-accent: #334155;
+    --ct-secondary: #64748b;
+    --ct-highlight: #0d9488;
+    --ct-ring: #111827;
+
+    --ct-glow-1: rgba(100, 116, 139, 0.08);
+    --ct-glow-2: rgba(148, 163, 184, 0.08);
+    --ct-glow-3: rgba(15, 23, 42, 0.04);
+    --ct-gradient-brand: linear-gradient(135deg, #111827 0%, #334155 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(17, 24, 39, 0.04) 0%, rgba(100, 116, 139, 0.05) 100%);
+  }
+
+  .dark[data-color-theme="paper"] {
+    --ct-canvas: #0c0e12;
+    --ct-surface: #14171d;
+    --ct-surface-subtle: #1c2028;
+    --ct-border: #2a303b;
+    --ct-ink: #f8fafc;
+    --ct-muted: #94a3b8;
+
+    --ct-brand: #f8fafc;
+    --ct-brand-strong: #e2e8f0;
+    --ct-accent: #cbd5e1;
+    --ct-secondary: #94a3b8;
+    --ct-highlight: #67e8f9;
+    --ct-ring: #cbd5e1;
+
+    --ct-glow-1: rgba(148, 163, 184, 0.10);
+    --ct-glow-2: rgba(100, 116, 139, 0.08);
+    --ct-glow-3: rgba(248, 250, 252, 0.04);
+    --ct-gradient-brand: linear-gradient(135deg, #334155 0%, #1e293b 100%);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(248, 250, 252, 0.06) 0%, rgba(148, 163, 184, 0.05) 100%);
   }
 
   html {
@@ -55,11 +261,12 @@
     font-family: var(--font-sans);
     background-color: var(--ct-canvas);
     color: var(--ct-ink);
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   .font-mono {
@@ -68,12 +275,12 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #10b981;
+    outline: 2px solid var(--ct-ring);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: rgba(16, 185, 129, 0.22);
+    background-color: var(--ct-glow-1);
   }
 }
 
@@ -85,71 +292,105 @@
   text-wrap: balance;
 }
 
-/* Unified civic surface & Living Civic Interface material utilities */
+/* ==========================================================================
+   CIVICTRACK DESIGN SYSTEM SURFACES (Glass, Paper, Neumorphic, Bento, Aurora)
+   ========================================================================== */
+
 .ct-surface {
   background-color: var(--ct-surface);
   border-color: var(--ct-border);
 }
 
+.ct-brand-gradient {
+  background-image: var(--ct-gradient-brand);
+}
+
+.ct-soft-gradient {
+  background-image: var(--ct-gradient-soft);
+}
+
 .ct-glass {
-  background-color: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-color: rgba(226, 232, 240, 0.85);
+  background-color: color-mix(in srgb, var(--ct-surface) 78%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid color-mix(in srgb, var(--ct-border) 82%, transparent);
+  box-shadow: 0 4px 24px -8px rgba(17, 24, 39, 0.08);
 }
 
 .dark .ct-glass {
-  background-color: rgba(11, 17, 16, 0.82);
-  border-color: rgba(31, 46, 42, 0.85);
+  background-color: color-mix(in srgb, var(--ct-surface) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ct-border) 85%, transparent);
+  box-shadow: 0 8px 32px -10px rgba(0, 0, 0, 0.45);
 }
 
 .ct-paper {
   background-color: var(--ct-surface);
   border: 1px solid var(--ct-border);
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.04), 0 6px 20px -10px rgba(17, 24, 39, 0.06);
+  box-shadow:
+    0 1px 2px rgba(17, 24, 39, 0.04),
+    0 8px 24px -12px rgba(17, 24, 39, 0.07);
 }
 
 .dark .ct-paper {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 8px 24px -10px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.28),
+    0 10px 28px -12px rgba(0, 0, 0, 0.45);
+}
+
+.ct-neu {
+  background-color: var(--ct-surface);
+  border: 1px solid var(--ct-border);
+  box-shadow:
+    0 2px 6px rgba(17, 24, 39, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.dark .ct-neu {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 .ct-inset {
-  box-shadow: inset 0 1px 2px rgba(17, 24, 39, 0.05);
+  background-color: var(--ct-surface-subtle);
+  box-shadow: inset 0 1px 3px rgba(17, 24, 39, 0.06);
 }
 
 .dark .ct-inset {
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.ct-aurora-bg {
+  background-color: var(--ct-canvas);
+  background-image:
+    radial-gradient(ellipse 65% 48% at 15% 0%, var(--ct-glow-1), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 88% 8%, var(--ct-glow-2), transparent 68%),
+    radial-gradient(ellipse 45% 40% at 50% 95%, var(--ct-glow-3), transparent 70%);
 }
 
 .ct-hero-grid {
+  background-color: var(--ct-canvas);
   background-image:
-    radial-gradient(ellipse 70% 50% at 80% 0%, rgba(16, 185, 129, 0.09), transparent 70%),
-    linear-gradient(to right, rgba(226, 232, 240, 0.45) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(226, 232, 240, 0.45) 1px, transparent 1px);
-  background-size: 100% 100%, 40px 40px, 40px 40px;
+    radial-gradient(ellipse 70% 52% at 82% 4%, var(--ct-glow-1), transparent 70%),
+    radial-gradient(ellipse 55% 45% at 12% 20%, var(--ct-glow-2), transparent 68%),
+    linear-gradient(to right, color-mix(in srgb, var(--ct-border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ct-border) 55%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
 }
 
-.dark .ct-hero-grid {
-  background-image:
-    radial-gradient(ellipse 70% 50% at 80% 0%, rgba(16, 185, 129, 0.12), transparent 70%),
-    linear-gradient(to right, rgba(31, 46, 42, 0.5) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(31, 46, 42, 0.5) 1px, transparent 1px);
-  background-size: 100% 100%, 40px 40px, 40px 40px;
-}
+/* ==========================================================================
+   MOTION TOKENS & ACCESSIBILITY
+   ========================================================================== */
 
 @keyframes ct-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes ct-slide-up {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -168,33 +409,55 @@
   }
 }
 
+@keyframes ct-aurora-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -12px, 0) scale(1.04);
+  }
+}
+
 .ct-animate-fade-in {
-  animation: ct-fade-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ct-fade-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ct-animate-slide-up {
-  animation: ct-slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ct-slide-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .ct-animate-scale-in {
-  animation: ct-scale-in 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ct-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ct-aurora-orb {
+  animation: ct-aurora-float 14s ease-in-out infinite;
 }
 
 .ct-card-hover {
-  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease;
 }
 
 .ct-card-hover:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -8px rgba(17, 24, 39, 0.08);
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ct-accent) 42%, var(--ct-border));
+  box-shadow: 0 12px 28px -10px var(--ct-glow-1), 0 4px 12px -4px rgba(17, 24, 39, 0.06);
 }
 
 .dark .ct-card-hover:hover {
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 14px 32px -10px var(--ct-glow-1), 0 6px 16px -6px rgba(0, 0, 0, 0.48);
 }
 
 .ct-btn-press {
-  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+  transition:
+    transform 120ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
 }
 
 .ct-btn-press:active:not(:disabled) {
@@ -236,28 +499,28 @@ html[data-high-contrast="true"] textarea {
 
 .dark .leaflet-popup-content-wrapper,
 .dark .leaflet-popup-tip {
-  background-color: #111917;
-  color: #f1f5f9;
-  border: 1px solid #1f2e2a;
+  background-color: var(--ct-surface);
+  color: var(--ct-ink);
+  border: 1px solid var(--ct-border);
 }
 
 .dark .leaflet-control-attribution {
-  background-color: rgba(11, 17, 16, 0.88) !important;
-  color: #94a3b8 !important;
+  background-color: color-mix(in srgb, var(--ct-canvas) 88%, transparent) !important;
+  color: var(--ct-muted) !important;
 }
 
 .dark .leaflet-control-attribution a {
-  color: #34d399 !important;
+  color: var(--ct-accent) !important;
 }
 
 .dark .leaflet-bar a {
-  background-color: #111917;
-  color: #f1f5f9;
-  border-bottom-color: #1f2e2a;
+  background-color: var(--ct-surface);
+  color: var(--ct-ink);
+  border-bottom-color: var(--ct-border);
 }
 
 .dark .leaflet-bar a:hover {
-  background-color: #16211e;
+  background-color: var(--ct-surface-subtle);
 }
 
 html[data-reduced-motion="true"] *,

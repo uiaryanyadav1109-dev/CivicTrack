@@ -29,9 +29,9 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 
 function RouteLoadingFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 dark:bg-slate-950">
-      <div className="flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white px-5 py-3.5 text-sm font-medium text-[#64748B] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
-        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[#14532D] border-t-transparent dark:border-emerald-400" />
+    <div className="ct-aurora-bg flex min-h-screen items-center justify-center px-4">
+      <div className="ct-glass flex items-center gap-3 rounded-2xl px-5 py-3.5 text-sm font-medium text-[var(--ct-ink)]">
+        <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--ct-accent)] border-t-transparent" />
         <span>Loading CivicTrack India workspace...</span>
       </div>
     </div>

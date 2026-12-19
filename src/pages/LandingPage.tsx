@@ -238,42 +238,45 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] dark:bg-[#0B1110] dark:text-[#F1F5F9]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
 
       {/* Hero Section */}
-      <section className="ct-hero-grid border-b border-[#E2E8F0] bg-white dark:border-[#1F2E2A] dark:bg-[#111917]">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <section className="ct-hero-grid relative overflow-hidden border-b border-[var(--ct-border)]">
+        <div className="ct-aurora-orb pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--ct-glow-1)] blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-[var(--ct-glow-2)] blur-3xl" />
+        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="mb-6">
             <EmergencyNotice compact />
           </div>
 
           <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="flex min-w-0 flex-col justify-between lg:col-span-6">
+            <div className="ct-animate-slide-up flex min-w-0 flex-col justify-between lg:col-span-6">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#14532D] dark:text-emerald-400">
+                <span className="ct-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ct-accent)]">
+                  <Sparkles className="h-3.5 w-3.5" />
                   {t.heroEyebrow}
-                </p>
-                <h1 className="mt-3 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight text-[#0F172A] sm:text-5xl dark:text-[#F1F5F9]">
+                </span>
+                <h1 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight text-[var(--ct-ink)] sm:text-5xl">
                   {t.heroHeadline}
                 </h1>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-[#475569] sm:text-lg dark:text-slate-300">
+                <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ct-muted)] sm:text-lg">
                   {t.heroSubtitle}
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <Link
                     to="/report"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#14532D] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#166534] dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                    className="ct-btn-press ct-brand-gradient inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-md hover:brightness-110"
                   >
                     <span>{t.heroCtaPrimary}</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/map"
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#16211E] dark:text-[#F1F5F9] dark:hover:bg-[#1E2D29]"
+                    className="ct-btn-press ct-neu inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
                   >
-                    <MapPin className="h-4 w-4 text-[#14532D] dark:text-emerald-400" />
+                    <MapPin className="h-4 w-4 text-[var(--ct-accent)]" />
                     <span>{t.heroCtaSecondary}</span>
                   </Link>
                   <Link

@@ -583,20 +583,20 @@ export default function IssueDetailsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
+    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+      <main className="ct-animate-fade-in mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             to="/map"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-100"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ct-muted)] hover:text-[var(--ct-ink)]"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Public Map
           </Link>
           <Link
             to="/nearby"
-            className="text-xs font-semibold text-[#14532D] hover:underline dark:text-emerald-400"
+            className="text-xs font-semibold text-[var(--ct-accent)] hover:underline"
           >
             Browse Nearby Issues →
           </Link>

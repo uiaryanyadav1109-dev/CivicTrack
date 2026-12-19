@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
@@ -73,18 +73,51 @@ export default function RegisterPage() {
   const passwordsMatch = Boolean(confirmPassword && password === confirmPassword);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1110]">
+    <div className="ct-aurora-bg min-h-screen">
       <Navbar />
-      <main className="mx-auto max-w-md px-4 py-12 sm:py-16">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs dark:border-[#1F2E2A] dark:bg-[#111917] sm:p-8">
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9]">
-            {language === 'hi' ? 'CivicTrack भारत खाता बनाएं' : 'Create a CivicTrack India account'}
-          </h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
-            {language === 'hi'
-              ? 'नए खाते नागरिक अनुमतियों के साथ बनते हैं। अधिकारी भूमिका केवल व्यवस्थापक द्वारा दी जाती है।'
-              : 'New accounts register with standard Citizen permissions. Administrators assign Municipal Authority roles.'}
-          </p>
+      <main className="ct-animate-fade-in mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:py-14">
+        <div className="grid items-stretch gap-6 lg:grid-cols-12">
+          {/* Atmospheric Aurora & Onboarding Panel */}
+          <div className="ct-brand-gradient relative hidden flex-col justify-between overflow-hidden rounded-3xl p-8 text-white shadow-xl lg:col-span-5 lg:flex">
+            <div className="ct-aurora-orb pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
+            <div className="pointer-events-none absolute -bottom-14 -left-10 h-52 w-52 rounded-full bg-violet-300/20 blur-2xl" />
+            <div className="relative z-10">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5" />
+                Citizen &amp; Civic Onboarding
+              </span>
+              <h2 className="mt-5 font-display text-3xl font-bold leading-tight">
+                {language === 'hi'
+                  ? 'अपने शहर की समस्याएं सीधे दर्ज करें'
+                  : 'Join citizens improving neighborhood infrastructure.'}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-white/85">
+                {language === 'hi'
+                  ? 'ईमेल सत्यापन के बाद आप शिकायतें दर्ज कर सकते हैं और समाधान की पुष्टि कर सकते हैं।'
+                  : 'Create a verified Citizen account in seconds. Authority and Department Head roles are provisioned separately by platform administrators.'}
+              </p>
+            </div>
+            <div className="relative z-10 space-y-3 rounded-2xl border border-white/20 bg-black/20 p-4 backdrop-blur-md">
+              <div className="flex items-center gap-2.5 text-xs font-medium text-white/95">
+                <UserCheck className="h-4 w-4 shrink-0 text-emerald-300" />
+                <span>Instant Citizen tracking &amp; after-repair verification</span>
+              </div>
+              <div className="flex items-center gap-2.5 text-xs font-medium text-white/95">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-300" />
+                <span>Role-based authority onboarding via admin invites</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="ct-paper rounded-3xl p-6 sm:p-8 lg:col-span-7">
+            <h1 className="font-display text-2xl font-bold text-[var(--ct-ink)]">
+              {language === 'hi' ? 'CivicTrack भारत खाता बनाएं' : 'Create a CivicTrack India account'}
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-[var(--ct-muted)]">
+              {language === 'hi'
+                ? 'नए खाते नागरिक अनुमतियों के साथ बनते हैं। अधिकारी भूमिका केवल व्यवस्थापक द्वारा दी जाती है।'
+                : 'New accounts register with standard Citizen permissions. Administrators assign Municipal Authority roles.'}
+            </p>
 
           {displayError && (
             <div
@@ -234,7 +267,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[44px] w-full rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534] disabled:opacity-50 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+              className="ct-btn-press ct-brand-gradient min-h-[44px] w-full rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 disabled:opacity-50"
             >
               {loading
                 ? language === 'hi'
@@ -246,12 +279,13 @@ export default function RegisterPage() {
             </button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-[#475569] dark:text-slate-400">
+          <p className="mt-6 text-center text-sm text-[var(--ct-muted)]">
             {language === 'hi' ? 'पहले से खाता है? ' : 'Already registered? '}
-            <Link to="/login" className="font-semibold text-[#14532D] hover:underline dark:text-emerald-400">
+            <Link to="/login" className="font-semibold text-[var(--ct-accent)] hover:underline">
               {language === 'hi' ? 'साइन इन करें' : 'Sign in'}
             </Link>
           </p>
+        </div>
         </div>
       </main>
     </div>

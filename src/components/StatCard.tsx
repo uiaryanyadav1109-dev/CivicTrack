@@ -35,27 +35,23 @@ export function StatCard({
 
   return (
     <div
-      className={`ct-card-hover rounded-xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E2A] dark:bg-[#111917] ${
+      className={`ct-paper ct-card-hover rounded-2xl p-5 ${
         topRule ? `border-t-2 ${topRule}` : ''
       }`}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-medium tracking-tight text-[#64748B] dark:text-slate-400">
-          {label}
-        </p>
+        <p className="text-xs font-medium tracking-tight text-[var(--ct-muted)]">{label}</p>
         {Icon && (
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F8FAFC] text-[#64748B] dark:bg-[#16211E] dark:text-slate-400">
-            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="ct-soft-gradient inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--ct-border)] text-[var(--ct-accent)]">
+            <Icon className="h-4 w-4" aria-hidden="true" />
           </span>
         )}
       </div>
-      <p className={`mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums ${accentText}`}>
+      <p className={`mt-2.5 font-mono text-2xl font-semibold tracking-tight tabular-nums ${accentText}`}>
         {value}
       </p>
       {sublabel && (
-        <p className="mt-1.5 text-xs leading-snug text-[#64748B] dark:text-slate-400">
-          {sublabel}
-        </p>
+        <p className="mt-1.5 text-xs leading-snug text-[var(--ct-muted)]">{sublabel}</p>
       )}
     </div>
   );

@@ -1,29 +1,30 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Bell, Menu, Monitor, Moon, Sun, X } from 'lucide-react';
+import { Bell, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { subscribeUserNotifications } from '../services/civicService';
+import { ThemeQuickPicker } from './ThemeQuickPicker';
 
 export function CivicTrackMark() {
   return (
-    <svg
-      width="26"
-      height="26"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect width="28" height="28" rx="7" fill="#14532D" />
-      <path
-        d="M14 6.5C10.96 6.5 8.5 8.96 8.5 12C8.5 16.12 14 21.5 14 21.5C14 21.5 19.5 16.12 19.5 12C19.5 8.96 17.04 6.5 14 6.5Z"
-        stroke="#10B981"
-        strokeWidth="2"
-      />
-      <circle cx="14" cy="12" r="2.2" fill="#FFFFFF" />
-    </svg>
+    <span className="ct-brand-gradient inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-xs">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 28 28"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        <path
+          d="M14 5.5C10.41 5.5 7.5 8.41 7.5 12C7.5 16.88 14 23 14 23C14 23 20.5 16.88 20.5 12C20.5 8.41 17.59 5.5 14 5.5Z"
+          stroke="#FFFFFF"
+          strokeWidth="2.2"
+        />
+        <circle cx="14" cy="12" r="2.4" fill="#67E8F9" />
+      </svg>
+    </span>
   );
 }
 
@@ -32,7 +33,6 @@ export function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const { firebaseUser, profile } = useAuth();
   const { language, setLanguage, t } = useLanguage();
-  const { themePreference, resolvedTheme, cycleTheme } = useThemePreferences();
   const location = useLocation();
 
   useEffect(() => {
@@ -61,20 +61,13 @@ export function Navbar() {
     { label: t.navHelpCenter, to: '/help' },
   ];
 
-  const themeLabel =
-    themePreference === 'system'
-      ? `Theme: System (${resolvedTheme === 'dark' ? 'Dark' : 'Light'})`
-      : themePreference === 'dark'
-      ? 'Theme: Dark'
-      : 'Theme: Light';
-
   return (
     <header className="ct-glass sticky top-0 z-40 border-b">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
         {/* Brand Wordmark */}
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-tight text-[#0F172A] dark:text-slate-100"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-tight text-[var(--ct-ink)]"
         >
           <CivicTrackMark />
           <span>
@@ -91,10 +84,10 @@ export function Navbar() {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`shrink-0 whitespace-nowrap text-sm font-medium transition-colors hover:text-[#14532D] dark:hover:text-emerald-400 ${
+                className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? 'text-[#14532D] underline decoration-[#10B981] decoration-2 underline-offset-8 dark:text-emerald-400'
-                    : 'text-[#475569] dark:text-slate-300'
+                    ? 'ct-soft-gradient text-[var(--ct-ink)] font-semibold'
+                    : 'text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
                 }`}
               >
                 {item.label}
@@ -105,34 +98,20 @@ export function Navbar() {
 
         {/* Right Actions: Theme, Language, Notifications, Auth, Primary CTA */}
         <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            onClick={cycleTheme}
-            aria-label={`${themeLabel}. Switch color theme`}
-            title={themeLabel}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
-          >
-            {themePreference === 'system' ? (
-              <Monitor className="h-4 w-4" />
-            ) : resolvedTheme === 'dark' ? (
-              <Moon className="h-4 w-4 text-emerald-400" />
-            ) : (
-              <Sun className="h-4 w-4 text-amber-600" />
-            )}
-          </button>
+          <ThemeQuickPicker compact />
 
           <div
             role="group"
             aria-label="Language switcher"
-            className="inline-flex h-9 shrink-0 items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold dark:border-[#243631] dark:bg-[#111917]"
+            className="inline-flex h-9 shrink-0 items-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-0.5 text-xs font-semibold"
           >
             <button
               type="button"
               onClick={() => setLanguage('en')}
-              className={`whitespace-nowrap rounded-md px-2 py-1 transition-colors ${
+              className={`whitespace-nowrap rounded-lg px-2 py-1 transition-colors ${
                 language === 'en'
-                  ? 'bg-white text-[#14532D] shadow-xs dark:bg-[#1A2623] dark:text-emerald-400'
-                  : 'text-[#64748B] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
+                  : 'text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
               }`}
             >
               EN
@@ -140,10 +119,10 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setLanguage('hi')}
-              className={`whitespace-nowrap rounded-md px-2 py-1 transition-colors ${
+              className={`whitespace-nowrap rounded-lg px-2 py-1 transition-colors ${
                 language === 'hi'
-                  ? 'bg-white text-[#14532D] shadow-xs dark:bg-[#1A2623] dark:text-emerald-400'
-                  : 'text-[#64748B] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
+                  : 'text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
               }`}
             >
               हिं
@@ -155,7 +134,7 @@ export function Navbar() {
               <Link
                 to="/notifications"
                 aria-label={`Notifications (${unreadCount} unread)`}
-                className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[#243631] dark:bg-[#111917] dark:text-slate-200 dark:hover:bg-[#16211E]"
+                className="ct-neu relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)]"
               >
                 <Bell className="h-4 w-4" />
                 {unreadCount > 0 && (
@@ -166,7 +145,7 @@ export function Navbar() {
               </Link>
               <Link
                 to={dashboardHref}
-                className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 lg:inline-flex dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+                className="ct-neu hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)] lg:inline-flex"
               >
                 {t.navDashboard}
               </Link>
@@ -174,7 +153,7 @@ export function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-slate-50 lg:inline-flex dark:border-[#243631] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E]"
+              className="ct-neu hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3 text-sm font-medium text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)] lg:inline-flex"
             >
               {t.navLogin}
             </Link>
@@ -182,7 +161,7 @@ export function Navbar() {
 
           <Link
             to="/report"
-            className="hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#14532D] px-3.5 text-sm font-semibold text-white transition-colors hover:bg-[#166534] sm:inline-flex dark:bg-emerald-700 dark:hover:bg-emerald-600"
+            className="ct-btn-press ct-brand-gradient hidden h-9 shrink-0 items-center justify-center whitespace-nowrap rounded-xl px-3.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 sm:inline-flex"
           >
             {t.navReportIssue}
           </Link>
@@ -237,7 +216,7 @@ export function Navbar() {
             <Link
               to="/report"
               onClick={() => setMobileOpen(false)}
-              className="mt-2 flex min-h-[44px] items-center justify-center rounded-lg bg-[#14532D] px-4 text-sm font-semibold text-white hover:bg-[#166534] dark:bg-emerald-700"
+              className="ct-brand-gradient mt-2 flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-semibold text-white shadow-sm"
             >
               {t.navReportIssue}
             </Link>

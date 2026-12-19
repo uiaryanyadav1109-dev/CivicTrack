@@ -8,7 +8,7 @@ export function PaperCard({
   children: React.ReactNode;
   className?: string;
 }) {
-  return <div className={`ct-paper rounded-xl p-5 ${className}`}>{children}</div>;
+  return <div className={`ct-paper rounded-2xl p-5 ${className}`}>{children}</div>;
 }
 
 export function GlassCard({
@@ -18,9 +18,7 @@ export function GlassCard({
   children: React.ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`ct-glass rounded-xl border p-5 shadow-sm ${className}`}>{children}</div>
-  );
+  return <div className={`ct-glass rounded-2xl p-5 ${className}`}>{children}</div>;
 }
 
 export function BentoCard({
@@ -30,9 +28,7 @@ export function BentoCard({
   children: React.ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`ct-paper ct-card-hover rounded-xl p-5 ${className}`}>{children}</div>
-  );
+  return <div className={`ct-paper ct-card-hover rounded-2xl p-5 ${className}`}>{children}</div>;
 }
 
 export function PrimaryButton({
@@ -43,7 +39,7 @@ export function PrimaryButton({
   return (
     <button
       {...props}
-      className={`ct-btn-press inline-flex items-center justify-center gap-2 rounded-lg bg-[#14532D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-[#064E3B] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-emerald-700 dark:hover:bg-emerald-600 ${className}`}
+      className={`ct-btn-press ct-brand-gradient inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -58,7 +54,7 @@ export function SecondaryButton({
   return (
     <button
       {...props}
-      className={`ct-btn-press inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#111827] shadow-xs hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#1F2E2A] dark:bg-[#111917] dark:text-slate-100 dark:hover:bg-[#16211E] ${className}`}
+      className={`ct-btn-press ct-neu inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -208,16 +204,16 @@ export function Modal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="ct-animate-scale-in w-full max-w-lg rounded-xl border border-slate-200 bg-white shadow-xl dark:border-[#243631] dark:bg-[#111917]">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-[#1F2E2A]">
-          <h2 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
+      <div className="ct-animate-scale-in ct-paper w-full max-w-lg rounded-2xl shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--ct-border)] px-5 py-4">
+          <h2 className="font-display text-base font-semibold text-[var(--ct-ink)]">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Close ${title}`}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#16211E] dark:hover:text-slate-200"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ct-muted)] transition-colors hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -326,16 +322,16 @@ export function SearchFilterBar({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-[#E2E8F0] bg-white p-3 sm:flex-row sm:items-center sm:justify-between dark:border-[#1F2E2A] dark:bg-[#111917]">
+    <div className="ct-paper flex flex-col gap-3 rounded-2xl p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="relative flex-1">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ct-muted)]" />
         <input
           type="search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}
-          className="h-9 w-full rounded-lg border border-slate-200 bg-[#F8FAFC] pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#14532D] focus:bg-white focus:outline-none dark:border-[#243631] dark:bg-[#0B1110] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-emerald-500 dark:focus:bg-[#16211E]"
+          className="ct-inset h-9 w-full rounded-xl border border-[var(--ct-border)] pl-9 pr-3 text-sm text-[var(--ct-ink)] placeholder:text-[var(--ct-muted)] focus:border-[var(--ct-accent)] focus:bg-[var(--ct-surface)] focus:outline-none"
         />
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}

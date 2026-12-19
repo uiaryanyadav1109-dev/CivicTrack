@@ -114,18 +114,30 @@ export function filterIssuesSpatial(
 
     if (
       filters.category &&
-      filters.category !== 'All' &&
+      filters.category.toLowerCase() !== 'all' &&
       issue.categoryId !== filters.category &&
       issue.categoryName.toLowerCase() !== filters.category.toLowerCase()
     ) {
       return false;
     }
 
-    if (filters.status && filters.status !== 'All' && issue.status !== filters.status) {
+    if (
+      filters.status &&
+      filters.status.toLowerCase() !== 'all' &&
+      issue.status !== filters.status
+    ) {
       return false;
     }
 
-    if (filters.openOnly && (issue.status === 'Resolved' || issue.status === 'Verified')) {
+    if (
+      filters.openOnly &&
+      (issue.status === 'Resolved' ||
+        issue.status === 'Awaiting Citizen Confirmation' ||
+        issue.status === 'Verified' ||
+        issue.status === 'Closed' ||
+        issue.status === 'Rejected' ||
+        issue.status === 'Duplicate')
+    ) {
       return false;
     }
 
@@ -160,7 +172,11 @@ export function filterIssuesSpatial(
       if (Number.isFinite(toMs) && createdMs > toMs) return false;
     }
 
-    if (filters.priority && filters.priority !== 'All' && issue.priority !== filters.priority) {
+    if (
+      filters.priority &&
+      filters.priority.toLowerCase() !== 'all' &&
+      issue.priority !== filters.priority
+    ) {
       return false;
     }
 
@@ -184,7 +200,7 @@ export function filterIssuesSpatial(
       return false;
     }
 
-    if (filters.departmentId && filters.departmentId !== 'All') {
+    if (filters.departmentId && filters.departmentId.toLowerCase() !== 'all') {
       if (issue.assignedDepartmentId !== filters.departmentId) return false;
     }
 

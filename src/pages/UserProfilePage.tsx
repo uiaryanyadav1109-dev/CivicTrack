@@ -20,6 +20,7 @@ import { ConfirmDialog, FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import {
+  COLOR_THEMES,
   type TextScale,
   type ThemePreference,
   useThemePreferences,
@@ -64,6 +65,8 @@ export default function UserProfilePage() {
     themePreference,
     resolvedTheme,
     setThemePreference,
+    colorTheme,
+    setColorTheme,
     textScale,
     setTextScale,
     highContrast,
@@ -365,23 +368,63 @@ export default function UserProfilePage() {
 
         {/* Tab 2: Appearance & Accessibility */}
         {activeTab === 'appearance' && (
-          <section className="space-y-6 rounded-xl border border-[#E2E8F0] bg-white p-6 dark:border-[#1F2E2A] dark:bg-[#111917]">
+          <section className="ct-paper space-y-6 rounded-2xl p-6">
             <div>
-              <h2 className="font-display text-lg font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+              <h2 className="font-display text-lg font-semibold text-[var(--ct-ink)]">
                 Theme &amp; Visual Accessibility
               </h2>
-              <p className="mt-1 text-xs text-[#475569] dark:text-slate-400">
+              <p className="mt-1 text-xs text-[var(--ct-muted)]">
                 Preferences take effect immediately across all dashboards, maps, and forms, and are
                 saved to your browser. Active resolved theme:{' '}
-                <strong className="capitalize text-[#14532D] dark:text-emerald-400">
-                  {resolvedTheme}
+                <strong className="capitalize text-[var(--ct-accent)]">
+                  {colorTheme} · {resolvedTheme}
                 </strong>
                 .
               </p>
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-[#475569] dark:text-slate-400">
+              <p className="text-xs font-semibold text-[var(--ct-muted)]">
+                Visual Palette Theme
+              </p>
+              <div className="mt-2.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {COLOR_THEMES.map((theme) => {
+                  const active = colorTheme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      onClick={() => setColorTheme(theme.id)}
+                      className={`ct-card-hover flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition-all ${
+                        active
+                          ? 'border-[var(--ct-accent)] bg-[var(--ct-surface-subtle)] shadow-sm'
+                          : 'border-[var(--ct-border)] bg-[var(--ct-surface)] hover:bg-[var(--ct-surface-subtle)]'
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between">
+                        <span className="flex -space-x-1.5">
+                          {theme.swatches.map((hex) => (
+                            <span
+                              key={hex}
+                              className="h-4 w-4 rounded-full ring-2 ring-[var(--ct-surface)]"
+                              style={{ backgroundColor: hex }}
+                            />
+                          ))}
+                        </span>
+                        {active && <CheckCircle2 className="h-4 w-4 text-[var(--ct-accent)]" />}
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-[var(--ct-ink)]">{theme.name}</p>
+                        <p className="mt-0.5 text-xs text-[var(--ct-muted)]">{theme.tagline}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="border-t border-[var(--ct-border)] pt-5">
+              <p className="text-xs font-semibold text-[var(--ct-muted)]">
                 Color Theme Mode
               </p>
               <div className="mt-2.5 grid gap-3 sm:grid-cols-3">
