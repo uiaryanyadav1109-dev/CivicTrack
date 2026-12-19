@@ -418,7 +418,7 @@ service cloud.firestore {
           'id', 'complaintNumber', 'title', 'description', 'categoryId', 'categoryName', 'subcategory',
           'citizenId', 'citizenName', 'latitude', 'longitude', 'locationAddress', 'areaWard',
           'country', 'stateUt', 'district', 'cityTown', 'municipalityType', 'pinCode', 'landmark', 'houseNumber',
-          'priority', 'status', 'assignedOrganizationId', 'assignedOrganizationName',
+          'priority', 'status', 'whenStarted', 'isOngoing', 'assignedOrganizationId', 'assignedOrganizationName',
           'assignedDepartmentId', 'assignedDepartmentName',
           'assignedAuthorityId', 'assignedOfficerName', 'routingStatus', 'routingReason', 'matchedRuleId',
           'acknowledgedByOfficerAt', 'inspectionDeadline',
@@ -473,6 +473,8 @@ service cloud.firestore {
         data.isDemoSeed is bool &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp &&
+        (!('whenStarted' in data) || (data.whenStarted is string && data.whenStarted.size() <= 40)) &&
+        (!('isOngoing' in data) || data.isOngoing is bool) &&
         (!('assignedOrganizationId' in data) || (data.assignedOrganizationId is string && data.assignedOrganizationId.size() <= 128)) &&
         (!('assignedOrganizationName' in data) || (data.assignedOrganizationName is string && data.assignedOrganizationName.size() <= 160)) &&
         (!('assignedDepartmentId' in data) || (data.assignedDepartmentId is string && data.assignedDepartmentId.size() <= 128)) &&
