@@ -831,14 +831,6 @@ export default function LandingPage() {
             >
               Terms of Service
             </button>
-            <a
-              href="/api/docs"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
-            >
-              API Docs
-            </a>
           </nav>
           <p className="text-xs text-[#64748B] dark:text-slate-400">© 2026 {t.footerCopyright}</p>
         </div>
