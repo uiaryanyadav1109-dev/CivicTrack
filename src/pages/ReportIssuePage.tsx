@@ -29,6 +29,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { IndiaLocationSelector, type IndiaLocationValue } from '../components/IndiaLocationSelector';
@@ -1213,6 +1214,7 @@ export default function ReportIssuePage() {
               >
                 Go to Citizen Dashboard
               </Link>
+              <CivicComplaintReceiptButton label="Print / Save Receipt PDF" />
             </div>
           </section>
         ) : (

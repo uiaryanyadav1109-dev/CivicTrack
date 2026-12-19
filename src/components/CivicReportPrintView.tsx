@@ -6,6 +6,23 @@ import type {
 } from '../types/civic';
 import { formatIstDate } from '../utils/indiaFormat';
 
+export function CivicComplaintReceiptButton({
+  label = 'Download / Print Receipt',
+}: {
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => window.print()}
+      className="print:hidden ct-neu ct-btn-press inline-flex h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+    >
+      <Printer className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export function CivicPrintReportButton({
   label = 'Print / Save PDF Report',
 }: {

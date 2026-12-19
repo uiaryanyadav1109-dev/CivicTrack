@@ -109,6 +109,17 @@ export function Navbar() {
             >
               हिं
             </button>
+            <button
+              type="button"
+              onClick={() => setLanguage('bn')}
+              className={`whitespace-nowrap rounded-lg px-2 py-1 transition-colors ${
+                language === 'bn'
+                  ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
+                  : 'text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
+              }`}
+            >
+              বাং
+            </button>
           </div>
 
           {firebaseUser ? (

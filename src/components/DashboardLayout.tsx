@@ -533,6 +533,17 @@ export function DashboardLayout({
               >
                 हिं
               </button>
+              <button
+                type="button"
+                onClick={() => setLanguage('bn')}
+                className={`rounded-lg px-2 py-1 transition-colors ${
+                  language === 'bn'
+                    ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
+                    : 'text-[var(--ct-muted)]'
+                }`}
+              >
+                বাং
+              </button>
             </div>
             {actions}
           </div>

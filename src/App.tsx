@@ -60,6 +60,7 @@ export default function App() {
                   <Route path="/nearby" element={<NearbyIssuesPage />} />
                   <Route path="/help" element={<CivicHelpPage />} />
                   <Route path="/analytics" element={<PublicAnalyticsPage />} />
+                  <Route path="/transparency" element={<PublicAnalyticsPage />} />
                   <Route path="/issues/:id" element={<IssueDetailsPage />} />
                   <Route path="/report" element={<ReportIssuePage />} />
 

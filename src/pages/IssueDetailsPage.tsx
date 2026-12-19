@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import { ConfirmDialog, EmptyState, Modal } from '../components/UiPrimitives';
@@ -594,12 +595,15 @@ export default function IssueDetailsPage() {
             <ArrowLeft className="h-4 w-4" />
             Back to Public Map
           </Link>
-          <Link
-            to="/nearby"
-            className="text-xs font-semibold text-[var(--ct-accent)] hover:underline"
-          >
-            Browse Nearby Issues →
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            {issue && <CivicComplaintReceiptButton label="Print Receipt" />}
+            <Link
+              to="/nearby"
+              className="text-xs font-semibold text-[var(--ct-accent)] hover:underline"
+            >
+              Browse Nearby Issues →
+            </Link>
+          </div>
         </div>
 
         {loading ? (

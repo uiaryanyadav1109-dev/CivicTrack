@@ -13,6 +13,7 @@ import {
   sanitizeInternalErrorMessage,
   validateImageBuffer,
 } from './validation';
+import { evaluateIssueAbuseRisk } from './services/abuseGuard';
 import { sanitizeRedirectPath } from '../src/utils/civicLogic';
 
 test('env validation catches VITE_-prefixed secrets and wildcard CORS origins', () => {
@@ -94,4 +95,24 @@ test('redaction and OpenAPI spec exclude secrets and document analytics routes',
   assert.ok('/api/analytics/public' in spec.paths);
   assert.ok('/api/analytics/admin' in spec.paths);
   assert.ok('/api/analytics/export' in spec.paths);
+});
+
+test('evaluateIssueAbuseRisk flags spam links and repeated bursts while keeping genuine reports low risk', () => {
+  const genuine = evaluateIssueAbuseRisk({
+    title: 'Broken streetlight near Sector 18 metro',
+    description: 'Two LED poles have been dark for 4 nights near the pedestrian crossing.',
+    uid: 'user-clean-1',
+  });
+  assert.equal(genuine.riskLevel, 'low');
+  assert.equal(genuine.requiresHumanReview, false);
+
+  const spam = evaluateIssueAbuseRisk({
+    title: 'Buy cheap links nowaaaaaaaaaaaa',
+    description: 'Visit https://spam.example.com and https://promo.example.com immediately!',
+    uid: 'user-spam-1',
+  });
+  assert.equal(spam.riskLevel, 'high');
+  assert.equal(spam.requiresHumanReview, true);
+  assert.ok(spam.signals.includes('multiple_external_links'));
+  assert.ok(spam.signals.includes('repeated_character_spam'));
 });

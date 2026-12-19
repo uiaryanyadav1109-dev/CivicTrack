@@ -1,4 +1,4 @@
-export type SupportedLanguageCode = 'en' | 'hi';
+export type SupportedLanguageCode = 'en' | 'hi' | 'bn';
 
 export interface LanguageRegistryEntry {
   code: string;
@@ -8,20 +8,74 @@ export interface LanguageRegistryEntry {
 }
 
 /**
- * Active languages: English and Hindi.
- * Regional schema is structured so additional Indian languages (Bengali, Tamil, Telugu,
- * Marathi, Kannada, Gujarati) can be enabled incrementally once verified translations are added.
+ * Active languages: English, Hindi, and Bengali.
+ * Regional schema is structured so additional Indian languages (Tamil, Telugu,
+ * Marathi, Kannada, Gujarati, Malayalam, Punjabi, Odia) can be enabled incrementally.
  */
 export const LANGUAGE_REGISTRY: LanguageRegistryEntry[] = [
   { code: 'en', label: 'English', nativeLabel: 'English', enabled: true },
   { code: 'hi', label: 'Hindi', nativeLabel: 'हिन्दी', enabled: true },
-  { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা', enabled: false },
+  { code: 'bn', label: 'Bengali', nativeLabel: 'বাংলা', enabled: true },
   { code: 'ta', label: 'Tamil', nativeLabel: 'தமிழ்', enabled: false },
   { code: 'te', label: 'Telugu', nativeLabel: 'తెలుగు', enabled: false },
   { code: 'mr', label: 'Marathi', nativeLabel: 'मराठी', enabled: false },
   { code: 'kn', label: 'Kannada', nativeLabel: 'ಕನ್ನಡ', enabled: false },
   { code: 'gu', label: 'Gujarati', nativeLabel: 'ગુજરાતી', enabled: false },
+  { code: 'ml', label: 'Malayalam', nativeLabel: 'മലയാളം', enabled: false },
+  { code: 'pa', label: 'Punjabi', nativeLabel: 'ਪੰਜਾਬੀ', enabled: false },
+  { code: 'or', label: 'Odia', nativeLabel: 'ଓଡ଼ିଆ', enabled: false },
 ];
+
+export const CATEGORY_LABELS_BN: Record<string, { name: string; description: string }> = {
+  'roads-potholes': {
+    name: 'রাস্তার ক্ষতি ও গর্ত',
+    description: 'রাস্তায় গর্ত, ভেঙে যাওয়া অংশ এবং অ্যাসফল্টের ক্ষতি।',
+  },
+  'garbage-sanitation': {
+    name: 'আবর্জনা সংগ্রহ ও পরিচ্ছন্নতা',
+    description: 'উপচে পড়া ডাস্টবিন, অনিয়মিত সংগ্রহ এবং খোলা জায়গায় আবর্জনা।',
+  },
+  streetlights: {
+    name: 'রাস্তার আলো নষ্ট',
+    description: 'অকার্যকর স্ট্রিটলাইট, টিমটিমে এলইডি এবং ক্ষতিগ্রস্ত খুঁটি।',
+  },
+  'drainage-waterlogging': {
+    name: 'নর্দমা ও জলজমা',
+    description: 'বন্ধ ড্রেন, বর্ষায় জলজমা এবং ভাঙা ম্যানহোল স্ল্যাব।',
+  },
+  'water-supply': {
+    name: 'পানীয় জল সরবরাহ সমস্যা',
+    description: 'অনিয়মিত জল সরবরাহ, কম চাপ এবং পাইপলাইন লিক।',
+  },
+  'public-toilets': {
+    name: 'জনসাধারণের শৌচাগার',
+    description: 'পাবলিক টয়লেটের পরিচ্ছন্নতা, জল বা রক্ষণাবেক্ষণের সমস্যা।',
+  },
+  'parks-open-spaces': {
+    name: 'পার্ক ও খোলা জায়গা',
+    description: 'পার্কের রক্ষণাবেক্ষণ, ভাঙা বেঞ্চ এবং সবুজ এলাকার সমস্যা।',
+  },
+  'footpaths-pedestrian': {
+    name: 'ফুটপাত ও পথচারী পথ',
+    description: 'ভাঙা ফুটপাত, হাঁটার পথে বাধা এবং জেব্রা ক্রসিং।',
+  },
+  'traffic-signals-signs': {
+    name: 'ট্রাফিক সিগন্যাল ও সাইনবোর্ড',
+    description: 'নষ্ট ট্রাফিক লাইট, ক্রসিং সিগন্যাল এবং অদৃশ্য সাইন।',
+  },
+  'public-infrastructure': {
+    name: 'জনসাধারণের পরিকাঠামো ক্ষতি',
+    description: 'খোলা ম্যানহোল, বাস স্টপের ক্ষতি এবং নাগরিক পরিকাঠামো মেরামত।',
+  },
+  'stray-animals': {
+    name: 'পথকুকুর ও পশু সংক্রান্ত সমস্যা',
+    description: 'পুরসভা পর্যায়ে টিকাকরণ, যত্ন বা জননিরাপত্তা সহায়তা।',
+  },
+  'other-civic': {
+    name: 'অন্যান্য নাগরিক সমস্যা',
+    description: 'নির্মাণ ধ্বংসাবশেষ বা অন্যান্য স্থানীয় পুর সমস্যা।',
+  },
+};
 
 export const CATEGORY_LABELS_HI: Record<string, { name: string; description: string }> = {
   'roads-potholes': {
@@ -322,7 +376,94 @@ const HI_DICT: TranslationDictionary = {
   footerCopyright: 'CivicTrack भारत · रिपोर्ट करें। ट्रैक करें। समाधान पाएं।',
 };
 
+const BN_DICT: TranslationDictionary = {
+  brandName: 'CivicTrack',
+  brandCountry: 'ভারত',
+  tagline: 'রিপোর্ট করুন। ট্র্যাক করুন। সমাধান পান।',
+  navHome: 'হোম',
+  navHowItWorks: 'কীভাবে কাজ করে',
+  navExploreIssues: 'মানচিত্র দেখুন',
+  navAuthorities: 'কর্তৃপক্ষ',
+  navNearbyIssues: 'কাছাকাছি সমস্যা',
+  navPublicDashboard: 'পাবলিক অ্যানালিটিক্স',
+  navHelpCenter: 'সহায়তা কেন্দ্র',
+  navAbout: 'আমাদের সম্পর্কে',
+  navLogin: 'সাইন ইন',
+  navRegister: 'নিবন্ধন',
+  navDashboard: 'ড্যাশবোর্ড',
+  navReportIssue: 'সমস্যা জানান',
+  navMyReports: 'আমার অভিযোগ',
+  navNotifications: 'বিজ্ঞপ্তি',
+  navProfile: 'প্রোফাইল',
+  navAuthorityOps: 'কর্তৃপক্ষ কার্যক্ষেত্র',
+  navAdminGovernance: 'অ্যাডমিন কনসোল',
+  navSignOut: 'সাইন আউট',
+
+  heroEyebrow: 'CivicTrack ভারত · নাগরিক অভিযোগ ট্র্যাকিং পোর্টাল',
+  heroHeadline: 'আপনার শহর। আপনার কণ্ঠ। বাস্তব পরিবর্তন।',
+  heroSubtitle:
+    'নাগরিক সমস্যা নথিভুক্ত করুন, প্রতিটি ধাপে বিভাগীয় অগ্রগতি ট্র্যাক করুন এবং সমগ্র ভারতে পরিচ্ছন্ন ও নিরাপদ পাড়া গড়ে তুলুন।',
+  heroCtaPrimary: 'সমস্যা জানান',
+  heroCtaSecondary: 'লাইভ মানচিত্র দেখুন',
+  heroMapPreviewCaption: 'ভারতীয় শহর ও ওয়ার্ড জুড়ে বহু-স্তরীয় GIS মানচিত্র ট্র্যাকিং',
+
+  trustPillarsTitle: 'ভারতীয় শহর, ওয়ার্ড ও পুরসভার জন্য নির্মিত',
+  trustPillarsSubtitle:
+    'স্বচ্ছ সময়সীমা সহ নাগরিক, ওয়ার্ড টিম এবং পুর দপ্তরকে সংযুক্ত করার সুশৃঙ্খল কর্মপ্রবাহ।',
+  howItWorksTitle: 'CivicTrack কীভাবে কাজ করে',
+  howItWorksSubtitle: 'রাস্তার স্তরের রিপোর্ট থেকে নাগরিক যাচাইকরণ পর্যন্ত চারটি স্বচ্ছ ধাপ।',
+  categoriesTitle: '১২টি সমর্থিত নাগরিক সমস্যা বিভাগ',
+  categoriesSubtitle:
+    'পৌর নিগম, পৌরসভা ও নগর পঞ্চায়েতের উপযোগী — প্রতিটি বিভাগ স্পষ্ট দপ্তরের সাথে যুক্ত।',
+  transparencySectionTitle: 'লাইভ মানচিত্র ও সমাধানের স্বচ্ছতা',
+  transparencySectionSubtitle:
+    'CivicTrack-এ নথিভুক্ত কাজের আগে ও পরের ছবি এবং ওয়ার্ড-স্তরের সমাধান অগ্রগতি দেখুন।',
+  whyCivicTrackTitle: 'কেন CivicTrack ভারত',
+  faqTitle: 'সচরাচর জিজ্ঞাসিত প্রশ্ন',
+
+  dashboardTitleCitizen: 'নাগরিক কার্যক্ষেত্র',
+  dashboardSubtitleCitizen:
+    'আপনার জমা দেওয়া অভিযোগের অবস্থা, ওয়ার্ড আপডেট এবং ভারতের মানচিত্রে কাছাকাছি রিপোর্ট দেখুন।',
+  kpiTotalSubmitted: 'মোট অভিযোগ',
+  kpiActive: 'চলমান / প্রক্রিয়াধীন',
+  kpiResolved: 'সমাধান ও যাচাইকৃত',
+  kpiAvgResponse: 'গড় সমাধান সময়',
+
+  mapPageTitle: 'ভারত নাগরিক সমস্যা মানচিত্র',
+  mapPageSubtitle:
+    'ভারতীয় রাজ্য, শহর ও পুর ওয়ার্ডের নাগরিক সমস্যা ক্লাস্টার ও হিটম্যাপ সহ দেখুন।',
+  mapSearchPlaceholder: 'পিন কোড, এলাকা, শহর, ল্যান্ডমার্ক বা CT-ID খুঁজুন...',
+  mapFilterState: 'রাজ্য / কেন্দ্রশাসিত অঞ্চল',
+  mapFilterCategory: 'সমস্যার ধরন',
+  mapFilterStatus: 'অবস্থা',
+  mapFilterPriority: 'অগ্রাধিকার',
+  mapViewMap: 'মানচিত্র ভিউ',
+  mapViewList: 'তালিকা ভিউ',
+  mapHeatmapToggle: 'ঘনত্ব হিট লেয়ার',
+
+  analyticsPageTitle: 'ভারত পাবলিক ট্রান্সপারেন্সি ড্যাশবোর্ড',
+  analyticsPageSubtitle:
+    'রাজ্য, ওয়ার্ড, বিভাগ ও পৌর দপ্তর অনুযায়ী উন্মুক্ত জবাবদিহিতার পরিসংখ্যান।',
+  analyticsHonestDisclaimer:
+    'স্বচ্ছতা বিজ্ঞপ্তি: নিচের মেট্রিকগুলি শুধুমাত্র CivicTrack ডেটাবেসে জমা হওয়া অভিযোগের ভিত্তিতে গণনা করা হয়েছে।',
+
+  reportPageTitle: 'নাগরিক সমস্যা নথিভুক্ত করুন',
+  reportPageSubtitle:
+    '৬-অঙ্কের পিন কোড, ওয়ার্ড বিবরণ এবং ছবি সহ জিওট্যাগ করা অভিযোগ জমা দিন।',
+  reportStep1Title: 'বিভাগ ও উপ-বিভাগ নির্বাচন',
+  reportStep2Title: 'ছবি ও জিওট্যাগ প্রমাণ',
+  reportStep3Title: 'বিবরণ, ভয়েস ও AI সহায়তা',
+  reportStep4Title: 'ভারতের অবস্থান ও পিন নির্বাচন',
+  reportStep5Title: 'পর্যালোচনা ও জমা',
+
+  dpdpNoticeTitle: 'গোপনীয়তা ও ডেটা সুরক্ষা (DPDP কাঠামো)',
+  dpdpNoticeBody:
+    'CivicTrack শুধুমাত্র সমস্যা সমাধানের জন্য প্রয়োজনীয় তথ্য সংগ্রহ করে। ব্যক্তিগত বাড়ির ঠিকানা ও মোবাইল নম্বর পাবলিক মানচিত্রে দেখানো হয় না।',
+  footerCopyright: 'CivicTrack ভারত · রিপোর্ট করুন। ট্র্যাক করুন। সমাধান পান।',
+};
+
 export const TRANSLATIONS: Record<SupportedLanguageCode, TranslationDictionary> = {
   en: EN_DICT,
   hi: HI_DICT,
+  bn: BN_DICT,
 };

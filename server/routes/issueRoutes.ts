@@ -13,6 +13,7 @@ import {
 import { recommendDepartmentWithAI } from '../geminiService';
 import { requireActiveAccount, resolveAuthorityActor } from '../middleware/accountGuard';
 import { aiRateLimiter, authorityRateLimiter } from '../middleware/rateLimiters';
+import { evaluateIssueAbuseRisk } from '../services/abuseGuard';
 import {
   isSafeMediaUrl,
   isValidFirestoreDocId,
@@ -72,8 +73,15 @@ export function createIssueRouter(): Router {
         return;
       }
 
+      const abuseAssessment = evaluateIssueAbuseRisk({
+        title,
+        description,
+        uid: req.authUser?.uid,
+      });
+
       res.json({
         valid: true,
+        abuseAssessment,
         normalized: {
           title,
           description,

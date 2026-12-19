@@ -37,6 +37,11 @@ export function PublicFooter() {
                   </Link>
                 </li>
                 <li>
+                  <Link to="/transparency" className="hover:text-[var(--ct-ink)]">
+                    Transparency Portal
+                  </Link>
+                </li>
+                <li>
                   <Link to="/analytics" className="hover:text-[var(--ct-ink)]">
                     Public Analytics
                   </Link>
