@@ -84,6 +84,15 @@
 - **Role-Change Governance:** `POST /api/auth/role-change-request` and `firestore.rules` block self-service privilege escalation (`403`) while allowing citizens to submit auditable Authority Onboarding requests under **Settings → Account**.
 - **Account Lifecycle:** Dedicated `/forgot-password`, `/account/status`, and `/account/delete` (re-authentication + `"DELETE MY ACCOUNT"` + retention-safe audit trail), plus `POST /api/auth/logout`.
 
+### India Demo Dataset, Geographic Sources & Image Attributions
+- **Synthetic Seed Generator (`src/utils/indiaDemoDataset.ts`):** Deterministically generates **72 synthetic citizens**, **12 authority officers**, **16 field officers**, **6 department heads** (all using `@example.com` and `isDemoSeed: true`, never creating production admins), and **180 India-wide civic complaints** across 13 Indian cities.
+- **Idempotent Seed & Cleanup CLI (`server/scripts/seedIndiaDemo.ts`):**
+  - `npm run seed:demo` runs a safe `--dry-run` preview by default.
+  - `npm run seed:demo -- --seed` writes idempotently when `GOOGLE_APPLICATION_CREDENTIALS` is configured (refuses to run in `NODE_ENV=production` and never overwrites non-demo records).
+  - `npm run seed:demo:cleanup -- --confirm-demo-cleanup` deletes only `isDemoSeed: true` records.
+- **Geographic Reference Sources:** State/UT presets in [src/utils/indiaGeo.ts](src/utils/indiaGeo.ts) follow Government of India Open Data (`data.gov.in`) and Census/Local Government Directory naming conventions without fabricating official municipal boundaries.
+- **Image Licensing & Attributions:** Recorded in [public/assets/image-attributions.json](public/assets/image-attributions.json) covering bundled project photography (`/src/assets/images/*.jpg`) and verified Wikimedia Commons CC-BY-4.0 / CC-BY-SA-3.0 references.
+
 ---
 
 ## Design System & Multi-Theme UI

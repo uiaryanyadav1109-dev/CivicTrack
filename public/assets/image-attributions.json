@@ -1,0 +1,85 @@
+{
+  "schemaVersion": "1.0.0",
+  "updatedAt": "2026-12-19",
+  "policy": "All demonstration images are either CivicTrack India project-bundled assets or verified Creative Commons images from Wikimedia Commons with recorded license and author metadata.",
+  "assets": [
+    {
+      "id": "bundled-road-before",
+      "localPath": "/src/assets/images/road_repair_before_1797565661616.jpg",
+      "title": "Indian arterial road pothole before repair",
+      "category": "roads-potholes",
+      "source": "CivicTrack India Project Bundle",
+      "sourcePage": "Local project asset (src/assets/images/road_repair_before_1797565661616.jpg)",
+      "author": "CivicTrack India Project Assets",
+      "license": "Project Bundled Asset",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": false
+    },
+    {
+      "id": "bundled-road-after",
+      "localPath": "/src/assets/images/road_repair_after_1797565659263.jpg",
+      "title": "Resurfaced Indian road after municipal repair",
+      "category": "roads-potholes",
+      "source": "CivicTrack India Project Bundle",
+      "sourcePage": "Local project asset (src/assets/images/road_repair_after_1797565659263.jpg)",
+      "author": "CivicTrack India Project Assets",
+      "license": "Project Bundled Asset",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": false
+    },
+    {
+      "id": "bundled-streetlight-resolved",
+      "localPath": "/src/assets/images/streetlight_resolved_1797565664460.jpg",
+      "title": "Restored LED streetlight along Indian urban walkway",
+      "category": "streetlights",
+      "source": "CivicTrack India Project Bundle",
+      "sourcePage": "Local project asset (src/assets/images/streetlight_resolved_1797565664460.jpg)",
+      "author": "CivicTrack India Project Assets",
+      "license": "Project Bundled Asset",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": false
+    },
+    {
+      "id": "bundled-indian-avenue",
+      "localPath": "/src/assets/images/indian_civic_avenue_1797571626952.jpg",
+      "title": "Indian urban civic avenue and street infrastructure",
+      "category": "public-infrastructure",
+      "source": "CivicTrack India Project Bundle",
+      "sourcePage": "Local project asset (src/assets/images/indian_civic_avenue_1797571626952.jpg)",
+      "author": "CivicTrack India Project Assets",
+      "license": "Project Bundled Asset",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": false
+    },
+    {
+      "id": "wikimedia-kolkata-street",
+      "title": "Streets of Kolkata, Colonial downtown, India",
+      "category": "indian-cities",
+      "city": "Kolkata",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:Streets_of_Kolkata,_Colonial_downtown,_India.jpg",
+      "license": "CC BY 4.0",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": true,
+      "attributionNote": "Attribution required per Creative Commons Attribution 4.0 International (CC BY 4.0)."
+    },
+    {
+      "id": "wikimedia-kolkata-rainy-street",
+      "title": "India - Kolkata rainy street - 3811",
+      "category": "drainage-waterlogging",
+      "city": "Kolkata",
+      "source": "Wikimedia Commons",
+      "sourcePage": "https://commons.wikimedia.org/wiki/File:India_-_Kolkata_rainy_street_-_3811.jpg",
+      "license": "CC BY-SA 3.0",
+      "commercialUsePermitted": true,
+      "modificationsPermitted": true,
+      "attributionRequired": true,
+      "attributionNote": "Attribution & ShareAlike required per CC BY-SA 3.0."
+    }
+  ]
+}
