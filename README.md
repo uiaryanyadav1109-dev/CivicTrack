@@ -1,107 +1,314 @@
-# CivicTrack India — Smart Public Issue Reporting & Resolution Platform
+<div align="center">
+  <img src="public/branding/logo-primary.svg" alt="CivicTrack India" width="240" />
+  <h1>CivicTrack India</h1>
+  <p><strong>Report. Track. Resolve.</strong></p>
+  <p>
+    An India-focused civic issue reporting, ward-level GIS tracking, and municipal resolution platform connecting citizens, field officers, department heads, and administrators.
+  </p>
 
-**Tagline:** Report. Track. Resolve.
+  <p>
+    <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white" alt="React 19" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white" alt="Vite 8" />
+    <img src="https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white" alt="Express 4" />
+    <img src="https://img.shields.io/badge/Firebase-Auth%20%26%20Firestore-FFCA28?logo=firebase&logoColor=black" alt="Firebase" />
+    <img src="https://img.shields.io/badge/Leaflet-GIS-199900?logo=leaflet&logoColor=white" alt="Leaflet GIS" />
+  </p>
 
-CivicTrack India connects citizens, field officers, department heads, and municipal administrators across India to report, geocode, map, assign, inspect, and verify resolution of public infrastructure issues.
+  <p>
+    <a href="https://github.com/uiaryanyadav1109-dev/CivicTrack">Repository</a> ·
+    <a href="https://civictrack-ap4j.onrender.com">Render Deployment</a> ·
+    <a href="#local-installation">Local Setup</a> ·
+    <a href="#security-practices">Security</a>
+  </p>
+</div>
 
 ---
 
-## 1. Architecture Overview
+## Overview
 
-CivicTrack India runs on a unified **React 19 + TypeScript + Vite SPA** paired with a **modular Node.js + Express (`server.ts` / `server/app.ts`)** backend gateway and **Firebase Authentication + Cloud Firestore** (`firebase-applet-config.json`):
+**CivicTrack India** is a full-stack civic-tech web application built for transparent public infrastructure reporting and resolution across Indian States, Union Territories, districts, Urban Local Bodies (Municipal Corporations, Municipal Councils, Nagar Panchayats), and wards.
 
-- **Coherent Single-Database Persistence (Cloud Firestore)**: All persistent entities (`users`, `users/{uid}/private`, `admins`, `authorities`, `departments`, `categories`, `issues`, `history`, `comments`, `supporters`, `issue_assignments`, `inspections`, `internal_notes`, `escalations`, `notifications`, `notification_preferences`, `audit_logs`, `platform_settings`) live in Cloud Firestore and are governed by `firestore.rules`.
-- **Modular Express Backend (`server/app.ts`, `server/routes/*`, `server/services/*`, `server/middleware/*`)**:
-  - Dual mounted at both `/api` and `/api/v1`.
-  - Verifies Firebase ID tokens (`verifyIdToken`) via `authMiddleware.ts` and active-account / role guards via `middleware/accountGuard.ts`.
-  - Processes and sanitizes uploaded images via `services/mediaService.ts` (magic-byte inspection + binary EXIF/XMP/comment stripping for JPEG, PNG, and WebP + ownership-gated `DELETE /api/uploads/:filename`).
-  - Serves cached, TTL-bounded Gemini AI assistance (`routes/aiRoutes.ts`, `services/aiCache.ts`) using `@google/genai` (`ai.interactions.create`) for issue categorization, priority recommendations, complaint writing assistance/translation (English/Hindi), duplicate scanning, department routing recommendations, civic help Q&A, and authority briefings.
-  - Streams live real-time notifications via opaque single-use 60-second SSE tickets (`POST /api/notifications/stream-token` + `GET /api/notifications/stream`) alongside Firestore `onSnapshot` listeners.
-  - Publishes OpenAPI 3.1 specifications at `/api/docs` and `/api/openapi.json`.
-- **Theme System, Accessibility & Multi-Basemap GIS**:
-  - Supports **Light / Dark / System** dual themes plus high-contrast, large-text, and reduced-motion accessibility toggles persisted locally (`ThemePreferencesContext`).
-  - Interactive Leaflet GIS (`CivicMap.tsx`, `InteractiveMapPage.tsx`) provides **Street (OSM)**, **Minimal Light**, **Dark Operational**, **Terrain**, and **Satellite** basemaps, viewport bounds synchronization, grid clustering, weighted heatmap overlays, click-to-report pin handoff (`/report?lat=...&lng=...&source=map_pin`), India State/UT filtering, and **Nearest-Neighbor Field Dispatch Routing** for field officers.
+> **Disclaimer:** CivicTrack India is an independent civic-tech software platform and does not claim official government endorsement or live municipal ERP integration unless explicitly configured by an organization administrator. For life-threatening emergencies, always dial **112**, **100**, **101**, or **108**.
+
+### Problem Statement
+
+1. **Fragmented issue reporting** — Citizens often lack a structured way to attach geotagged photos, ward/PIN details, and trackable IDs.
+2. **Opaque resolution progress** — Complaints disappear into black-box inboxes with no audit trail or SLA visibility.
+3. **Manual routing & coordination gaps** — Municipal departments and field teams struggle to isolate jurisdiction queues, prioritize overdue tasks, and verify completed repairs with after-photos.
+
+### Solution Workflow
+
+1. **Citizen Intake:** A citizen submits a 5-step photo-first complaint (`/report`) with category, description, Indian location hierarchy (`State/UT → District → City/Town → ULB → Ward → 6-digit PIN`), and GPS/map coordinates.
+2. **Validation & Optional AI Assistance:** The backend validates inputs and (when `GEMINI_API_KEY` is configured) offers advisory category, severity, duplicate-candidate, and bilingual writing suggestions. Human users and officers retain all final decisions.
+3. **Jurisdiction Routing:** `routeComplaintToAuthority` matches verified organizations, active departments, PINs, and categories—falling back to `Awaiting Authority Routing` when no verified rule matches.
+4. **Department Review & Field Dispatch:** Department heads and authority officers triage queues (`/authority`, `/authority/issues`), assign field officers, inspect nearest-neighbor routes, and record on-site check-ins.
+5. **Evidence-Backed Resolution & Citizen Verification:** Officers upload after-repair photos and mark issues `Resolved`; reporting citizens can inspect before/after evidence (`/issues/:id`), rate the work, confirm `Verified`/`Closed`, or reopen/appeal.
 
 ---
 
-## 2. Database ER Diagram
+## Key Features
+
+### Citizen Features
+- Email/Password and Google Sign-In via Firebase Authentication (`/login`, `/register`)
+- 5-step complaint intake wizard (`/report`) with browser-local offline draft saving
+- Automatic `CT-YYYY-XXXXXX` complaint reference numbers and 15-state status timeline (`/issues/:id`)
+- Community endorsement (`Support`), issue following (`Follow`), comments, and after-repair verification/appeals
+- Ward & PIN discovery (`/nearby`), personal report history (`/my-reports`), and in-app notification center (`/notifications`)
+
+### Authority & Field Officer Features
+- Role-scoped operational workspace (`/authority`) and queue management (`/authority/issues`)
+- Department-isolated assignments, internal coordination notes, inspection checklists, and SLA escalation alerts
+- Greedy nearest-neighbor field dispatch routing with turn-by-turn external map handoff
+- AI operational briefings and department assistant (`/authority/ai-insights`, when `GEMINI_API_KEY` is configured)
+
+### Platform Administration
+- Governance console (`/admin`, `/admin/analytics`) for verified organizations, authority onboarding/invitations, department lifecycle, routing rules, global SLA thresholds, audit logs, and role-scoped KPI analytics
+
+### Mapping & GIS
+- Interactive Leaflet GIS (`/map`) with **Auto**, **Street (OSM)**, **Dark**, and **Satellite** basemaps
+- Automatic licensed fallbacks (OpenStreetMap, CartoDB, OpenTopoMap, Esri World Imagery) when `VITE_MAPTILER_KEY` is absent, or MapTiler styles when configured
+- Grid clustering, weighted density heatmap cells, viewport-bounds synchronization, State/UT fly-to, radius filtering, and GeoJSON export
+- Cached, rate-limited OpenStreetMap Nominatim India geocoding & reverse-geocoding proxy (`/api/map/geocode`, `/api/map/reverse`)
+
+### AI Capabilities (Advisory Only)
+- Powered server-side by `@google/genai` (`GEMINI_API_KEY`): issue categorization, severity rationale, duplicate detection, bilingual (English/Hindi) complaint writing assist, authority briefings, and help-center Q&A (`/help`).
+- AI never auto-approves, auto-rejects, or auto-closes civic complaints.
+
+---
+
+## Design System & Multi-Theme UI
+
+CivicTrack India uses a centralized CSS custom-property design system ([src/index.css](src/index.css), [ThemePreferencesContext.tsx](src/context/ThemePreferencesContext.tsx)) combining **Glassmorphism**, **Paper UI**, **Neumorphic controls**, **Bento grids**, and **Aurora ambient gradients**.
+
+### Supported Palettes
+
+| Theme | Visual Identity | Primary & Accent Tokens |
+| :--- | :--- | :--- |
+| **Aurora Civic** *(default)* | Futuristic indigo, violet, and cyan | `#312E81`, `#4338CA`, `#7C3AED`, `#06B6D4` |
+| **Emerald Republic** | Forest green, emerald, and mint | `#064E3B`, `#047857`, `#10B981`, `#84CC16` |
+| **Sunset Heritage** | Rose, coral, orange, and amber | `#9D174D`, `#BE185D`, `#F97316`, `#F59E0B` |
+| **Midnight GovTech** | Midnight navy, cobalt blue, and teal | `#172554`, `#2563EB`, `#0D9488`, `#67E8F9` |
+| **Minimal Paper** | Clean editorial white, slate, and neutral | `#111827`, `#334155`, `#64748B`, `#F8FAFC` |
+
+- **Appearance Modes:** Independent **Light**, **Dark**, and **System** mode switcher alongside the 5 color palettes (`ThemeQuickPicker` in headers and **Profile → Appearance & Accessibility**).
+- **Accessibility:** Text scaling (`100%`, `112%`, `125%`), high-contrast mode (`data-high-contrast`), keyboard focus rings (`--color-focus-ring`), and `prefers-reduced-motion` support.
+- **Brand Assets (`public/branding/`):** Theme-aware `BrandLogo` & `BrandMark` React components plus static `logo-primary.svg`, `logo-light.svg`, `logo-dark.svg`, `logo-icon.svg`, `logo-monochrome.svg`, `favicon.svg`, `favicon.ico`, `favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and [site.webmanifest](public/site.webmanifest).
+
+---
+
+## Architecture Overview
 
 ```mermaid
-erDiagram
-    USERS ||--|| USER_PRIVATE_INFO : isolates_pii
-    USERS ||--|| NOTIFICATION_PREFERENCES : configures
-    USERS ||--o{ ISSUES : reports
-    CATEGORIES ||--o{ ISSUES : classifies
-    DEPARTMENTS ||--o{ AUTHORITIES : employs
-    DEPARTMENTS ||--o{ ISSUES : assigned_to
-    ISSUES ||--o{ ISSUE_HISTORY : tracks
-    ISSUES ||--o{ ISSUE_COMMENTS : discusses
-    ISSUES ||--o{ ISSUE_SUPPORTERS : endorsed_by
-    ISSUES ||--o{ ISSUE_ASSIGNMENTS : delegates
-    ISSUES ||--o{ INSPECTIONS : field_verified
-    ISSUES ||--o{ INTERNAL_NOTES : private_coordination
-    ISSUES ||--o{ ESCALATIONS : sla_alerts
-    USERS ||--o{ NOTIFICATIONS : receives
-    USERS ||--o{ AUDIT_LOGS : records
+flowchart LR
+  User["Citizen / Field Officer / Dept Head / Admin"] --> SPA["React 19 + TypeScript + Vite SPA"]
+  SPA -->|"Firebase Auth SDK"| Auth["Firebase Authentication"]
+  SPA -->|"Firestore SDK + firestore.rules"| DB["Cloud Firestore"]
+  SPA -->|"Bearer ID Token + JSON/Multipart"| API["Express Gateway (/api & /api/v1)"]
+  API -->|"verifyIdToken & accountGuard"| Auth
+  API -->|"Media Scrubbing + Local Disk"| Uploads["uploads/ Storage"]
+  API -->|"Nominatim Proxy & Spatial Queries"| GIS["OSM / CartoDB / Esri / MapTiler"]
+  API -->|"Server-Side GEMINI_API_KEY"| AI["Google Gemini API"]
+  API -->|"SSE Tickets + Firestore Listeners"| Notif["In-App Notifications"]
 ```
+
+### Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, TypeScript, Vite 8, React Router 7, Tailwind CSS v4, Lucide Icons |
+| **Backend** | Node.js, Express 4, `tsx`, Multer, Zod, `express-rate-limit`, CORS |
+| **Database & Auth** | Firebase Authentication, Cloud Firestore (`firestore.rules`, `firestore.indexes.json`), `firebase-admin` |
+| **Maps & GIS** | Leaflet, `react-leaflet`, OpenStreetMap / CartoDB / Esri / MapTiler tiles, Nominatim geocoding |
+| **AI** | `@google/genai` (server-side only) |
+| **Testing & CI** | Node test runner (`tsx --test`), `tsc --noEmit`, `vite build`, `npm audit`, GitHub Actions & Dependabot |
 
 ---
 
-## 3. Environment & Firebase Setup
+## Complaint Lifecycle
 
-1. Copy `.env.example` to `.env` or `.env.local` if running locally:
-   - `GEMINI_API_KEY`: Server-side Gemini API key (configured via Secrets in production).
-   - `APP_URL`: Public application origin used for CORS allowlisting and OpenAPI server metadata.
-   - `VITE_MAPTILER_KEY` (optional): MapTiler API key appended programmatically in `src/utils/mapConfig.ts` for Light (`streets-v2`), Dark (`dataviz-dark`), Terrain (`topo-v2`), and Satellite (`satellite-v2`) / Hybrid (`hybrid`) basemaps. When omitted or left as the placeholder, the map automatically falls back to OpenStreetMap, CartoDB, OpenTopoMap, and Esri World Imagery.
-   - `VITE_MAP_*_TILE_URL` & `VITE_MAP_TILE_ATTRIBUTION` (optional): Override default tile endpoints and attribution.
-   - **Security Note:** All `VITE_*` variables are embedded into the public frontend bundle—never place backend secrets in `VITE_*` variables, and always restrict your `VITE_MAPTILER_KEY` to authorized origins in MapTiler Cloud. Never commit `.env` or `.env.local` (both are ignored by `.gitignore`).
-2. Copy `firebase-applet-config.example.json` to `firebase-applet-config.json` and fill in your Firebase Web App config (with explicit `"firestoreDatabaseId": "(default)"`). `firebase-applet-config.json` is ignored by `.gitignore` so project credentials stay local.
-3. Ensure **Email/Password** and **Google** Sign-In providers are enabled in Firebase Console (`Authentication > Sign-in method`) and add your local/production domain under **Authorised domains**.
-4. Deploy Firestore security rules & indexes (`firebase.json` / `.firebaserc`):
+```text
+Submitted
+  ├──▶ Awaiting Authority Routing ──▶ Under Review ──▶ Accepted ──▶ Assigned ──▶ In Progress
+  │                                                                                │
+  │                                    ┌─── Awaiting Citizen Information ◀─────────┤
+  │                                    ├─── Unable to Resolve                      │
+  │                                    ├─── Duplicate / Rejected                   ▼
+  │                                    └─── Reopened ◀── Awaiting Citizen Confirmation ◀── Resolved
+  │                                                            │
+  └────────────────────────────────────────────────────────────┴──▶ Verified / Closed
+```
+
+- **Citizens** can create (`Submitted`), respond when `Awaiting Citizen Information` is requested, and verify/close or reopen `Resolved` / `Awaiting Citizen Confirmation` complaints.
+- **Verified Authorities / Field Officers** (scoped by organization and department in `firestore.rules`) handle triage, assignment, field check-ins, inspections, escalations, and resolution evidence.
+- **Verified** and **Closed** complaints are locked against non-admin modifications.
+
+---
+
+## Local Installation
+
+### Prerequisites
+- **Node.js 20+** (tested on Node 22/24) and **npm**
+- A Firebase project with **Authentication** (Email/Password + Google) and **Cloud Firestore** enabled
+
+### 1. Clone & Install
+```bash
+git clone https://github.com/uiaryanyadav1109-dev/CivicTrack.git
+cd CivicTrack
+npm install --legacy-peer-deps
+```
+
+### 2. Configure Firebase Client & Environment Variables
+1. Copy the Firebase config template and fill in your Firebase Web App credentials:
    ```bash
+   cp firebase-applet-config.example.json firebase-applet-config.json
+   ```
+2. Copy the environment template to `.env.local` (or `.env`) and fill in your values:
+   ```bash
+   cp .env.example .env.local
+   ```
+3. Deploy Firestore security rules and indexes (optional for local UI preview, required for live Firestore):
+   ```bash
+   npm install -g firebase-tools
    firebase login
    firebase deploy --only firestore
    ```
-5. **Production Hosting Note:** Because CivicTrack includes a Node.js + Express backend (`server.ts` `/api/*`), static-only Firebase Hosting alone cannot serve API routes. Deploy the full-stack app using **Firebase App Hosting / Cloud Run** (Blaze plan) or a Node host like **Render / Railway** paired with Firebase Spark (Auth + Firestore).
 
----
+> **Never commit `.env`, `.env.local`, or `firebase-applet-config.json`.** All three are excluded by [.gitignore](.gitignore).
 
-## 4. API Endpoints (Mounted under `/api` and `/api/v1`)
-
-- `GET /api/health` — Service health, Firebase project ID, and non-secret capability flags
-- `GET /api/docs` & `GET /api/openapi.json` — OpenAPI 3.1 interactive documentation & schema
-- `GET /api/auth/me` — Verify Firebase Bearer ID token and resolve active role claims
-- `POST /api/uploads/image` & `DELETE /api/uploads/:filename` — Authenticated magic-byte image validation, binary EXIF/XMP scrubbing (`JPEG`/`PNG`/`WebP`, max 5 MB), and owner/admin deletion
-- `GET /api/uploads/:filename` — Sandboxed `nosniff` image delivery
-- `GET /api/map/issues`, `/api/map/issues/bounds`, `/api/map/issues/nearby` — Spatial filtering, bounding-box, radius, GeoJSON export (`format=geojson`), and Public/Authority Mode map queries
-- `GET /api/map/boundaries`, `/api/map/areas/summary`, `/api/map/heatmap`, `/api/map/photo-evidence` — India State/UT centroids, ward/area aggregation, density heatmap cells, and authority photo-evidence feed
-- `GET /api/map/geocode` & `/api/map/reverse` — Cached, sequential rate-limited OpenStreetMap Nominatim India geocoding proxy
-- `POST /api/issues/validate` & `POST /api/issues/:id/recommend-department` — Complaint draft validation and Gemini AI municipal department routing recommendation
-- `GET /api/field-officer/tasks` — Department-scoped active tasks and greedy nearest-neighbor inspection route
-- `POST /api/ai/categorize`, `/api/ai/analyze`, `/api/ai/similar`, `/api/ai/priority`, `/api/ai/summarize`, `/api/ai/assist-writing` — Authenticated advisory Gemini AI triage & bilingual drafting
-- `POST /api/ai/insights`, `/api/ai/assistant`, `POST /api/help/ask` — Authority operational briefings, department-scoped assistant, and public workflow Q&A
-- `GET /api/authority/workspace` & `POST /api/authority/issues/:id/{assign,status,inspect,notes,escalate,resolve}` — Authority SLA metrics, inspection logs, internal coordination notes, escalations, and evidence-backed resolutions
-- `POST /api/admin/departments/validate` & `PUT /api/admin/settings/validate` — Admin ULB department lifecycle & global SLA threshold validation
-- `GET /api/analytics/{public,trends,admin,departments,officers,export}` & `POST /api/analytics/{ai-summary,cache/invalidate}` — Role-scoped KPI analytics, recurring pattern detection, CSV/JSON export, and cache control
-- `POST /api/notifications/stream-token`, `GET /api/notifications/stream`, `GET /api/notifications/summary`, `GET|PUT /api/notifications/preferences`, `POST /api/notifications/notify-sync` — Single-use SSE notification stream and preference sync
-
----
-
-## 5. Running & Verification
-
+### 3. Run & Build
 ```bash
-# Start development server (Express + Vite on port 3000)
+# Start development server (Express + Vite HMR on http://localhost:3000)
 npm run dev
 
-# Build production bundle
-npm run build
-
-# Start production server
-npm run start
-
-# TypeScript / ESLint validation
+# TypeScript check
 npm run lint
 
-# Run complete unit, media scrubbing, HTTP API integration, security, and Firestore rules tests
-npx --yes tsx --test src/utils/*.test.ts server/*.test.ts firestore.rules.test.ts
+# Build production frontend bundle into dist/
+npm run build
+
+# Start production server (serves dist/ + /api/* on PORT)
+npm start
 ```
+
+---
+
+## Environment Variable Reference
+
+| Variable | Required | Scope | Secret? | Purpose |
+| :--- | :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` | Optional | Backend only | **Yes** | Server-side Gemini AI triage, drafting, and insights |
+| `GEMINI_MODEL` | Optional | Backend only | No | Primary Gemini model alias |
+| `GEMINI_FAST_MODEL` | Optional | Backend only | No | Fast Gemini model alias |
+| `APP_URL` | Prod recommended | Backend only | No | Public origin URL for CORS allowlisting & OpenAPI |
+| `CORS_ALLOWED_ORIGINS` | Optional | Backend only | No | Comma-separated extra allowed CORS origins |
+| `PORT` | Optional | Backend only | No | HTTP listen port (default `3000`) |
+| `FIREBASE_PROJECT_ID` | Prod fallback | Backend only | No | Firebase project ID when `firebase-applet-config.json` is absent |
+| `EMAIL_PROVIDER` | Optional | Backend only | No | `"resend"`, `"sendgrid"`, or empty |
+| `EMAIL_FROM` | Optional | Backend only | No | Sender address for transactional emails |
+| `RESEND_API_KEY` | Optional | Backend only | **Yes** | Resend API key (when `EMAIL_PROVIDER=resend`) |
+| `SENDGRID_API_KEY` | Optional | Backend only | **Yes** | SendGrid API key (when `EMAIL_PROVIDER=sendgrid`) |
+| `VITE_MAPTILER_KEY` | Optional | Frontend (`VITE_`) | Public key | MapTiler tile key (restrict by HTTP referrer in MapTiler Cloud) |
+| `VITE_MAP_TILE_URL` | Optional | Frontend (`VITE_`) | No | Default/fallback raster tile URL |
+| `VITE_MAP_TILE_ATTRIBUTION` | Optional | Frontend (`VITE_`) | No | Map attribution string |
+| `VITE_MAP_*_TILE_URL` | Optional | Frontend (`VITE_`) | No | Style-specific tile URL overrides (`LIGHT`, `DARK`, `TERRAIN`, `SATELLITE`, `HYBRID`, `HYBRID_LABELS`) |
+
+---
+
+## Security Practices
+
+Implemented controls in this repository:
+- **Secret & Git Hygiene:** `.env*` and `firebase-applet-config.json` are excluded via [.gitignore](.gitignore); `validateServerEnv` rejects startup if private key patterns are prefixed with `VITE_` or `NEXT_PUBLIC_`.
+- **Auth & RBAC:** Firebase ID tokens verified server-side (`server/authMiddleware.ts`), active-account and role/department isolation enforced via `server/middleware/accountGuard.ts` and `firestore.rules`.
+- **HTTP Headers & CORS:** CSP (`script-src 'self'`, `frame-ancestors 'self'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on `/api/*`, and strict origin allowlisting with same-origin support (`server/app.ts`).
+- **File Uploads:** Authenticated upload/delete, 5 MB limit, magic-byte signature validation (`JPEG`/`PNG`/`WebP`), binary EXIF/XMP metadata stripping (`server/services/mediaService.ts`), and sandboxed `nosniff` delivery.
+- **Rate Limiting & CI:** Endpoint rate limiters (`server/middleware/rateLimiters.ts`), weekly Dependabot updates ([.github/dependabot.yml](.github/dependabot.yml)), and CI checks ([.github/workflows/security.yml](.github/workflows/security.yml)).
+
+To report a security vulnerability responsibly, contact the repository maintainer privately rather than opening a public issue with exploit details.
+
+---
+
+## Project Structure
+
+```text
+civictrack/
+├── .github/
+│   ├── dependabot.yml                 # Weekly npm & GitHub Actions dependency updates
+│   └── workflows/security.yml         # CI typecheck, tests, and npm audit
+├── public/
+│   ├── branding/                      # SVG, PNG, and ICO brand logos & favicons
+│   ├── site.webmanifest               # PWA manifest
+│   └── theme-init.js                  # Pre-render theme & accessibility initializer
+├── server/
+│   ├── middleware/                    # accountGuard, rateLimiters, logger
+│   ├── routes/                        # health, auth, media, map, ai, issue, authority, analytics, notifications
+│   ├── services/                      # mediaService (EXIF scrubbing), logger, analytics/AI caches
+│   ├── app.ts                         # Express app, CSP, CORS, and API mounting
+│   ├── authMiddleware.ts              # Firebase Admin ID token verification
+│   └── env.ts                         # Startup environment validation
+├── src/
+│   ├── components/                    # BrandLogo, Navbar, DashboardLayout, PublicFooter, CivicMap, UI primitives
+│   ├── context/                       # AuthContext, ThemePreferencesContext, LanguageContext, ToastContext
+│   ├── pages/                         # 17 route pages (public, auth, citizen, map, authority, admin)
+│   ├── services/                      # apiClient, civicService
+│   ├── utils/                         # civicLogic, geoLogic, mapConfig, routingLogic, indiaGeo, offlineDrafts
+│   ├── App.tsx                        # Router & protected role routes
+│   └── index.css                      # 5-theme CSS variables, surfaces, and motion tokens
+├── firestore.rules                    # Default-deny Firestore security rules & RBAC
+├── firestore.indexes.json             # Composite Firestore query indexes
+├── firebase.json & .firebaserc        # Firebase Firestore project configuration
+├── server.ts                          # Unified Express + Vite/static production entrypoint
+└── package.json
+```
+
+---
+
+## Deployment on Render
+
+Because CivicTrack India runs an Express Node.js backend (`server.ts`) alongside the built Vite frontend (`dist/`), deploy it as a **Node Web Service** (e.g., on Render):
+
+1. **Secret File:** In Render → **Environment → Secret Files**, add `firebase-applet-config.json` with your Firebase Web App JSON.
+2. **Build Command:**
+   ```bash
+   cp /etc/secrets/firebase-applet-config.json ./firebase-applet-config.json && npm install --legacy-peer-deps && npm run build
+   ```
+3. **Start Command:** `npm start`
+4. **Health Check Path:** `/api/health`
+5. **Environment Variables:** Set `NODE_ENV=production`, `FIREBASE_PROJECT_ID`, `APP_URL=https://<your-service>.onrender.com`, and optional `GEMINI_API_KEY` / `VITE_MAPTILER_KEY`.
+6. **Authorized Domains:** Add `<your-service>.onrender.com` to **Firebase Console → Authentication → Settings → Authorised domains** and to your MapTiler referrer allowlist.
+
+---
+
+## Testing & Quality Assurance
+
+```bash
+# TypeScript validation
+npm run lint
+
+# Production bundle build
+npm run build
+
+# Unit, media scrubbing, HTTP API, security, and Firestore rules tests
+npx tsx --test src/utils/*.test.ts server/*.test.ts firestore.rules.test.ts
+
+# Production dependency vulnerability check
+npm audit --omit=dev
+```
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch from `main` (e.g., `feat/ward-filter-fix`).
+2. Never commit `.env`, `.env.local`, `firebase-applet-config.json`, or any credential files.
+3. Run `npm run lint`, `npm run build`, and `npx tsx --test src/utils/*.test.ts server/*.test.ts firestore.rules.test.ts` before opening a pull request.
+
+---
+
+## Roadmap & Limitations
+
+- **Completed:** Multi-role RBAC & Firestore rules, 15-state complaint lifecycle, 5-step photo-first reporting with EXIF GPS extraction & server-side metadata scrubbing, Leaflet multi-basemap GIS, 5-theme design system (`Aurora Civic`, `Emerald Republic`, `Sunset Heritage`, `Midnight GovTech`, `Minimal Paper`), custom logo/favicon family, and CI security workflow.
+- **Third-Party Dependencies & Operational Notes:**
+  - AI triage/insights endpoints return `503` when `GEMINI_API_KEY` is not configured.
+  - Geocoding relies on OpenStreetMap Nominatim (rate-limited at 1 request per 1100 ms with a 15-minute cache).
+  - Live multi-viewport browser visual QA across all 5 themes on Render depends on completing the Render environment & Firebase Authorized Domain setup.
