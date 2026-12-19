@@ -30,7 +30,7 @@
     "firebase-admin": "^14.7.0",
     "geniffy": "^0.9.0",
     "leaflet": "^1.9.4",
-    "lucide-react": "^0.546.0",
+    "lucide-react": "^1.93.0",
     "multer": "^2.5.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
