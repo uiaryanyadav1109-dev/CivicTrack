@@ -23,6 +23,7 @@ import {
 import { Navbar } from '../components/Navbar';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
+import { IssueSlaPanel } from '../components/IssueSlaPanel';
 import { DataSourceNotice, PriorityIndicator, StatusBadge } from '../components/StatusAndPriority';
 import { ConfirmDialog, EmptyState, Modal } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
@@ -1196,6 +1197,9 @@ export default function IssueDetailsPage() {
                 )}
               </section>
             )}
+
+            {/* SLA & Escalation Panel */}
+            <IssueSlaPanel issue={issue} />
 
             {/* Status Timeline & Community Comments */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

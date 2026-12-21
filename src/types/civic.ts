@@ -276,6 +276,20 @@ export interface CivicIssue {
   citizenResponseText?: string;
   closurePolicyApplied?: ClosurePolicy;
   idempotencyKey?: string;
+  slaSnapshot?: SlaPolicySnapshot;
+  slaDeadlineAt?: string;
+  slaAckDeadlineAt?: string;
+  slaAssignDeadlineAt?: string;
+  acknowledgedAt?: string;
+  assignedAt?: string;
+  workStartedAt?: string;
+  slaPaused?: boolean;
+  slaPauseType?: SlaPauseType;
+  slaPauseReason?: string;
+  slaPausedAt?: string;
+  slaPausedBy?: string;
+  slaTotalPausedMs?: number;
+  slaLastEvaluatedAt?: string;
   whenStarted?: string;
   isOngoing?: boolean;
   supportCount: number;
@@ -445,6 +459,92 @@ export interface EscalationRecord {
 
 export type WorkingHoursPolicy = '24x7_calendar' | 'working_hours_ist';
 export type ClosurePolicy = 'citizen_or_head' | 'auto_after_grace' | 'authority_head_confirmed';
+export type SlaPauseType =
+  | 'awaiting_citizen_info'
+  | 'external_dependency'
+  | 'temporary_suspension'
+  | 'operational_exception';
+export type SlaComputedStatus = 'on_track' | 'approaching' | 'breached' | 'paused' | 'completed';
+
+export interface SlaPolicy {
+  id: string;
+  name: string;
+  categoryId?: string;
+  priority?: IssuePriority;
+  departmentId?: string;
+  stateUt?: string;
+  acknowledgementDeadlineHours: number;
+  assignmentDeadlineHours: number;
+  resolutionDeadlineHours: number;
+  level1ThresholdPercent: number;
+  level2BreachMinutes: number;
+  level3AfterBreachHours: number;
+  workingHoursPolicy: WorkingHoursPolicy;
+  workingStartHourIst: number;
+  workingEndHourIst: number;
+  holidays: string[];
+  pauseStopsClock: boolean;
+  enabled: boolean;
+  version: number;
+  updatedBy: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
+export interface SlaPolicyVersion {
+  id: string;
+  policyId: string;
+  version: number;
+  snapshot: Omit<SlaPolicy, 'createdAt' | 'updatedAt'>;
+  changedBy: string;
+  changedByName: string;
+  changeSummary: string;
+  createdAt: string;
+}
+
+export interface SlaPolicySnapshot {
+  policyId: string;
+  policyName: string;
+  version: number;
+  acknowledgementDeadlineHours: number;
+  assignmentDeadlineHours: number;
+  resolutionDeadlineHours: number;
+  level1ThresholdPercent: number;
+  level2BreachMinutes: number;
+  level3AfterBreachHours: number;
+  workingHoursPolicy: WorkingHoursPolicy;
+  workingStartHourIst: number;
+  workingEndHourIst: number;
+  holidays: string[];
+  pauseStopsClock: boolean;
+  capturedAt: string;
+}
+
+export interface SlaLifecycleEvaluation {
+  issueId: string;
+  submittedAt: string;
+  acknowledgedAt?: string;
+  assignedAt?: string;
+  workStartedAt?: string;
+  resolvedAt?: string;
+  verifiedAt?: string;
+  closedAt?: string;
+  ackDeadlineAt: string;
+  assignDeadlineAt: string;
+  resolutionDeadlineAt: string;
+  elapsedMs: number;
+  remainingMs: number;
+  targetMs: number;
+  percentConsumed: number;
+  breachStatus: SlaComputedStatus;
+  ackBreached: boolean;
+  escalationLevel: 0 | 1 | 2 | 3;
+  isPaused: boolean;
+  pauseType?: SlaPauseType;
+  pauseReason?: string;
+  pausedAt?: string;
+  totalPausedMs: number;
+}
 
 export interface CategorySlaOverride {
   categoryId: string;

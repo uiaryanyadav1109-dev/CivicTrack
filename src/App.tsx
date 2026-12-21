@@ -30,6 +30,7 @@ const AuthorityDashboardPage = lazy(() => import('./pages/AuthorityDashboardPage
 const IssueManagementPage = lazy(() => import('./pages/IssueManagementPage'));
 const AiInsightsDashboardPage = lazy(() => import('./pages/AiInsightsDashboardPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
+const SlaDashboardPage = lazy(() => import('./pages/SlaDashboardPage'));
 const PublicAnalyticsPage = lazy(() => import('./pages/PublicAnalyticsPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -210,6 +211,30 @@ export default function App() {
                   element={
                     <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
                       <AiInsightsDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/sla"
+                  element={
+                    <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
+                      <SlaDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/authority/sla"
+                  element={
+                    <ProtectedRoute allowedRoles={['authority', 'admin']} requireVerified>
+                      <SlaDashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/sla"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']} requireVerified>
+                      <SlaDashboardPage />
                     </ProtectedRoute>
                   }
                 />

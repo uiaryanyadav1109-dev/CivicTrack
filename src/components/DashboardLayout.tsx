@@ -16,6 +16,7 @@ import {
   PanelLeftOpen,
   Search,
   Shield,
+  Timer,
   UserCircle,
   Wrench,
   X,
@@ -156,6 +157,7 @@ export function DashboardLayout({
             items: [
               { label: t.navAuthorityOps, to: '/authority', icon: Wrench },
               { label: 'Field & Issue Queue', to: '/authority/issues', icon: ClipboardList },
+              { label: 'SLA & Escalations', to: '/authority/sla', icon: Timer },
               { label: 'AI Insights & Assistant', to: '/authority/ai-insights', icon: Cpu },
             ],
           },

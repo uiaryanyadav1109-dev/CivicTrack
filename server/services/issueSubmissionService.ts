@@ -16,6 +16,8 @@ type IndianMunicipalityType = NonNullable<CivicIssue['municipalityType']>;
 type PhotoEvidenceOrigin = NonNullable<CivicIssue['locationSource']>;
 import { evaluateIssueAbuseRisk } from './abuseGuard';
 import { logEvent } from './logger';
+import { resolveActiveSlaSnapshotForIssue } from './slaEngineService';
+import { computeSlaDeadlineIso } from '../../src/utils/slaLogic';
 import { isSafeMediaUrl, isValidFirestoreDocId, sanitizePlainText } from '../validation';
 
 const VALID_PRIORITIES = new Set<IssuePriority>(['Low', 'Medium', 'High', 'Critical']);
@@ -174,6 +176,27 @@ export async function submitCitizenIssue(params: {
 
   const id = `issue-${crypto.randomUUID().slice(0, 12)}`;
   const complaintNumber = generateComplaintNumber(new Date());
+  const createdIso = new Date().toISOString();
+  const slaSnapshot = await resolveActiveSlaSnapshotForIssue(
+    db,
+    { categoryId, priority, stateUt: stateUt || undefined },
+    createdIso
+  );
+  const slaAckDeadlineAt = computeSlaDeadlineIso(
+    createdIso,
+    slaSnapshot.acknowledgementDeadlineHours,
+    slaSnapshot
+  );
+  const slaAssignDeadlineAt = computeSlaDeadlineIso(
+    createdIso,
+    slaSnapshot.assignmentDeadlineHours,
+    slaSnapshot
+  );
+  const slaDeadlineAt = computeSlaDeadlineIso(
+    createdIso,
+    slaSnapshot.resolutionDeadlineHours,
+    slaSnapshot
+  );
 
   const safeEvidence = Array.isArray(input.photoEvidence)
     ? input.photoEvidence
@@ -225,6 +248,11 @@ export async function submitCitizenIssue(params: {
     aiAnalysisStatus: aiAnalysis
       ? 'completed'
       : sanitizePlainText(input.aiAnalysisStatus, 20) || 'pending',
+    slaSnapshot,
+    slaAckDeadlineAt,
+    slaAssignDeadlineAt,
+    slaDeadlineAt,
+    slaTotalPausedMs: 0,
     isDemoSeed: false,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),

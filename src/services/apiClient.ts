@@ -1011,3 +1011,122 @@ export async function deleteCloudDraftApi(
   return parseJsonResponse(res);
 }
 
+// --- SLA Management & Automatic Escalation APIs ---
+
+export async function fetchSlaPoliciesApi(): Promise<{
+  policies: import('../types/civic').SlaPolicy[];
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/sla/policies', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function createSlaPolicyApi(
+  payload: Partial<import('../types/civic').SlaPolicy> & { changeSummary?: string }
+): Promise<{
+  policy: import('../types/civic').SlaPolicy;
+  versionRecord: import('../types/civic').SlaPolicyVersion;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/sla/policies', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function updateSlaPolicyApi(
+  policyId: string,
+  payload: Partial<import('../types/civic').SlaPolicy> & { changeSummary?: string }
+): Promise<{
+  policy: import('../types/civic').SlaPolicy;
+  versionRecord: import('../types/civic').SlaPolicyVersion;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/sla/policies/${encodeURIComponent(policyId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function fetchSlaPolicyVersionsApi(policyId: string): Promise<{
+  versions: import('../types/civic').SlaPolicyVersion[];
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/sla/policies/${encodeURIComponent(policyId)}/versions`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchSlaDashboardApi(params?: {
+  departmentId?: string;
+  categoryId?: string;
+  priority?: string;
+  stateUt?: string;
+  escalationLevel?: number;
+  dateFrom?: string;
+  dateTo?: string;
+}): Promise<{
+  summary: import('../utils/slaLogic').SlaDashboardSummary;
+}> {
+  const headers = await getAuthHeaders();
+  const qs = new URLSearchParams();
+  if (params?.departmentId && params.departmentId !== 'all') qs.set('departmentId', params.departmentId);
+  if (params?.categoryId && params.categoryId !== 'all') qs.set('categoryId', params.categoryId);
+  if (params?.priority && params.priority !== 'all') qs.set('priority', params.priority);
+  if (params?.stateUt && params.stateUt !== 'all') qs.set('stateUt', params.stateUt);
+  if (params?.escalationLevel) qs.set('escalationLevel', String(params.escalationLevel));
+  if (params?.dateFrom) qs.set('dateFrom', params.dateFrom);
+  if (params?.dateTo) qs.set('dateTo', params.dateTo);
+  const res = await fetch(`/api/sla/dashboard?${qs.toString()}`, { headers });
+  return parseJsonResponse(res);
+}
+
+export async function fetchIssueSlaApi(issueId: string): Promise<{
+  sla: import('../types/civic').SlaLifecycleEvaluation;
+  escalations: import('../types/civic').EscalationRecord[];
+}> {
+  const res = await fetch(`/api/sla/issues/${encodeURIComponent(issueId)}`);
+  return parseJsonResponse(res);
+}
+
+export async function pauseIssueSlaApi(
+  issueId: string,
+  payload: { pauseType: import('../types/civic').SlaPauseType; reason: string }
+): Promise<{ pausedAt: string; pauseType: string; reason: string }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/sla/issues/${encodeURIComponent(issueId)}/pause`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function resumeIssueSlaApi(
+  issueId: string,
+  note?: string
+): Promise<{ resumedAt: string; totalPausedMs: number; newDeadlineAt: string }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/sla/issues/${encodeURIComponent(issueId)}/resume`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify({ note }),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function triggerSlaEvaluationApi(): Promise<{
+  evaluatedCount: number;
+  escalationsCreated: number;
+  notificationsCreated: number;
+  skippedLocked: boolean;
+  ranAt: string;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/sla/evaluate', { method: 'POST', headers });
+  return parseJsonResponse(res);
+}
+

@@ -1847,5 +1847,20 @@ service cloud.firestore {
         (resource.data.citizenId == request.auth.uid || isAdmin());
       allow write: if false;
     }
+
+    // SLA Policies, Versions, and Scheduler Locks are managed strictly via backend Admin SDK
+    match /sla_policies/{policyId} {
+      allow get, list: if isAuthority() || isAdmin();
+      allow write: if false;
+    }
+
+    match /sla_policy_versions/{versionId} {
+      allow get, list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /sla_job_runs/{runId} {
+      allow read, write: if false;
+    }
   }
 }
