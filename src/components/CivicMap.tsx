@@ -635,9 +635,9 @@ function CivicMapInner({
             }}
           >
             <Popup>
-              <div className="text-xs font-medium text-[#0F172A]">
+              <div className="text-xs font-medium text-[var(--ct-ink)]">
                 <p className="font-semibold">{poly.name}</p>
-                <p className="text-[11px] text-[#64748B]">
+                <p className="text-[11px] text-[var(--ct-muted)]">
                   {poly.verified === false ? 'Unverified Boundary (Advisory)' : 'Verified Jurisdiction'}
                 </p>
               </div>

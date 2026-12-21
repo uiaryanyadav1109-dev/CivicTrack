@@ -559,10 +559,10 @@
      THEME 6: INDIAN TRICOLOUR (तिरंगा थीम) — Saffron, White, India Green & Ashoka Navy
      ======================================================================== */
   [data-color-theme="tricolour"] {
-    --color-background: #f8fafc;
+    --color-background: #f7f5ef;
     --color-surface: #ffffff;
-    --color-surface-elevated: #f1f5f9;
-    --color-border: #e2e8f0;
+    --color-surface-elevated: #efece3;
+    --color-border: #e2ddd2;
     --color-text: #172033;
     --color-text-muted: #64748b;
     --color-primary: #000080;
@@ -688,6 +688,37 @@
     --color-control-checked: #ff9933;
     --color-progress-active: #22c55e;
     color-scheme: dark;
+  }
+
+  /* Centralized Semantic Design Token Aliases (Light & Dark) */
+  :root,
+  .dark {
+    --background: var(--ct-canvas);
+    --background-secondary: var(--ct-surface-subtle);
+    --surface: var(--ct-surface);
+    --surface-elevated: var(--ct-surface-subtle);
+    --surface-muted: var(--ct-surface-subtle);
+    --overlay: rgba(15, 23, 42, 0.58);
+    --foreground: var(--ct-ink);
+    --foreground-secondary: var(--ct-muted);
+    --foreground-muted: var(--ct-muted);
+    --foreground-inverse: #ffffff;
+    --border: var(--ct-border);
+    --border-strong: var(--color-selection-border);
+    --input-background: var(--ct-surface);
+    --focus-ring: var(--color-focus-ring, var(--ct-ring));
+    --hover-background: var(--color-hover-background);
+    --active-background: var(--color-active-background);
+    --disabled-background: var(--ct-surface-subtle);
+    --primary: var(--ct-brand);
+    --primary-hover: var(--ct-brand-strong);
+    --secondary: var(--ct-secondary);
+    --accent: var(--ct-accent);
+    --accent-soft: var(--color-selection-background);
+    --success: var(--color-success, #10b981);
+    --warning: var(--color-warning, #f59e0b);
+    --danger: var(--color-danger, #dc2626);
+    --info: var(--color-info, #06b6d4);
   }
 
   html {
