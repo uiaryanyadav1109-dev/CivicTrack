@@ -880,7 +880,7 @@ export default function ReportIssuePage() {
         .map((p) => p.uploadedUrl)
         .filter((u): u is string => Boolean(u));
 
-      const idempotentId = `issue-${draftId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48)}`;
+      const idempotentId = draftId.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 48);
       const fullFormattedAddr =
         formatIndianAddress({
           houseNumber: locationVal.houseNumber,

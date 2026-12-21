@@ -948,3 +948,66 @@ export async function logoutBackendApi(): Promise<{
   return parseJsonResponse(res);
 }
 
+// --- Backend-Mediated Complaint & Private Draft APIs ---
+
+export async function createIssueApi(payload: Record<string, unknown>): Promise<{
+  id: string;
+  complaintNumber: string;
+  deduplicated?: boolean;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/issues', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function saveCloudDraftApi(
+  payload: Record<string, unknown>
+): Promise<{ draft: Record<string, unknown> }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/issues/drafts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function fetchCloudDraftsApi(): Promise<{
+  drafts: Array<Record<string, unknown>>;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/issues/drafts', {
+    method: 'GET',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+
+export async function updateCloudDraftApi(
+  draftId: string,
+  payload: Record<string, unknown>
+): Promise<{ draft: Record<string, unknown> }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/issues/drafts/${encodeURIComponent(draftId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function deleteCloudDraftApi(
+  draftId: string
+): Promise<{ deleted: boolean }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/issues/drafts/${encodeURIComponent(draftId)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+

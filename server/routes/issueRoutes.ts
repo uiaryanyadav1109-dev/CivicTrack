@@ -14,6 +14,15 @@ import { recommendDepartmentWithAI } from '../geminiService';
 import { requireActiveAccount, resolveAuthorityActor } from '../middleware/accountGuard';
 import { aiRateLimiter, authorityRateLimiter } from '../middleware/rateLimiters';
 import { evaluateIssueAbuseRisk } from '../services/abuseGuard';
+import { getAdminFirestore } from '../services/adminFirestore';
+import {
+  createPrivateDraft,
+  deletePrivateDraft,
+  IssueApiError,
+  listPrivateDrafts,
+  submitCitizenIssue,
+  updatePrivateDraft,
+} from '../services/issueSubmissionService';
 import {
   isSafeMediaUrl,
   isValidFirestoreDocId,
@@ -30,6 +39,149 @@ import { handleAiError } from './aiRoutes';
 
 export function createIssueRouter(): Router {
   const router = Router();
+
+  function requireAdminDb(res: import('express').Response) {
+    const db = getAdminFirestore();
+    if (!db) {
+      res.status(503).json({
+        error:
+          'Server-side Firestore Admin SDK is not configured. Set FIREBASE_SERVICE_ACCOUNT_JSON or GOOGLE_APPLICATION_CREDENTIALS on the backend.',
+      });
+      return null;
+    }
+    return db;
+  }
+
+  /**
+   * Server-mediated final complaint submission using Firebase Admin SDK.
+   */
+  router.post(
+    '/issues',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const result = await submitCitizenIssue({
+          db,
+          uid: req.authUser!.uid,
+          userName: req.authUser!.name,
+          input: req.body ?? {},
+        });
+        res.status(result.deduplicated ? 200 : 201).json(result);
+      } catch (err) {
+        if (err instanceof IssueApiError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Failed to submit complaint.',
+        });
+      }
+    }
+  );
+
+  /**
+   * Private cloud draft endpoints (stored in `issue_drafts`, isolated by authenticated UID).
+   */
+  router.post(
+    '/issues/drafts',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const draft = await createPrivateDraft({
+          db,
+          uid: req.authUser!.uid,
+          input: (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>,
+        });
+        res.status(201).json({ draft });
+      } catch (err) {
+        const status = err instanceof IssueApiError ? err.statusCode : 500;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Failed to save draft.',
+        });
+      }
+    }
+  );
+
+  router.get(
+    '/issues/drafts',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const drafts = await listPrivateDrafts({ db, uid: req.authUser!.uid });
+        res.json({ drafts });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Failed to load drafts.',
+        });
+      }
+    }
+  );
+
+  router.patch(
+    '/issues/drafts/:id',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const draft = await updatePrivateDraft({
+          db,
+          uid: req.authUser!.uid,
+          draftId: String(req.params.id || ''),
+          input: (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>,
+        });
+        res.json({ draft });
+      } catch (err) {
+        const status = err instanceof IssueApiError ? err.statusCode : 500;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Failed to update draft.',
+        });
+      }
+    }
+  );
+
+  router.delete(
+    '/issues/drafts/:id',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        await deletePrivateDraft({
+          db,
+          uid: req.authUser!.uid,
+          draftId: String(req.params.id || ''),
+        });
+        res.json({ deleted: true });
+      } catch (err) {
+        const status = err instanceof IssueApiError ? err.statusCode : 500;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Failed to delete draft.',
+        });
+      }
+    }
+  );
 
   /**
    * Server-side pre-validation for citizen complaint drafts before Firestore write.

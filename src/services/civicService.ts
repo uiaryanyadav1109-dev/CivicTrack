@@ -53,6 +53,7 @@ import type {
 } from '../types/civic';
 import {
   aiAnalyzeIssue,
+  createIssueApi,
   invalidateAnalyticsCacheClient,
   validateAdminDepartmentApi,
   validateEscalationApi,
@@ -647,16 +648,6 @@ export async function createCivicIssue(params: {
   aiAnalysis?: AiTriageAnalysis | null;
   aiAnalysisStatus?: AiAnalysisStatus;
 }): Promise<{ id: string; complaintNumber: string }> {
-  const id =
-    params.idempotentId && /^[a-zA-Z0-9_-]{8,64}$/.test(params.idempotentId)
-      ? params.idempotentId
-      : `issue-${crypto.randomUUID().slice(0, 12)}`;
-  const complaintNumber = generateComplaintNumber(new Date());
-  const issueRef = doc(db, 'issues', id);
-  const historyRef = doc(db, 'issues', id, 'history', `hist-${id.slice(-8)}`);
-  const auditRef = doc(db, 'audit_logs', `log-${id.slice(-10)}`);
-  const notifRef = doc(db, 'notifications', `notif-sub-${id.slice(-10)}`);
-
   const safeUrls = filterSafeMediaUrls(params.imageUrls, 5);
   const safeEvidence = Array.isArray(params.photoEvidence)
     ? params.photoEvidence
@@ -672,165 +663,39 @@ export async function createCivicIssue(params: {
         }))
     : undefined;
 
-  const issuePayload: Record<string, unknown> = {
-    id,
-    complaintNumber,
+  const created = await createIssueApi({
+    idempotencyKey: params.idempotentId,
+    draftId: params.idempotentId,
     title: params.title.trim().slice(0, 160),
     description: params.description.trim().slice(0, 4000),
     categoryId: params.categoryId,
     categoryName: params.categoryName.slice(0, 80),
-    citizenId: params.citizenId,
-    citizenName: (params.citizenName || 'Citizen').slice(0, 120),
+    subcategory: params.subcategory?.trim().slice(0, 100) || undefined,
     latitude: params.latitude,
     longitude: params.longitude,
     locationAddress: params.locationAddress.trim().slice(0, 300),
     areaWard: params.areaWard.trim().slice(0, 100),
     country: (params.country || 'India').slice(0, 40),
+    stateUt: params.stateUt?.trim().slice(0, 80) || undefined,
+    district: params.district?.trim().slice(0, 100) || undefined,
+    cityTown: params.cityTown?.trim().slice(0, 100) || undefined,
+    municipalityType: params.municipalityType || undefined,
+    pinCode: params.pinCode?.trim().slice(0, 10) || undefined,
+    landmark: params.landmark?.trim().slice(0, 160) || undefined,
+    houseNumber: params.houseNumber?.trim().slice(0, 80) || undefined,
     priority: params.priority,
-    status: 'Submitted',
-    supportCount: 0,
-    followerCount: 0,
+    whenStarted: params.whenStarted?.trim().slice(0, 40) || undefined,
+    isOngoing: typeof params.isOngoing === 'boolean' ? params.isOngoing : undefined,
     imageUrls: safeUrls,
-    citizenVerified: false,
+    photoEvidence: safeEvidence && safeEvidence.length > 0 ? safeEvidence : undefined,
+    locationSource: params.locationSource || undefined,
+    aiExplainabilitySummary: params.aiExplainabilitySummary?.slice(0, 1500) || undefined,
+    aiAnalysis: params.aiAnalysis || undefined,
     aiAnalysisStatus: params.aiAnalysis ? 'completed' : params.aiAnalysisStatus ?? 'pending',
-    isDemoSeed: false,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-  };
-
-  if (safeEvidence && safeEvidence.length > 0) issuePayload.photoEvidence = safeEvidence;
-  if (params.locationSource) issuePayload.locationSource = params.locationSource;
-  if (params.subcategory?.trim()) issuePayload.subcategory = params.subcategory.trim().slice(0, 100);
-  if (params.stateUt?.trim()) issuePayload.stateUt = params.stateUt.trim().slice(0, 80);
-  if (params.district?.trim()) issuePayload.district = params.district.trim().slice(0, 100);
-  if (params.cityTown?.trim()) issuePayload.cityTown = params.cityTown.trim().slice(0, 100);
-  if (params.municipalityType) issuePayload.municipalityType = params.municipalityType;
-  if (params.pinCode?.trim()) issuePayload.pinCode = params.pinCode.trim().slice(0, 10);
-  if (params.landmark?.trim()) issuePayload.landmark = params.landmark.trim().slice(0, 160);
-  if (params.houseNumber?.trim()) issuePayload.houseNumber = params.houseNumber.trim().slice(0, 80);
-  if (params.whenStarted?.trim()) issuePayload.whenStarted = params.whenStarted.trim().slice(0, 40);
-  if (typeof params.isOngoing === 'boolean') issuePayload.isOngoing = params.isOngoing;
-
-  if (params.aiExplainabilitySummary) {
-    issuePayload.aiExplainabilitySummary = params.aiExplainabilitySummary.slice(0, 1500);
-  }
-  if (params.aiAnalysis) {
-    issuePayload.aiRecommendedCategory = params.aiAnalysis.suggestedCategoryName.slice(0, 80);
-    issuePayload.aiRecommendedPriority = params.aiAnalysis.recommendedPriority;
-    issuePayload.aiConfidence = Number(
-      Math.max(0, Math.min(1, params.aiAnalysis.categoryConfidence ?? 0.75)).toFixed(2)
-    );
-    issuePayload.aiSummary = params.aiAnalysis.summaryAnalysis.slice(0, 1500);
-  }
-
-  try {
-    await setDoc(issueRef, issuePayload);
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, `issues/${id}`);
-  }
-
-  try {
-    await setDoc(historyRef, {
-      issueId: id,
-      previousStatus: 'New',
-      newStatus: 'Submitted',
-      changedBy: params.citizenId,
-      changedByName: (params.citizenName || 'Citizen').slice(0, 120),
-      changedByRole: 'citizen',
-      remarks: 'Complaint registered by citizen via CivicTrack India intake.',
-      createdAt: serverTimestamp(),
-    });
-  } catch (historyError) {
-    console.warn('Initial issue history write skipped:', historyError);
-  }
-
-  try {
-    const auxBatch = writeBatch(db);
-    auxBatch.set(notifRef, {
-      userId: params.citizenId,
-      title: `Complaint ${complaintNumber} registered`,
-      message: `Your report "${params.title.trim().slice(0, 100)}" has been logged for ${params.areaWard.trim()}${
-        params.cityTown ? `, ${params.cityTown.trim()}` : ''
-      }.`,
-      notificationType: 'issue_submitted',
-      category: 'issues',
-      issueId: id,
-      complaintNumber,
-      destinationRoute: `/issues/${id}`,
-      isRead: false,
-      deliveryStatus: 'in_app',
-      createdAt: serverTimestamp(),
-    });
-    auxBatch.set(auditRef, {
-      userId: params.citizenId,
-      actorName: (params.citizenName || 'Citizen').slice(0, 120),
-      action: 'CREATE_ISSUE',
-      entityType: 'issue',
-      entityId: id,
-      details: `Submitted ${complaintNumber}: ${params.title.slice(0, 80)}`,
-      createdAt: serverTimestamp(),
-    });
-
-    if (params.aiAnalysis) {
-      const analysisId = `aia-${crypto.randomUUID().slice(0, 10)}`;
-      auxBatch.set(doc(db, 'ai_analyses', analysisId), {
-        id: analysisId,
-        issueId: id,
-        citizenId: params.citizenId,
-        analysisType: 'triage',
-        modelName: (params.aiAnalysis.modelName || 'gemini-4-hydrogen').slice(0, 80),
-        inputReference: complaintNumber,
-        resultSummary: params.aiAnalysis.summaryAnalysis.slice(0, 2000),
-        recommendedCategory: params.aiAnalysis.suggestedCategoryName.slice(0, 80),
-        confidence: Number(
-          Math.max(0, Math.min(1, params.aiAnalysis.categoryConfidence ?? 0.75)).toFixed(2)
-        ),
-        reviewStatus: 'pending_review',
-        createdAt: serverTimestamp(),
-      });
-
-      const recId = `aip-${crypto.randomUUID().slice(0, 10)}`;
-      auxBatch.set(doc(db, 'ai_priority_recommendations', recId), {
-        id: recId,
-        issueId: id,
-        citizenId: params.citizenId,
-        recommendedPriority: params.aiAnalysis.recommendedPriority,
-        explanation: params.aiAnalysis.severityRationale.slice(0, 1000),
-        recommendedAction: (params.aiAnalysis.suggestedActions[0] || 'Inspect field hazard').slice(
-          0,
-          500
-        ),
-        confidence: Number(
-          Math.max(0, Math.min(1, params.aiAnalysis.priorityConfidence ?? 0.75)).toFixed(2)
-        ),
-        requiresHumanReview: Boolean(params.aiAnalysis.requiresManualReview),
-        createdAt: serverTimestamp(),
-      });
-
-      for (const dup of params.aiAnalysis.potentialDuplicates.slice(0, 3)) {
-        const dupId = `aid-${crypto.randomUUID().slice(0, 10)}`;
-        auxBatch.set(doc(db, 'duplicate_candidates', dupId), {
-          id: dupId,
-          sourceIssueId: id,
-          citizenId: params.citizenId,
-          candidateIssueId: dup.id,
-          candidateComplaintNumber: dup.complaintNumber.slice(0, 32),
-          similarityScore: Number(Math.max(0, Math.min(1, dup.similarityScore)).toFixed(2)),
-          geographicDistanceMeters: Math.max(0, Math.round(dup.geographicDistanceMeters ?? 0)),
-          explanation: dup.similarityReason.slice(0, 600),
-          reviewStatus: 'pending_review',
-          createdAt: serverTimestamp(),
-        });
-      }
-    }
-
-    await auxBatch.commit();
-  } catch (auxError) {
-    console.warn('Auxiliary post-submission records skipped:', auxError);
-  }
+  });
 
   void invalidateAnalyticsCacheClient();
-  return { id, complaintNumber };
+  return { id: created.id, complaintNumber: created.complaintNumber };
 }
 
 export async function fetchIssueHistory(issueId: string): Promise<IssueStatusHistoryEntry[]> {

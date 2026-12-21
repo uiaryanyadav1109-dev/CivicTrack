@@ -1307,7 +1307,7 @@ service cloud.firestore {
       allow get: if isValidId(issueId);
       allow list: if true;
 
-      allow create: if isValidId(issueId) && isVerifiedUser() &&
+      allow create: if isValidId(issueId) && !(issueId.matches('^issue-draft-.*')) && isVerifiedUser() &&
         isValidIssue(incoming()) &&
         incoming().id == issueId &&
         incoming().createdAt == request.time &&
@@ -1837,6 +1837,15 @@ service cloud.firestore {
         incoming().createdAt == request.time &&
         exists(/databases/$(database)/documents/issues/$(incoming().issueId));
       allow update, delete: if false;
+    }
+
+    // Private cloud drafts are managed strictly via backend Admin SDK APIs (/api/issues/drafts)
+    match /issue_drafts/{draftId} {
+      allow get: if isValidId(draftId) && isSignedIn() &&
+        (existing().citizenId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.citizenId == request.auth.uid || isAdmin());
+      allow write: if false;
     }
   }
 }
