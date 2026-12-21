@@ -182,31 +182,38 @@ civictrack/
 │   └── theme-init.js                  # Pre-render theme & density initializer
 ├── server/
 │   ├── middleware/                    # accountGuard, rateLimiters, requestLogger, errorHandler
-│   ├── routes/                        # health, auth, settings, media, map, ai, issue, authority, analytics, notifications
+│   ├── routes/                        # health, auth, settings, media, map, ai, issue, sla, authority, analytics, notifications
 │   ├── scripts/seedIndiaDemo.ts       # Production-guarded idempotent demo seed & cleanup CLI
-│   ├── services/                      # geniffyService, settingsService, mediaService, authEmailTemplates, abuseGuard, notificationService
+│   ├── services/                      # adminFirestore, issueSubmissionService, slaEngineService, geniffyService, settingsService, mediaService, authEmailTemplates, abuseGuard, notificationService
 │   ├── app.ts                         # Express app, CSP, CORS & API router mounting
 │   ├── authMiddleware.ts              # Firebase Admin ID token verification
 │   └── env.ts                         # Startup environment validation
 ├── src/
 │   ├── assets/images/                 # Bundled India demonstration photography
 │   ├── components/
-│   │   ├── onboarding/                # WalkthroughOverlay, FirstVisitIntro, InteractiveHowItWorks, GettingStartedChecklist, ContextualHelpTip
+│   │   ├── onboarding/                # WalkthroughOverlay, FirstVisitIntro, InteractiveHowItWorks, GettingStartedChecklist
 │   │   ├── settings/                  # 11 modular settings sections + AvatarCropModal
-│   │   └── ...                        # BrandLogo, Navbar, DashboardLayout, CivicMap, AnalyticsCharts, UserAvatar
+│   │   └── ...                        # BrandLogo, CustomCursor, Navbar, DashboardLayout, CivicMap, AnalyticsCharts, IssueSlaPanel
 │   ├── context/                       # AuthContext, ThemePreferencesContext, LanguageContext, OnboardingContext, ToastContext
 │   ├── data/onboardingTours.ts        # 6 role/visitor tours, EN/HI/BN UI labels, Learning Hub articles
-│   ├── pages/                         # Landing, Login, Register, ForgotPassword, AccountStatus, DeleteAccount, Dashboards, Settings, Help, Transparency
+│   ├── pages/                         # Landing, Auth, Dashboards, SlaDashboardPage, ReportIssue, IssueDetails, Map, Settings, Help, Transparency
 │   ├── services/                      # apiClient, civicService
-│   ├── utils/                         # civicLogic, indiaGeo, indiaDemoDataset, mapConfig, geoLogic, routingLogic, offlineDrafts
+│   ├── utils/                         # civicLogic, slaLogic, cursorLogic, indiaGeo, indiaDemoDataset, mapConfig, geoLogic, routingLogic, offlineDrafts
 │   ├── App.tsx                        # Routes & ProtectedRoute guards
-│   └── index.css                      # 5-theme CSS tokens, surfaces & animations
+│   └── index.css                      # 6-theme CSS tokens (incl. Indian Tricolour), cursor & animations
 ├── firestore.rules                    # Default-deny Firestore security rules
 ├── firestore.indexes.json             # Composite Firestore indexes
-├── server.ts                          # Express + Vite/static entrypoint
+├── server.ts                          # Express + Vite/static entrypoint & SLA scheduler
 ├── SECURITY.md                        # Security policy & hardening controls
+├── SECURITY_AUDIT_REPORT.md           # Codebase & rules security audit report
 ├── CONTRIBUTING.md                    # Contribution guide
-├── CHANGELOG.md                       # Implemented milestones
+├── docs/
+│   ├── CHANGELOG.md                   # Implemented milestones
+│   ├── PROJECT_STRUCTURE.md           # Directory & module reference
+│   ├── FEATURE_VERIFICATION_MATRIX.md
+│   ├── FIRESTORE_SECURITY_SPEC.md
+│   ├── GENIFFY_INTEGRATION.md
+│   └── USER_ROLES.md
 └── package.json
 ```
 
@@ -258,6 +265,10 @@ npm start
 | `CORS_ALLOWED_ORIGINS` | Comma-separated extra CORS origins | Optional | Backend |
 | `PORT` | HTTP server port (default `3000`) | Optional | Backend |
 | `FIREBASE_PROJECT_ID` | Firebase project ID fallback | Optional | Backend |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase Admin SDK service account JSON (single-line or base64) | Required for `/api/issues` & `/api/sla` | **Private (Backend)** |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to Firebase Admin SDK JSON Secret File | Alternative to above | **Private (Backend)** |
+| `SLA_CRON_SECRET` | Bearer secret for external cron calls to `POST /api/sla/evaluate` | Optional | **Private (Backend)** |
+| `SLA_SCHEDULER_INTERVAL_MS` | Background SLA evaluation interval in ms (default `300000`) | Optional | Backend |
 | `EMAIL_PROVIDER` | `"resend"`, `"sendgrid"`, or empty | Optional | Backend |
 | `EMAIL_FROM` | Sender address for lifecycle emails | Optional | Backend |
 | `RESEND_API_KEY` | Resend API key | Optional | **Private (Backend)** |
@@ -303,7 +314,7 @@ Powered server-side by `@google/genai` (`GEMINI_API_KEY`) and optional `geniffy`
 
 ## Design System, Animations & Walkthroughs
 
-- **5 Themes (`ThemePreferencesContext` & `src/index.css`):** `Aurora Civic`, `Emerald Republic`, `Sunset Heritage`, `Midnight GovTech`, and `Minimal Paper` with Light/Dark/System modes, `interfaceDensity` (`comfortable`/`compact`), `textScale`, `highContrast`, and `prefers-reduced-motion` support.
+- **6 Themes (`ThemePreferencesContext` & `src/index.css`):** `Indian Tricolour (तिरंगा थीम)`, `Aurora Civic`, `Emerald Republic`, `Sunset Heritage`, `Midnight GovTech`, and `Minimal Paper` with Light/Dark/System modes, centralized theme-aware `CustomCursor`, `interfaceDensity` (`comfortable`/`compact`), `textScale`, `highContrast`, and `prefers-reduced-motion` support.
 - **Interactive Walkthroughs:** Spotlight overlay (`WalkthroughOverlay`), Pause/Resume pill, Knowledge Checkpoints, Completion Celebration, `<InteractiveHowItWorks />` lifecycle timeline, and role-aware `<GettingStartedChecklist />` on Citizen, Authority, and Admin dashboards.
 
 ---
