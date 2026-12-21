@@ -43,8 +43,23 @@ Thumbs.db
 *.pfx
 *.crt
 credentials.json
-service-account*.json
+*service-account*.json
 firebase-adminsdk*.json
+*-firebase-adminsdk-*.json
+
+# Database dumps, backups & local emulator data
+*.sql
+*.sqlite
+*.db
+*.dump
+backups/
+.emulator-data/
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.pyc
 
 # Temporary and runtime local files
 uploads/

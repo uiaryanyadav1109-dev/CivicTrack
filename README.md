@@ -73,9 +73,9 @@
 
 | Area | Capabilities | Status |
 | :--- | :--- | :--- |
-| **Citizen Workflows** | Role-selected signup, strict sign-in reporting (`/report`), tracking (`CT-YYYY-XXXXXX`), offline browser drafts, printable PDF receipts, before/after confirmation & appeals | **Implemented** |
-| **Authority & Field Ops** | Authority dashboard (`/authority/dashboard`), field-officer route queue (`/field-officer/dashboard`), department-head oversight (`/department/dashboard`), SLA escalations | **Implemented** |
-| **Platform Admin** | Governance console (`/admin/dashboard`), organization verification, department/routing configuration, immutable audit logs, moderation review | **Implemented** |
+| **Citizen Workflows** | Role-selected signup, server-mediated complaint submission (`POST /api/issues`) & private cloud drafts (`/api/issues/drafts`), tracking (`CT-YYYY-XXXXXX`), offline browser drafts, printable PDF receipts, before/after confirmation & appeals | **Implemented** |
+| **Authority & Field Ops** | Authority dashboard (`/authority/dashboard`), field-officer route queue (`/field-officer/dashboard`), department-head oversight (`/department/dashboard`), SLA dashboard & automatic Level 1–3 escalations (`/authority/sla`, `/admin/sla`) | **Implemented** |
+| **Platform Admin** | Governance console (`/admin/dashboard`), organization verification, department/routing configuration, versioned SLA policy management, immutable audit logs, moderation review | **Implemented** |
 | **Profile & Settings** | 11-section settings workspace (`/profile`, `/settings`) with Canvas avatar cropper, session management, data export (JSON/CSV), and `/account/delete` | **Implemented** |
 | **Multilingual & A11y** | English, Hindi (`हिन्दी`), and Bengali (`বাংলা`) UI, Simple Language mode, TTS read-aloud, voice dictation (browser-dependent), high contrast, reduced motion | **Implemented** |
 | **Onboarding & Help** | 6 role/visitor spotlight tours, Pause/Resume, Knowledge Checkpoints, interactive lifecycle timeline, dashboard checklists, searchable `/help` Learning Hub | **Implemented** |
@@ -125,6 +125,7 @@ flowchart LR
   SPA -->|"Firestore SDK + firestore.rules"| DB["Cloud Firestore"]
   SPA -->|"Bearer ID Token + JSON/Multipart"| API["Express Gateway (/api & /api/v1)"]
   API -->|"verifyIdToken & accountGuard"| Auth
+  API -->|"Admin SDK (issues, drafts, SLA)"| DB
   API -->|"EXIF Scrubbing + Disk Storage"| Uploads["uploads/"]
   API -->|"Nominatim Proxy & Spatial Queries"| GIS["OSM / CARTO / Esri / MapTiler"]
   API -->|"Server-Side GEMINI_API_KEY"| AI["Google Gemini API"]
@@ -354,22 +355,22 @@ npx tsx --test src/utils/*.test.ts server/*.test.ts firestore.rules.test.ts
 ## Deployment
 
 Deploy as a **Node Web Service** (e.g., Render) serving both `dist/` and `/api/*` via `server.ts`:
-1. Add `firebase-applet-config.json` as a Secret File.
+1. Add `firebase-applet-config.json` and your Firebase Admin key (`firebase-service-account.json`) as **Secret Files** on Render.
 2. Build command: `cp /etc/secrets/firebase-applet-config.json ./firebase-applet-config.json && npm install --legacy-peer-deps && npm run build`
 3. Start command: `npm start` | Health check: `/api/health`
-4. Set `NODE_ENV=production`, `APP_URL`, `FIREBASE_PROJECT_ID`, and optional `GEMINI_API_KEY` / `GENIFFY_API_KEY` / `VITE_MAPTILER_KEY`.
+4. Set `NODE_ENV=production`, `APP_URL`, `FIREBASE_PROJECT_ID`, `GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/firebase-service-account.json` (or `FIREBASE_SERVICE_ACCOUNT_JSON`), and optional `GEMINI_API_KEY`, `GENIFFY_API_KEY`, `SLA_CRON_SECRET`, and `VITE_MAPTILER_KEY`.
 
 ---
 
 ## Roadmap
 
-- **Completed:** 5-theme UI & brand identity, role-selected signup & strict route guards, 11-section settings & account deletion, 6 role/visitor interactive tours, India synthetic seed CLI, multilingual EN/HI/BN, Geniffy memory integration, `/transparency` portal, EXIF scrubbing, and automated security/rules tests.
-- **Requires External Config:** Live SMTP email delivery (`RESEND_API_KEY`/`SENDGRID_API_KEY`), MapTiler high-DPI tiles (`VITE_MAPTILER_KEY`), live Gemini/Geniffy keys, and Firebase Admin service-account refresh-token revocation.
-- **Planned:** Automated Playwright live-browser E2E suite, additional regional Indian UI translations (`ml`, `pa`, `or`), and optional SMS/OTP gateway integration.
+- **Completed:** 6-theme UI (including Indian Tricolour / तिरंगा थीम) & theme-aware `CustomCursor`, backend-mediated complaint & private draft APIs, versioned SLA & automatic escalation engine, role-selected signup & strict route guards, 11-section settings & account deletion, 6 role/visitor interactive tours, India synthetic seed CLI, multilingual EN/HI/BN, Geniffy memory integration, `/transparency` portal, EXIF scrubbing, and automated security/rules tests.
+- **Needs External Integration:** Live SMTP email delivery (`RESEND_API_KEY`/`SENDGRID_API_KEY`), MapTiler high-DPI tiles (`VITE_MAPTILER_KEY`), live Gemini/Geniffy keys, and external Render Cron trigger (`SLA_CRON_SECRET`).
+- **In Progress / Planned:** Expanded verified municipal organization & jurisdiction coverage across India, automated Playwright live-browser E2E suite, QR-based complaint verification, additional regional Indian UI translations (`ml`, `pa`, `or`), and optional SMS/OTP gateway integration.
 
 ---
 
 ## Contributing & Acknowledgements
 
-- See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
+- See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md), [docs/CHANGELOG.md](docs/CHANGELOG.md), and [SECURITY_AUDIT_REPORT.md](SECURITY_AUDIT_REPORT.md).
 - **Acknowledgements:** [Geniffy](docs/GENIFFY_INTEGRATION.md) (server-side AI contextual memory SDK), Google Gemini API, Firebase Authentication & Cloud Firestore, OpenStreetMap / Leaflet / CARTO / OpenTopoMap / Esri / MapTiler, Lucide Icons, and Wikimedia Commons contributors documented in [public/assets/image-attributions.json](public/assets/image-attributions.json).
