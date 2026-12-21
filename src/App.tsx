@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrandLogo } from './components/BrandLogo';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { CustomCursor } from './components/CustomCursor';
 import { WalkthroughOverlay } from './components/onboarding/WalkthroughOverlay';
 
 import LandingPage from './pages/LandingPage';
@@ -51,6 +52,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <ThemePreferencesProvider>
+        <CustomCursor />
         <ToastProvider>
           <AuthProvider>
             <LanguageProvider>
