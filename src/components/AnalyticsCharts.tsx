@@ -71,13 +71,13 @@ export function AreaPerformanceChart({
                 {row.total} total · {row.resolved} resolved
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-[#1F2E2A]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--ct-surface-subtle)]">
               <div
-                className="h-full rounded-full bg-[var(--ct-brand)] transition-all duration-500 dark:bg-emerald-800"
+                className="h-full rounded-full bg-[var(--ct-brand)] transition-all duration-500"
                 style={{ width: `${widthPct}%` }}
               >
                 <div
-                  className="h-full rounded-full bg-[#10B981]"
+                  className="h-full rounded-full bg-[var(--ct-secondary)]"
                   style={{ width: `${resolvedWidth}%` }}
                 />
               </div>

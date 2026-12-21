@@ -34,6 +34,7 @@ import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, StatusBadge } from '../components/StatusAndPriority';
 import { useLanguage } from '../context/LanguageContext';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { fetchCategories, fetchIssuesWithSource } from '../services/civicService';
 import { computeCivicAnalytics, DEFAULT_CATEGORIES } from '../utils/civicLogic';
 import { formatIndianNumber, formatIstDate } from '../utils/indiaFormat';
@@ -90,6 +91,7 @@ const FAQS_HI = [
 
 export default function LandingPage() {
   const { language, t, translateCategoryName, translateCategoryDescription } = useLanguage();
+  const { colorTheme } = useThemePreferences();
   const location = useLocation();
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
@@ -248,6 +250,29 @@ export default function LandingPage() {
       <section className="ct-hero-grid relative overflow-hidden border-b border-[var(--ct-border)]">
         <div className="ct-aurora-orb pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--ct-glow-1)] blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-[var(--ct-glow-2)] blur-3xl" />
+        {colorTheme === 'tricolour' && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 120 120"
+            className="pointer-events-none absolute -right-10 top-6 h-48 w-48 text-[var(--ct-brand)] opacity-[0.07] dark:text-[var(--ct-accent)] dark:opacity-[0.09]"
+            fill="none"
+          >
+            <circle cx="60" cy="60" r="52" stroke="currentColor" strokeWidth="2.5" />
+            <circle cx="60" cy="60" r="9" stroke="currentColor" strokeWidth="2" />
+            {Array.from({ length: 12 }).map((_, idx) => (
+              <line
+                key={idx}
+                x1="60"
+                y1="8"
+                x2="60"
+                y2="112"
+                stroke="currentColor"
+                strokeWidth="1.2"
+                transform={`rotate(${idx * 15} 60 60)`}
+              />
+            ))}
+          </svg>
+        )}
         <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="mb-6">
             <EmergencyNotice compact />
@@ -270,21 +295,21 @@ export default function LandingPage() {
                 <div className="mt-7 flex flex-wrap items-center gap-3">
                   <Link
                     to="/report"
-                    className="ct-btn-press ct-brand-gradient inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white shadow-md hover:brightness-110"
+                    className="ct-btn-press ct-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
                   >
                     <span>{t.heroCtaPrimary}</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/map"
-                    className="ct-btn-press ct-neu inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+                    className="ct-btn-press ct-btn-outline inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
                   >
                     <MapPin className="h-4 w-4 text-[var(--ct-accent)]" />
                     <span>{t.heroCtaSecondary}</span>
                   </Link>
                   <Link
                     to="/nearby"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 px-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:text-[#10B981] dark:text-[var(--ct-accent)]"
+                    className="ct-btn-press ct-btn-tertiary inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold"
                   >
                     <Compass className="h-4 w-4" />
                     <span>{t.navNearbyIssues}</span>

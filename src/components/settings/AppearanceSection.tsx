@@ -115,10 +115,15 @@ export function AppearanceSection({
                   <div className="flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ct-ink)]">
                       <Palette className="h-3.5 w-3.5 text-[var(--color-selection-icon)]" />
-                      {theme.name}
+                      <span>{theme.name}</span>
                     </span>
-                    {active && <CheckCircle2 className="h-4 w-4 text-[var(--color-selection-icon)]" />}
+                    {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--color-selection-icon)]" />}
                   </div>
+                  {theme.nativeName && (
+                    <p className="mt-0.5 text-xs font-medium text-[var(--ct-accent)]">
+                      {theme.nativeName}
+                    </p>
+                  )}
                   <p className="mt-1 text-xs text-[var(--ct-muted)]">{theme.tagline}</p>
                 </div>
                 <div className="mt-3 flex items-center gap-1.5">
@@ -145,6 +150,12 @@ export function AppearanceSection({
               <span className="ct-btn-primary rounded-lg px-3 py-1.5 text-xs font-semibold">
                 Primary Action
               </span>
+              <span className="ct-btn-secondary rounded-lg px-3 py-1.5 text-xs font-semibold">
+                Secondary Action
+              </span>
+              <span className="ct-btn-outline rounded-lg px-3 py-1.5 text-xs font-semibold">
+                Outline
+              </span>
               <span className="rounded-lg border border-[var(--color-selection-border)] bg-[var(--color-selection-background)] px-3 py-1.5 text-xs font-semibold text-[var(--color-selection-text)]">
                 Selected State
               </span>
@@ -160,6 +171,14 @@ export function AppearanceSection({
                 Resolved
               </span>
             </div>
+          </div>
+          <div className="ct-paper ct-tricolour-card mt-3 rounded-xl p-3">
+            <p className="text-xs font-semibold text-[var(--ct-ink)]">
+              Sample Civic Report Card
+            </p>
+            <p className="mt-0.5 text-[11px] text-[var(--ct-muted)]">
+              Balanced surface, readable typography, and theme-aware status &amp; action hierarchy.
+            </p>
           </div>
         </div>
       </SettingsCard>

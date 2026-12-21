@@ -39,7 +39,7 @@ export function PrimaryButton({
   return (
     <button
       {...props}
-      className={`ct-btn-press ct-brand-gradient inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`ct-btn-press ct-btn-primary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -54,7 +54,52 @@ export function SecondaryButton({
   return (
     <button
       {...props}
-      className={`ct-btn-press ct-neu inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+      className={`ct-btn-press ct-btn-secondary inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function OutlineButton({
+  children,
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`ct-btn-press ct-btn-outline inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function TertiaryButton({
+  children,
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`ct-btn-press ct-btn-tertiary inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function DangerButton({
+  children,
+  className = '',
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button
+      {...props}
+      className={`ct-btn-press ct-btn-danger inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
     >
       {children}
     </button>
@@ -141,16 +186,16 @@ export function EmptyState({
   icon?: React.ComponentType<{ className?: string }>;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--ct-border)] bg-[var(--ct-surface)] px-6 py-12 text-center">
       {Icon && (
-        <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[#475569] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)]">
+        <div className="mb-3.5 flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] text-[var(--ct-muted)] dark:text-[var(--ct-accent)]">
           <Icon className="h-5 w-5" />
         </div>
       )}
-      <h3 className="font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
+      <h3 className="font-display text-base font-semibold text-[var(--ct-ink)]">
         {title}
       </h3>
-      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[#475569] dark:text-slate-400">
+      <p className="mt-1.5 max-w-md text-sm leading-relaxed text-[var(--ct-muted)]">
         {description}
       </p>
       {action && <div className="mt-5">{action}</div>}
@@ -160,7 +205,7 @@ export function EmptyState({
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-slate-200 rounded-xl border border-[var(--ct-border)] bg-white dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+    <div className="divide-y divide-[var(--ct-border)] rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)]">
       {Array.from({ length: rows }).map((_, idx) => (
         <div key={idx} className="flex items-center justify-between gap-4 px-5 py-4">
           <div className="h-4 w-28 animate-pulse rounded bg-slate-200/80 dark:bg-[var(--ct-surface-subtle)]" />

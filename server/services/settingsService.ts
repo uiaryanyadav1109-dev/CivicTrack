@@ -120,7 +120,7 @@ export function sanitizeUserSettingsPayload(
     ),
     colorTheme: pickEnum(
       raw.colorTheme,
-      ['aurora', 'emerald', 'sunset', 'midnight', 'paper'] as const,
+      ['aurora', 'emerald', 'sunset', 'midnight', 'paper', 'tricolour'] as const,
       base.colorTheme
     ),
     interfaceDensity: pickEnum(

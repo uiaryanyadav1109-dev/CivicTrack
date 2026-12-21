@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { subscribeUserNotifications } from '../services/civicService';
 import type { NotificationItem } from '../types/civic';
 import { BrandLogo } from './BrandLogo';
@@ -67,6 +68,7 @@ export function DashboardLayout({
   const profileRef = useRef<HTMLDivElement>(null);
   const { firebaseUser, profile, authorityMember, signOutUser } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { colorTheme } = useThemePreferences();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -346,7 +348,7 @@ export function DashboardLayout({
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overflow-y-auto border-r border-slate-200 bg-white ct-safe-pb dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--ct-border)] bg-[var(--ct-surface)] ct-safe-pb">
             {renderSidebarContent(true, false)}
           </aside>
         </div>
@@ -354,7 +356,9 @@ export function DashboardLayout({
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="ct-glass sticky top-0 z-30 flex items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-6 lg:px-8 print:hidden">
+        <header className="ct-glass sticky top-0 z-30 border-b print:hidden">
+          {colorTheme === 'tricolour' && <div className="ct-tricolour-strip" aria-hidden="true" />}
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -546,6 +550,7 @@ export function DashboardLayout({
               </button>
             </div>
             {actions && <div className="hidden md:flex md:items-center md:gap-2">{actions}</div>}
+          </div>
           </div>
         </header>
 

@@ -555,6 +555,141 @@
     --color-progress-active: #cbd5e1;
   }
 
+  /* ========================================================================
+     THEME 6: INDIAN TRICOLOUR (तिरंगा थीम) — Saffron, White, India Green & Ashoka Navy
+     ======================================================================== */
+  [data-color-theme="tricolour"] {
+    --color-background: #f8fafc;
+    --color-surface: #ffffff;
+    --color-surface-elevated: #f1f5f9;
+    --color-border: #e2e8f0;
+    --color-text: #172033;
+    --color-text-muted: #64748b;
+    --color-primary: #000080;
+    --color-primary-hover: #14149c;
+    --color-secondary: #138808;
+    --color-accent: #e87916;
+    --color-focus: #000080;
+    --color-success: #138808;
+    --color-warning: #e87916;
+
+    --ct-saffron: #ff9933;
+    --ct-saffron-deep: #e87916;
+    --ct-saffron-soft: #fff1df;
+    --ct-green: #138808;
+    --ct-green-deep: #086b06;
+    --ct-green-soft: #e9f6e7;
+    --ct-chakra: #000080;
+    --ct-chakra-soft: #e9edff;
+    --ct-tricolour-bar: linear-gradient(90deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+
+    --gradient-primary: linear-gradient(135deg, #000080 0%, #102a8f 58%, #086b06 100%);
+    --gradient-accent: linear-gradient(90deg, #ff9933 0%, #ffffff 50%, #138808 100%);
+    --shadow-card: 0 2px 6px rgba(23, 32, 51, 0.05), 0 12px 28px -12px rgba(0, 0, 128, 0.10);
+    --shadow-dropdown: 0 16px 36px -10px rgba(0, 0, 128, 0.18);
+    --sidebar-background: #ffffff;
+    --header-background: rgba(255, 255, 255, 0.90);
+    --footer-background: #ffffff;
+
+    --ct-canvas: var(--color-background);
+    --ct-surface: var(--color-surface);
+    --ct-surface-subtle: var(--color-surface-elevated);
+    --ct-border: var(--color-border);
+    --ct-ink: var(--color-text);
+    --ct-muted: var(--color-text-muted);
+    --ct-brand: var(--color-primary);
+    --ct-brand-strong: var(--color-primary-hover);
+    --ct-accent: #e87916;
+    --ct-secondary: #138808;
+    --ct-highlight: #ff9933;
+    --ct-ring: #000080;
+    --ct-glow-1: rgba(255, 153, 51, 0.15);
+    --ct-glow-2: rgba(19, 136, 8, 0.12);
+    --ct-glow-3: rgba(0, 0, 128, 0.07);
+    --ct-gradient-brand: var(--gradient-primary);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(255, 153, 51, 0.12) 0%, rgba(255, 255, 255, 0.85) 50%, rgba(19, 136, 8, 0.11) 100%);
+
+    --color-selection: #000080;
+    --color-selection-background: #fff1df;
+    --color-selection-border: #e87916;
+    --color-selection-text: #172033;
+    --color-selection-icon: #000080;
+    --color-active: #000080;
+    --color-active-background: #e9edff;
+    --color-active-border: #000080;
+    --color-focus-ring: #000080;
+    --color-hover-background: rgba(255, 153, 51, 0.07);
+    --color-control-checked: #000080;
+    --color-progress-active: #138808;
+    color-scheme: light;
+  }
+
+  .dark[data-color-theme="tricolour"] {
+    --color-background: #0a0f1d;
+    --color-surface: #111829;
+    --color-surface-elevated: #182238;
+    --color-border: #283552;
+    --color-text: #f8fafc;
+    --color-text-muted: #94a3b8;
+    --color-primary: #1e3a8a;
+    --color-primary-hover: #2546a8;
+    --color-secondary: #15803d;
+    --color-accent: #ffb25c;
+    --color-focus: #ffb25c;
+    --color-success: #22c55e;
+    --color-warning: #ffb25c;
+
+    --ct-saffron: #ff9933;
+    --ct-saffron-deep: #ffb25c;
+    --ct-saffron-soft: rgba(255, 153, 51, 0.16);
+    --ct-green: #22c55e;
+    --ct-green-deep: #15803d;
+    --ct-green-soft: rgba(19, 136, 8, 0.22);
+    --ct-chakra: #93c5fd;
+    --ct-chakra-soft: rgba(30, 58, 138, 0.35);
+    --ct-tricolour-bar: linear-gradient(90deg, #ff9933 0%, #e2e8f0 50%, #138808 100%);
+
+    --gradient-primary: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 52%, #15803d 100%);
+    --gradient-accent: linear-gradient(90deg, #ff9933 0%, #e2e8f0 50%, #138808 100%);
+    --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.36), 0 14px 32px -12px rgba(255, 153, 51, 0.16);
+    --shadow-dropdown: 0 18px 40px -10px rgba(0, 0, 0, 0.65);
+    --sidebar-background: #0d1424;
+    --header-background: rgba(13, 20, 36, 0.88);
+    --footer-background: #0d1424;
+
+    --ct-canvas: var(--color-background);
+    --ct-surface: var(--color-surface);
+    --ct-surface-subtle: var(--color-surface-elevated);
+    --ct-border: var(--color-border);
+    --ct-ink: var(--color-text);
+    --ct-muted: var(--color-text-muted);
+    --ct-brand: var(--color-primary);
+    --ct-brand-strong: var(--color-primary-hover);
+    --ct-accent: #ffb25c;
+    --ct-secondary: #4ade80;
+    --ct-highlight: #ff9933;
+    --ct-ring: #ffb25c;
+    --ct-glow-1: rgba(255, 153, 51, 0.18);
+    --ct-glow-2: rgba(19, 136, 8, 0.16);
+    --ct-glow-3: rgba(59, 130, 246, 0.14);
+    --ct-gradient-brand: var(--gradient-primary);
+    --ct-gradient-soft: linear-gradient(135deg, rgba(255, 153, 51, 0.22) 0%, rgba(30, 58, 138, 0.24) 50%, rgba(19, 136, 8, 0.20) 100%);
+
+    --color-selection: #ffb25c;
+    --color-selection-background: rgba(255, 153, 51, 0.16);
+    --color-selection-border: #ff9933;
+    --color-selection-text: #fff1df;
+    --color-selection-icon: #ffb25c;
+    --color-active: #93c5fd;
+    --color-active-background: rgba(30, 58, 138, 0.35);
+    --color-active-border: #60a5fa;
+    --color-focus-ring: #ffb25c;
+    --color-hover-background: rgba(255, 153, 51, 0.10);
+    --color-control-checked: #ff9933;
+    --color-progress-active: #22c55e;
+    color-scheme: dark;
+  }
+
   html {
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
@@ -831,6 +966,95 @@
 
 .ct-btn-press:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+.ct-btn-primary {
+  background-image: var(--ct-gradient-brand);
+  color: #ffffff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ct-brand) 28%, transparent);
+  transition: transform 120ms ease, filter 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.ct-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--ct-brand) 38%, transparent);
+}
+
+.ct-btn-secondary {
+  background-color: var(--ct-surface);
+  color: var(--ct-ink);
+  border: 1px solid var(--ct-border);
+  transition: transform 120ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+[data-color-theme="tricolour"] .ct-btn-secondary {
+  background-color: var(--color-secondary);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+[data-color-theme="tricolour"] .ct-btn-secondary:hover:not(:disabled) {
+  background-color: var(--ct-green-deep);
+}
+
+.ct-btn-outline {
+  background-color: var(--ct-surface);
+  color: var(--ct-ink);
+  border: 1px solid var(--ct-border);
+  transition: transform 120ms ease, background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+[data-color-theme="tricolour"] .ct-btn-outline {
+  border-color: color-mix(in srgb, var(--ct-accent) 55%, var(--ct-border));
+}
+
+[data-color-theme="tricolour"] .ct-btn-outline:hover:not(:disabled) {
+  background-color: var(--color-selection-background);
+  border-color: var(--color-selection-border);
+}
+
+.ct-btn-tertiary {
+  background-color: transparent;
+  color: var(--ct-brand);
+  transition: transform 120ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.dark .ct-btn-tertiary {
+  color: var(--ct-accent);
+}
+
+[data-color-theme="tricolour"] .ct-btn-tertiary:hover:not(:disabled) {
+  background-color: var(--color-selection-background);
+  color: var(--ct-accent);
+}
+
+.ct-btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+  transition: transform 120ms ease, background-color 160ms ease, opacity 160ms ease;
+}
+
+.ct-btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.ct-tricolour-strip {
+  height: 3px;
+  width: 100%;
+  background: var(--ct-tricolour-bar, var(--ct-gradient-brand));
+}
+
+[data-color-theme="tricolour"] .ct-tricolour-card {
+  border-top: 2px solid transparent;
+  background-image: linear-gradient(var(--ct-surface), var(--ct-surface)),
+    linear-gradient(90deg, rgba(255, 153, 51, 0.55), rgba(226, 232, 240, 0.6), rgba(19, 136, 8, 0.55));
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+}
+
+.dark[data-color-theme="tricolour"] .ct-tricolour-card {
+  background-image: linear-gradient(var(--ct-surface), var(--ct-surface)),
+    linear-gradient(90deg, rgba(255, 153, 51, 0.45), rgba(148, 163, 184, 0.28), rgba(34, 197, 94, 0.45));
 }
 
 /* High contrast accessibility mode */

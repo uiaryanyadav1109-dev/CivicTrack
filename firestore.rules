@@ -782,7 +782,7 @@ service cloud.firestore {
         (!('showDisplayName' in data) || data.showDisplayName is bool) &&
         (!('showLocality' in data) || data.showLocality is bool) &&
         (!('themePreference' in data) || data.themePreference in ['light', 'dark', 'system']) &&
-        (!('colorTheme' in data) || data.colorTheme in ['aurora', 'emerald', 'sunset', 'midnight', 'paper']) &&
+        (!('colorTheme' in data) || data.colorTheme in ['aurora', 'emerald', 'sunset', 'midnight', 'paper', 'tricolour']) &&
         (!('interfaceDensity' in data) || data.interfaceDensity in ['comfortable', 'compact']) &&
         (!('textScale' in data) || data.textScale in ['100', '112', '125']) &&
         (!('highContrast' in data) || data.highContrast is bool) &&

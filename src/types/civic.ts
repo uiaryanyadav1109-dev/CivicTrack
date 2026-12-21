@@ -960,7 +960,7 @@ export interface UserSettings {
   showLocality: boolean;
   // Appearance
   themePreference: 'light' | 'dark' | 'system';
-  colorTheme: 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper';
+  colorTheme: 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper' | 'tricolour';
   interfaceDensity: InterfaceDensity;
   textScale: '100' | '112' | '125';
   highContrast: boolean;

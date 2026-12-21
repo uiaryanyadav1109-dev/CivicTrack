@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bell, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { subscribeUserNotifications } from '../services/civicService';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
 import { BrandLogo, BrandMark } from './BrandLogo';
@@ -16,6 +17,7 @@ export function Navbar() {
   const [unreadCount, setUnreadCount] = useState(0);
   const { firebaseUser, profile } = useAuth();
   const { language, setLanguage, t } = useLanguage();
+  const { colorTheme } = useThemePreferences();
   const location = useLocation();
 
   useEffect(() => {
@@ -46,6 +48,7 @@ export function Navbar() {
 
   return (
     <header className="ct-glass sticky top-0 z-40 border-b">
+      {colorTheme === 'tricolour' && <div className="ct-tricolour-strip" aria-hidden="true" />}
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-4 sm:px-6 sm:py-3 lg:px-8">
         {/* Brand Wordmark */}
         <Link
@@ -68,8 +71,8 @@ export function Navbar() {
                 to={item.to}
                 className={`shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? 'ct-soft-gradient text-[var(--ct-ink)] font-semibold'
-                    : 'text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
+                    ? 'ct-selected border font-semibold'
+                    : 'text-[var(--ct-muted)] hover:bg-[var(--color-hover-background)] hover:text-[var(--ct-ink)]'
                 }`}
               >
                 {item.label}

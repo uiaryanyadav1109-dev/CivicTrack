@@ -131,7 +131,14 @@ export function ThemeQuickPicker({ compact = false }: { compact?: boolean }) {
                       ))}
                     </span>
                     <div>
-                      <p className="text-xs font-semibold text-[var(--ct-ink)]">{theme.name}</p>
+                      <p className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ct-ink)]">
+                        <span>{theme.name}</span>
+                        {theme.nativeName && (
+                          <span className="font-normal text-[var(--ct-muted)]">
+                            | {theme.nativeName}
+                          </span>
+                        )}
+                      </p>
                       <p className="line-clamp-1 text-[10px] text-[var(--ct-muted)]">
                         {theme.tagline}
                       </p>

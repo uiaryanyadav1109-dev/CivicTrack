@@ -400,6 +400,16 @@ export default function UserProfilePage() {
       setSavedSettingsSnapshot(JSON.stringify(normalized));
       pushToast({ title: 'Settings saved & synchronized', variant: 'success' });
     } catch (err) {
+      if (savedSettingsSnapshot) {
+        try {
+          const previous = JSON.parse(savedSettingsSnapshot) as UserSettings;
+          setSettings(previous);
+          setColorTheme(previous.colorTheme);
+          setThemePreference(previous.themePreference);
+        } catch {
+          // Ignore snapshot parse error
+        }
+      }
       pushToast({
         title: 'Could not save settings',
         message: err instanceof Error ? err.message : 'Please try again.',

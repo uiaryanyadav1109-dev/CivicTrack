@@ -1,18 +1,26 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
-export type ColorThemeId = 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper';
+export type ColorThemeId = 'aurora' | 'emerald' | 'sunset' | 'midnight' | 'paper' | 'tricolour';
 export type TextScale = '100' | '112' | '125';
 export type InterfaceDensity = 'comfortable' | 'compact';
 
 export interface ColorThemeOption {
   id: ColorThemeId;
   name: string;
+  nativeName?: string;
   tagline: string;
   swatches: [string, string, string];
 }
 
 export const COLOR_THEMES: ColorThemeOption[] = [
+  {
+    id: 'tricolour',
+    name: 'Indian Tricolour',
+    nativeName: 'तिरंगा थीम',
+    tagline: 'Saffron, white, India green, and Ashoka Chakra navy',
+    swatches: ['#FF9933', '#138808', '#000080'],
+  },
   {
     id: 'aurora',
     name: 'Aurora Civic',
@@ -89,7 +97,8 @@ function readInitialColorTheme(): ColorThemeId {
       val === 'emerald' ||
       val === 'sunset' ||
       val === 'midnight' ||
-      val === 'paper'
+      val === 'paper' ||
+      val === 'tricolour'
     ) {
       return val;
     }
