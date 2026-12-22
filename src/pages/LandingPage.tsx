@@ -29,10 +29,10 @@ import {
 import { Navbar, CivicTrackMark } from '../components/Navbar';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
 import { InteractiveHowItWorks } from '../components/onboarding/InteractiveHowItWorks';
-import { IndiaCivicPulse } from '../components/visual/IndiaCivicPulse';
+import { IndiaHeritageFutureArt } from '../components/visual/IndiaHeritageFutureArt';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
-import { DataSourceNotice, StatusBadge } from '../components/StatusAndPriority';
+import { DataSourceNotice } from '../components/StatusAndPriority';
 import { useLanguage } from '../context/LanguageContext';
 import { HeritageBackgroundController } from '../components/visual/indian-heritage/HeritageBackgroundController';
 import { fetchCategories, fetchIssuesWithSource } from '../services/civicService';
@@ -96,7 +96,6 @@ export default function LandingPage() {
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
   const [loading, setLoading] = useState(true);
-  const [selectedMapIssue, setSelectedMapIssue] = useState<CivicIssue | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
@@ -107,7 +106,6 @@ export default function LandingPage() {
       setIssues(res.issues);
       setSource(res.source);
       setCategories(cats);
-      setSelectedMapIssue(res.issues[0] ?? null);
       setLoading(false);
     });
     return () => {
@@ -306,44 +304,8 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="ct-paper flex min-w-0 flex-col rounded-2xl p-2.5 lg:col-span-6">
-              <IndiaCivicPulse />
-              {selectedMapIssue && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-4 py-3 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
-                  <div className="min-w-0 flex-1">
-                    <p className="font-mono text-xs text-[#64748B] dark:text-slate-400">
-                      {selectedMapIssue.complaintNumber} · {selectedMapIssue.areaWard}
-                      {selectedMapIssue.cityTown ? ` · ${selectedMapIssue.cityTown}` : ''}
-                    </p>
-                    <p className="mt-0.5 truncate text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {selectedMapIssue.title}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-3">
-                    {issues.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const idx = issues.findIndex((i) => i.id === selectedMapIssue.id);
-                          const next = issues[(idx + 1) % issues.length];
-                          if (next) setSelectedMapIssue(next);
-                        }}
-                        className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ct-muted)] transition-colors hover:text-[var(--ct-ink)]"
-                      >
-                        {language === 'hi' ? 'अगला' : 'Next'}
-                      </button>
-                    )}
-                    <StatusBadge status={selectedMapIssue.status} />
-                    <Link
-                      to={`/issues/${selectedMapIssue.id}`}
-                      className="inline-flex items-center gap-0.5 text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
-                    >
-                      <span>{language === 'hi' ? 'विवरण देखें' : 'Open details'}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              )}
+            <div className="flex min-w-0 items-center lg:col-span-6">
+              <IndiaHeritageFutureArt />
             </div>
           </div>
 

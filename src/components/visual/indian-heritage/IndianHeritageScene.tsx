@@ -5,7 +5,6 @@ import {
   buildHeritageArchitecture,
   buildHeritageLighting,
   buildHeritageParticles,
-  buildIndiaNetworkLayer,
   buildJaaliGeometry,
 } from './heritageSceneBuilders';
 
@@ -61,22 +60,14 @@ export default function IndianHeritageScene({
     const arch = buildHeritageArchitecture(mode);
     const jaali = buildJaaliGeometry(mode);
     const particles = buildHeritageParticles(isMobile, mode);
-    const indiaNetwork = buildIndiaNetworkLayer(mode);
 
-    scene.add(
-      wheel.group,
-      arch.group,
-      jaali.mesh,
-      particles.points,
-      indiaNetwork.group
-    );
+    scene.add(wheel.group, arch.group, jaali.mesh, particles.points);
     modeUpdatersRef.current = [
       lighting.updateMode,
       wheel.updateMode,
       arch.updateMode,
       jaali.updateMode,
       particles.updateMode,
-      indiaNetwork.updateMode,
     ];
 
     let targetMouseX = 0;
@@ -142,8 +133,6 @@ export default function IndianHeritageScene({
       jaali.mesh.position.y = 0.4 + Math.sin(t * 0.45) * 0.08;
       arch.group.position.y = Math.sin(t * 0.25) * 0.04;
       particles.points.rotation.y = t * 0.025;
-      indiaNetwork.update(t);
-      indiaNetwork.group.rotation.y = 0.16 + currentMouseX * 0.06;
 
       renderer.render(scene, camera);
     };

@@ -1,13 +1,3 @@
-import { useMemo } from 'react';
-import {
-  buildCurvedArcPath,
-  buildIndiaOutlineSvgPath,
-  INDIA_NETWORK_CITIES,
-  INDIA_NETWORK_ROUTES,
-  INDIA_VIEWBOX_HEIGHT,
-  INDIA_VIEWBOX_WIDTH,
-  projectIndiaLatLng,
-} from '../indiaGeoNetwork';
 import { ASHOKA_SPOKE_COUNT } from './heritageSceneBuilders';
 
 export function HeritageSceneFallback({
@@ -17,31 +7,6 @@ export function HeritageSceneFallback({
   variant?: 'hero' | 'auth' | 'subtle';
   animate?: boolean;
 }) {
-  const indiaPath = useMemo(() => buildIndiaOutlineSvgPath(), []);
-
-  const cities = useMemo(
-    () =>
-      INDIA_NETWORK_CITIES.map((c) => ({
-        ...c,
-        ...projectIndiaLatLng(c.lat, c.lng),
-      })),
-    []
-  );
-
-  const routes = useMemo(() => {
-    const map = new Map(cities.map((c) => [c.id, c]));
-    return INDIA_NETWORK_ROUTES.map((r) => {
-      const from = map.get(r.from);
-      const to = map.get(r.to);
-      if (!from || !to) return null;
-      return {
-        id: `${r.from}-${r.to}`,
-        tone: r.tone,
-        d: buildCurvedArcPath(from, to),
-      };
-    }).filter((r): r is NonNullable<typeof r> => r !== null);
-  }, [cities]);
-
   return (
     <div
       aria-hidden="true"
@@ -50,73 +15,30 @@ export function HeritageSceneFallback({
       {/* Flowing saffron & India green ambient illumination */}
       <div
         className="absolute -left-20 -top-20 h-96 w-96 rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(circle, rgba(255,153,51,0.24), transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(255,153,51,0.22), transparent 70%)' }}
       />
       <div
         className="absolute -bottom-24 right-10 h-96 w-96 rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(circle, rgba(19,136,8,0.20), transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(19,136,8,0.18), transparent 70%)' }}
       />
 
-      {/* Digital India silhouette & connected city network */}
+      {/* Abstract Indian architectural arch silhouettes */}
       {variant === 'hero' && (
         <svg
-          viewBox={`0 0 ${INDIA_VIEWBOX_WIDTH} ${INDIA_VIEWBOX_HEIGHT}`}
-          className="absolute left-4 top-2 h-[92%] w-auto opacity-30 dark:opacity-35 sm:left-10"
+          viewBox="0 0 600 420"
+          className="absolute inset-0 h-full w-full opacity-20 dark:opacity-25"
           fill="none"
         >
-          <defs>
-            <linearGradient id="ct-bg-india-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#FF9933" />
-              <stop offset="50%" stopColor="#000080" />
-              <stop offset="100%" stopColor="#138808" />
-            </linearGradient>
-          </defs>
-
           <path
-            d={indiaPath}
-            stroke="url(#ct-bg-india-stroke)"
-            strokeWidth="2.4"
-            strokeLinejoin="round"
-            fill="rgba(255, 153, 51, 0.04)"
+            d="M40 420 V190 A90 90 0 0 1 220 190 V420"
+            stroke="#FF9933"
+            strokeWidth="2"
           />
-
-          {routes.map((r, idx) => (
-            <g key={r.id}>
-              <path
-                d={r.d}
-                stroke={
-                  r.tone === 'saffron' ? '#FF9933' : r.tone === 'green' ? '#138808' : '#000080'
-                }
-                strokeWidth="1.4"
-                strokeOpacity="0.55"
-                strokeDasharray="4 4"
-              />
-              {animate && (
-                <circle
-                  r="2.6"
-                  fill={r.tone === 'green' ? '#138808' : '#FF9933'}
-                  opacity="0.85"
-                >
-                  <animateMotion
-                    dur={`${4 + (idx % 3)}s`}
-                    begin={`${(idx * 0.4) % 2.5}s`}
-                    repeatCount="indefinite"
-                    path={r.d}
-                  />
-                </circle>
-              )}
-            </g>
-          ))}
-
-          {cities.map((c, idx) => (
-            <circle
-              key={c.id}
-              cx={c.x}
-              cy={c.y}
-              r={c.primary ? 4.2 : 3.2}
-              fill={idx % 2 === 0 ? '#FF9933' : '#138808'}
-            />
-          ))}
+          <path
+            d="M280 420 V160 A110 110 0 0 1 500 160 V420"
+            stroke="#138808"
+            strokeWidth="2"
+          />
         </svg>
       )}
 
@@ -126,9 +48,9 @@ export function HeritageSceneFallback({
           viewBox="0 0 160 160"
           className={`absolute text-[var(--ct-brand)] dark:text-[var(--ct-accent)] ${
             variant === 'hero'
-              ? 'right-8 top-6 h-60 w-60 opacity-[0.18] sm:h-72 sm:w-72'
+              ? 'left-8 bottom-6 h-52 w-52 opacity-[0.14] sm:h-64 sm:w-64'
               : 'right-4 bottom-4 h-36 w-36 opacity-[0.16]'
-          }`}
+          } ${animate ? 'animate-[spin_60s_linear_infinite]' : ''}`}
           fill="none"
         >
           <circle cx="80" cy="80" r="68" stroke="currentColor" strokeWidth="2.5" />
