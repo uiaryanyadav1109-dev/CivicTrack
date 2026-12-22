@@ -25,12 +25,14 @@ export function HeritageBackgroundController({
   // Activate ONLY for Indian Heritage / Tricolour theme
   if (colorTheme !== 'tricolour') return null;
 
+  const animateFallback = !reducedMotion && !osReducedMotion;
+
   if (variant !== 'hero' || reducedMotion || osReducedMotion || webglFailed) {
-    return <HeritageSceneFallback variant={variant} />;
+    return <HeritageSceneFallback variant={variant} animate={animateFallback} />;
   }
 
   return (
-    <Suspense fallback={<HeritageSceneFallback variant="hero" />}>
+    <Suspense fallback={<HeritageSceneFallback variant="hero" animate={animateFallback} />}>
       <LazyIndianHeritageScene
         mode={resolvedTheme}
         onWebglError={() => setWebglFailed(true)}

@@ -1,4 +1,12 @@
 import * as THREE from 'three';
+import {
+  INDIA_BOUNDARY_COORDS,
+  INDIA_NETWORK_CITIES,
+  INDIA_NETWORK_ROUTES,
+  INDIA_VIEWBOX_HEIGHT,
+  INDIA_VIEWBOX_WIDTH,
+  projectIndiaLatLng,
+} from '../indiaGeoNetwork';
 
 export const ASHOKA_SPOKE_COUNT = 24;
 
@@ -28,21 +36,21 @@ export function buildHeritageLighting(
 
   const updateMode = (mode: 'light' | 'dark') => {
     if (mode === 'dark') {
-      scene.fog = new THREE.FogExp2(0x0a0f1d, 0.065);
-      ambient.color.setHex(0xcbd5e1);
-      ambient.intensity = 0.55;
+      scene.fog = new THREE.FogExp2(0x0a0f1d, 0.022);
+      ambient.color.setHex(0xdbeafe);
+      ambient.intensity = 0.72;
       keyLight.color.setHex(0xffe6c7);
-      keyLight.intensity = 0.95;
-      saffronGlow.intensity = 2.6;
-      emeraldGlow.intensity = 2.2;
-    } else {
-      scene.fog = new THREE.FogExp2(0xf7f5ef, 0.055);
-      ambient.color.setHex(0xffffff);
-      ambient.intensity = 1.0;
-      keyLight.color.setHex(0xfff8eb);
       keyLight.intensity = 1.1;
-      saffronGlow.intensity = 1.8;
-      emeraldGlow.intensity = 1.4;
+      saffronGlow.intensity = 3.1;
+      emeraldGlow.intensity = 2.6;
+    } else {
+      scene.fog = new THREE.FogExp2(0xf7f5ef, 0.018);
+      ambient.color.setHex(0xffffff);
+      ambient.intensity = 1.05;
+      keyLight.color.setHex(0xfff8eb);
+      keyLight.intensity = 1.2;
+      saffronGlow.intensity = 2.4;
+      emeraldGlow.intensity = 2.0;
     }
   };
 
@@ -57,7 +65,7 @@ export function buildAshokaInspiredWheel(mode: 'light' | 'dark') {
     metalness: 0.45,
     roughness: 0.35,
     transparent: true,
-    opacity: mode === 'dark' ? 0.52 : 0.34,
+    opacity: mode === 'dark' ? 0.64 : 0.46,
   });
 
   const outerRim = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.045, 12, 64), navyMat);
@@ -73,12 +81,12 @@ export function buildAshokaInspiredWheel(mode: 'light' | 'dark') {
     group.add(spoke);
   }
 
-  group.position.set(2.35, 0.15, -1.6);
-  group.rotation.y = -0.22;
+  group.position.set(-0.35, 0.25, -2.1);
+  group.rotation.y = 0.14;
 
   const updateMode = (nextMode: 'light' | 'dark') => {
     navyMat.color.setHex(nextMode === 'dark' ? 0x60a5fa : 0x000080);
-    navyMat.opacity = nextMode === 'dark' ? 0.52 : 0.34;
+    navyMat.opacity = nextMode === 'dark' ? 0.64 : 0.46;
   };
 
   return { group, updateMode };
@@ -88,11 +96,11 @@ export function buildHeritageArchitecture(mode: 'light' | 'dark') {
   const group = new THREE.Group();
 
   const sandstoneMat = new THREE.MeshStandardMaterial({
-    color: mode === 'dark' ? 0x3b2f28 : 0xe8dfd0,
-    roughness: 0.85,
-    metalness: 0.08,
+    color: mode === 'dark' ? 0x4b3b30 : 0xd8be9c,
+    roughness: 0.8,
+    metalness: 0.1,
     transparent: true,
-    opacity: mode === 'dark' ? 0.55 : 0.65,
+    opacity: mode === 'dark' ? 0.68 : 0.72,
   });
 
   const archCurve = new THREE.Shape();
@@ -115,25 +123,26 @@ export function buildHeritageArchitecture(mode: 'light' | 'dark') {
   });
 
   const arch1 = new THREE.Mesh(archGeo, sandstoneMat);
-  arch1.position.set(1.9, -0.35, -3.2);
-  arch1.scale.setScalar(1.15);
+  arch1.position.set(-3.1, -0.35, -3.1);
+  arch1.rotation.y = 0.22;
+  arch1.scale.setScalar(1.1);
 
   const arch2 = new THREE.Mesh(archGeo, sandstoneMat);
-  arch2.position.set(-2.9, -0.6, -4.4);
-  arch2.rotation.y = 0.28;
-  arch2.scale.setScalar(0.92);
+  arch2.position.set(0.35, -0.55, -3.9);
+  arch2.rotation.y = -0.14;
+  arch2.scale.setScalar(0.95);
 
   // Floating carved sandstone panel
   const panelGeo = new THREE.BoxGeometry(1.4, 2.2, 0.06);
   const panel = new THREE.Mesh(panelGeo, sandstoneMat);
-  panel.position.set(3.4, 0.4, -3.8);
-  panel.rotation.y = -0.35;
+  panel.position.set(-4.1, 0.55, -3.7);
+  panel.rotation.y = 0.32;
 
   group.add(arch1, arch2, panel);
 
   const updateMode = (nextMode: 'light' | 'dark') => {
-    sandstoneMat.color.setHex(nextMode === 'dark' ? 0x3b2f28 : 0xe8dfd0);
-    sandstoneMat.opacity = nextMode === 'dark' ? 0.55 : 0.65;
+    sandstoneMat.color.setHex(nextMode === 'dark' ? 0x4b3b30 : 0xd8be9c);
+    sandstoneMat.opacity = nextMode === 'dark' ? 0.68 : 0.72;
   };
 
   return { group, updateMode };
@@ -203,17 +212,149 @@ export function buildHeritageParticles(isMobile: boolean, mode: 'light' | 'dark'
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const mat = new THREE.PointsMaterial({
-    size: isMobile ? 0.055 : 0.065,
+    size: isMobile ? 0.065 : 0.078,
     vertexColors: true,
     transparent: true,
-    opacity: mode === 'dark' ? 0.72 : 0.62,
+    opacity: mode === 'dark' ? 0.85 : 0.75,
     depthWrite: false,
   });
 
   const points = new THREE.Points(geo, mat);
   const updateMode = (nextMode: 'light' | 'dark') => {
-    mat.opacity = nextMode === 'dark' ? 0.72 : 0.62;
+    mat.opacity = nextMode === 'dark' ? 0.85 : 0.75;
   };
 
   return { points, updateMode };
+}
+
+function toSceneIndiaCoords(lat: number, lng: number): THREE.Vector3 {
+  const { x, y } = projectIndiaLatLng(lat, lng);
+  const nx = (x / INDIA_VIEWBOX_WIDTH - 0.5) * 4.2;
+  const ny = -(y / INDIA_VIEWBOX_HEIGHT - 0.5) * 4.5;
+  return new THREE.Vector3(nx, ny, 0);
+}
+
+/**
+ * Builds a 3D Digital India silhouette, glowing city nodes, curved inter-city arcs,
+ * and traveling light pulses for the hero backdrop.
+ */
+export function buildIndiaNetworkLayer(mode: 'light' | 'dark') {
+  const group = new THREE.Group();
+  group.position.set(-1.35, 0.05, -1.6);
+  group.rotation.y = 0.16;
+
+  // 1. Glowing India geographical silhouette
+  const boundaryPts = INDIA_BOUNDARY_COORDS.map(([lat, lng]) => toSceneIndiaCoords(lat, lng));
+  const boundaryGeo = new THREE.BufferGeometry().setFromPoints(boundaryPts);
+  const boundaryColors = new Float32Array(boundaryPts.length * 3);
+  const saffronCol = new THREE.Color(0xff9933);
+  const ivoryCol = new THREE.Color(mode === 'dark' ? 0x93c5fd : 0x000080);
+  const greenCol = new THREE.Color(mode === 'dark' ? 0x22c55e : 0x138808);
+
+  for (let i = 0; i < boundaryPts.length; i++) {
+    const t = (boundaryPts[i].y + 2.25) / 4.5;
+    const col = t > 0.62 ? saffronCol : t < 0.36 ? greenCol : ivoryCol;
+    boundaryColors[i * 3] = col.r;
+    boundaryColors[i * 3 + 1] = col.g;
+    boundaryColors[i * 3 + 2] = col.b;
+  }
+  boundaryGeo.setAttribute('color', new THREE.BufferAttribute(boundaryColors, 3));
+
+  const boundaryMat = new THREE.LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: mode === 'dark' ? 0.78 : 0.64,
+  });
+  const outlineLoop = new THREE.LineLoop(boundaryGeo, boundaryMat);
+  group.add(outlineLoop);
+
+  // 2. City nodes
+  const cityPosMap = new Map<string, THREE.Vector3>();
+  const nodeGeo = new THREE.SphereGeometry(0.055, 12, 12);
+  const nodeMats: THREE.MeshBasicMaterial[] = [];
+
+  INDIA_NETWORK_CITIES.forEach((city, idx) => {
+    const pos = toSceneIndiaCoords(city.lat, city.lng);
+    cityPosMap.set(city.id, pos);
+    const hex = idx % 3 === 0 ? 0xff9933 : idx % 3 === 1 ? (mode === 'dark' ? 0x60a5fa : 0x000080) : 0x138808;
+    const mat = new THREE.MeshBasicMaterial({
+      color: hex,
+      transparent: true,
+      opacity: mode === 'dark' ? 0.92 : 0.85,
+    });
+    nodeMats.push(mat);
+    const mesh = new THREE.Mesh(nodeGeo, mat);
+    mesh.position.copy(pos);
+    group.add(mesh);
+  });
+
+  // 3. Curved inter-city arcs + traveling light pulses
+  const arcCurves: THREE.QuadraticBezierCurve3[] = [];
+  const arcMats: THREE.LineBasicMaterial[] = [];
+  const pulseGeo = new THREE.SphereGeometry(0.036, 8, 8);
+  const pulseMeshes: Array<{ mesh: THREE.Mesh; curve: THREE.QuadraticBezierCurve3; speed: number; offset: number }> = [];
+
+  INDIA_NETWORK_ROUTES.forEach((route, idx) => {
+    const start = cityPosMap.get(route.from);
+    const end = cityPosMap.get(route.to);
+    if (!start || !end) return;
+
+    const mid = start.clone().add(end).multiplyScalar(0.5);
+    mid.z += 0.24;
+
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+    arcCurves.push(curve);
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(20));
+    const arcHex =
+      route.tone === 'saffron'
+        ? 0xff9933
+        : route.tone === 'green'
+        ? mode === 'dark'
+          ? 0x22c55e
+          : 0x138808
+        : mode === 'dark'
+        ? 0x60a5fa
+        : 0x000080;
+
+    const arcMat = new THREE.LineBasicMaterial({
+      color: arcHex,
+      transparent: true,
+      opacity: mode === 'dark' ? 0.45 : 0.38,
+    });
+    arcMats.push(arcMat);
+    group.add(new THREE.Line(arcGeo, arcMat));
+
+    const pulseMat = new THREE.MeshBasicMaterial({
+      color: route.tone === 'green' ? 0x22c55e : 0xff9933,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const pulseMesh = new THREE.Mesh(pulseGeo, pulseMat);
+    group.add(pulseMesh);
+    pulseMeshes.push({
+      mesh: pulseMesh,
+      curve,
+      speed: 0.22 + (idx % 4) * 0.05,
+      offset: (idx * 0.17) % 1,
+    });
+  });
+
+  const update = (elapsed: number) => {
+    for (const p of pulseMeshes) {
+      const t = (elapsed * p.speed + p.offset) % 1;
+      p.curve.getPoint(t, p.mesh.position);
+    }
+  };
+
+  const updateMode = (nextMode: 'light' | 'dark') => {
+    boundaryMat.opacity = nextMode === 'dark' ? 0.78 : 0.64;
+    for (const m of arcMats) {
+      m.opacity = nextMode === 'dark' ? 0.45 : 0.38;
+    }
+    for (const m of nodeMats) {
+      m.opacity = nextMode === 'dark' ? 0.92 : 0.85;
+    }
+  };
+
+  return { group, update, updateMode };
 }

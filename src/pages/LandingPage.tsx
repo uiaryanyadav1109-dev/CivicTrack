@@ -29,7 +29,7 @@ import {
 import { Navbar, CivicTrackMark } from '../components/Navbar';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
 import { InteractiveHowItWorks } from '../components/onboarding/InteractiveHowItWorks';
-import { CivicMap } from '../components/CivicMap';
+import { IndiaCivicPulse } from '../components/visual/IndiaCivicPulse';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, StatusBadge } from '../components/StatusAndPriority';
@@ -307,12 +307,7 @@ export default function LandingPage() {
             </div>
 
             <div className="ct-paper flex min-w-0 flex-col rounded-2xl p-2.5 lg:col-span-6">
-              <CivicMap
-                issues={issues}
-                selectedIssueId={selectedMapIssue?.id}
-                onSelectIssue={setSelectedMapIssue}
-                heightClass="h-[380px] lg:h-full lg:min-h-[480px]"
-              />
+              <IndiaCivicPulse />
               {selectedMapIssue && (
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-4 py-3 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
                   <div className="min-w-0 flex-1">
@@ -325,6 +320,19 @@ export default function LandingPage() {
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
+                    {issues.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const idx = issues.findIndex((i) => i.id === selectedMapIssue.id);
+                          const next = issues[(idx + 1) % issues.length];
+                          if (next) setSelectedMapIssue(next);
+                        }}
+                        className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ct-muted)] transition-colors hover:text-[var(--ct-ink)]"
+                      >
+                        {language === 'hi' ? 'अगला' : 'Next'}
+                      </button>
+                    )}
                     <StatusBadge status={selectedMapIssue.status} />
                     <Link
                       to={`/issues/${selectedMapIssue.id}`}
