@@ -29,6 +29,7 @@ import { subscribeUserNotifications } from '../services/civicService';
 import type { NotificationItem } from '../types/civic';
 import { BrandLogo } from './BrandLogo';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
+import { HeritageBackgroundController } from './visual/indian-heritage/HeritageBackgroundController';
 
 interface NavLinkItem {
   label: string;
@@ -359,7 +360,8 @@ export function DashboardLayout({
       )}
 
       {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        <HeritageBackgroundController variant="subtle" />
         <header className="ct-glass sticky top-0 z-30 border-b print:hidden">
           {colorTheme === 'tricolour' && <div className="ct-tricolour-strip" aria-hidden="true" />}
           <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">

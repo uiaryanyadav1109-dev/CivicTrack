@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { BrandLogo } from '../components/BrandLogo';
+import { HeritageBackgroundController } from '../components/visual/indian-heritage/HeritageBackgroundController';
 import { FormField } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -166,6 +167,7 @@ export default function RegisterPage() {
         <div className="grid items-stretch gap-6 lg:grid-cols-12">
           {/* Atmospheric Aurora & Onboarding Panel */}
           <div className="ct-brand-gradient relative hidden flex-col justify-between overflow-hidden rounded-3xl p-8 text-white shadow-xl lg:col-span-5 lg:flex">
+            <HeritageBackgroundController variant="auth" />
             <div className="ct-aurora-orb pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-white/15 blur-2xl" />
             <div className="pointer-events-none absolute -bottom-14 -left-10 h-52 w-52 rounded-full bg-violet-300/20 blur-2xl" />
             <div className="relative z-10">

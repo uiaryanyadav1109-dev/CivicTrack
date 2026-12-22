@@ -34,7 +34,7 @@ import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice, StatusBadge } from '../components/StatusAndPriority';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemePreferences } from '../context/ThemePreferencesContext';
+import { HeritageBackgroundController } from '../components/visual/indian-heritage/HeritageBackgroundController';
 import { fetchCategories, fetchIssuesWithSource } from '../services/civicService';
 import { computeCivicAnalytics, DEFAULT_CATEGORIES } from '../utils/civicLogic';
 import { formatIndianNumber, formatIstDate } from '../utils/indiaFormat';
@@ -91,7 +91,6 @@ const FAQS_HI = [
 
 export default function LandingPage() {
   const { language, t, translateCategoryName, translateCategoryDescription } = useLanguage();
-  const { colorTheme } = useThemePreferences();
   const location = useLocation();
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
@@ -250,30 +249,8 @@ export default function LandingPage() {
       <section className="ct-hero-grid relative overflow-hidden border-b border-[var(--ct-border)]">
         <div className="ct-aurora-orb pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--ct-glow-1)] blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-[var(--ct-glow-2)] blur-3xl" />
-        {colorTheme === 'tricolour' && (
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 120 120"
-            className="pointer-events-none absolute -right-10 top-6 h-48 w-48 text-[var(--ct-brand)] opacity-[0.07] dark:text-[var(--ct-accent)] dark:opacity-[0.09]"
-            fill="none"
-          >
-            <circle cx="60" cy="60" r="52" stroke="currentColor" strokeWidth="2.5" />
-            <circle cx="60" cy="60" r="9" stroke="currentColor" strokeWidth="2" />
-            {Array.from({ length: 12 }).map((_, idx) => (
-              <line
-                key={idx}
-                x1="60"
-                y1="8"
-                x2="60"
-                y2="112"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                transform={`rotate(${idx * 15} 60 60)`}
-              />
-            ))}
-          </svg>
-        )}
-        <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+        <HeritageBackgroundController variant="hero" />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
           <div className="mb-6">
             <EmergencyNotice compact />
           </div>
