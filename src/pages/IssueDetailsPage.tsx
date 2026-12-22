@@ -6,7 +6,9 @@ import {
   BellRing,
   CheckCircle2,
   Cpu,
+  Download,
   Edit3,
+  FileText,
   Flag,
   ImagePlus,
   Loader2,
@@ -15,6 +17,7 @@ import {
   RefreshCw,
   RotateCcw,
   Scale,
+  Share2,
   Star,
   ThumbsUp,
   Trash2,
@@ -31,6 +34,8 @@ import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
 import {
   aiSummarizeIssue,
+  downloadIssueHistoryPdfApi,
+  downloadIssuePdfApi,
   recommendDepartmentApi,
   uploadIssueImage,
 } from '../services/apiClient';
@@ -732,21 +737,66 @@ export default function IssueDetailsPage() {
                   )}
 
                   {firebaseUser && !issue.isDemoSeed && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAbuseTarget({
-                          targetType: 'issue',
-                          targetId: issue.id,
-                          label: issue.complaintNumber,
-                        })
-                      }
-                      title="Flag spam, abusive text, or accidental PII exposure"
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-200 hover:text-[#DC2626] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:border-red-900 dark:hover:text-red-400"
-                    >
-                      <Flag className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Report</span>
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadIssuePdfApi(issue.id, issue.complaintNumber).catch((err) =>
+                            pushToast({
+                              title: 'PDF export unavailable',
+                              message: err instanceof Error ? err.message : 'Unable to download PDF.',
+                              variant: 'error',
+                            })
+                          )
+                        }
+                        className="ct-btn-outline inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <Download className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+                        <span>Download PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadIssueHistoryPdfApi(issue.id, issue.complaintNumber).catch((err) =>
+                            pushToast({
+                              title: 'History PDF unavailable',
+                              message: err instanceof Error ? err.message : 'Unable to download history PDF.',
+                              variant: 'error',
+                            })
+                          )
+                        }
+                        className="ct-btn-outline inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+                        <span>History PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(window.location.href);
+                          pushToast({ title: 'Complaint link copied', variant: 'info' });
+                        }}
+                        aria-label="Copy complaint link"
+                        className="ct-btn-outline inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAbuseTarget({
+                            targetType: 'issue',
+                            targetId: issue.id,
+                            label: issue.complaintNumber,
+                          })
+                        }
+                        title="Flag spam, abusive text, or accidental PII exposure"
+                        className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-200 hover:text-[#DC2626] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-400 dark:hover:border-red-900 dark:hover:text-red-400"
+                      >
+                        <Flag className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Report</span>
+                      </button>
+                    </>
                   )}
                 </div>
               </div>

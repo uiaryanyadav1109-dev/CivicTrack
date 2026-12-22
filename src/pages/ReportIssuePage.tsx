@@ -43,8 +43,10 @@ import {
   aiAnalyzeIssue,
   aiAssistComplaintWriting,
   deleteUploadedImage,
+  fetchCloudDraftsApi,
   geocodeAddress,
   reverseGeocodeCoords,
+  saveCloudDraftApi,
   uploadIssueImage,
   validateIssueDraftApi,
 } from '../services/apiClient';
@@ -305,8 +307,26 @@ export default function ReportIssuePage() {
         void restoreDraftIntoForm(match);
       }
     }
+    if (firebaseUser) {
+      fetchCloudDraftsApi()
+        .then((res) => {
+          const cloudDrafts = (res.drafts || []) as unknown as OfflineComplaintDraft[];
+          if (cloudDrafts.length === 0) return;
+          setResumableDrafts((prev) => {
+            const seen = new Set(prev.map((d) => d.draftId));
+            const merged = [...prev];
+            for (const cd of cloudDrafts) {
+              if (cd.draftId && !seen.has(cd.draftId)) {
+                merged.push(cd);
+              }
+            }
+            return merged;
+          });
+        })
+        .catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uidKey, requestedDraftId]);
+  }, [uidKey, requestedDraftId, firebaseUser]);
 
   const restoreDraftIntoForm = async (draft: OfflineComplaintDraft) => {
     setDraftId(draft.draftId);
@@ -425,8 +445,27 @@ export default function ReportIssuePage() {
       createdAt: nowIso,
       updatedAt: nowIso,
     };
-    const nextList = saveUserOfflineDraft(draftObj);
-    setResumableDrafts(nextList.filter((d) => d.status !== 'submitted'));
+    const saved = saveUserOfflineDraft(draftObj);
+    if (firebaseUser && isOnline && status === 'draft' && (title.trim() || description.trim())) {
+      void saveCloudDraftApi({
+        draftId,
+        categoryId,
+        subcategory,
+        title,
+        priority,
+        description,
+        areaWard: locationVal.areaWard,
+        locationAddress: locationVal.locationAddress,
+        stateUt: locationVal.stateUt,
+        district: locationVal.district,
+        cityTown: locationVal.cityTown,
+        pinCode: locationVal.pinCode,
+        latitude: coords?.lat ?? undefined,
+        longitude: coords?.lng ?? undefined,
+        step,
+      }).catch(() => {});
+    }
+    setResumableDrafts(saved.filter((d) => d.status !== 'submitted'));
   };
 
   const handleNextStep = () => {

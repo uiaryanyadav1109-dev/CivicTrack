@@ -1130,3 +1130,118 @@ export async function triggerSlaEvaluationApi(): Promise<{
   return parseJsonResponse(res);
 }
 
+// --- Advanced Report Generation & Export APIs ---
+
+export async function downloadAuthenticatedReportBlob(
+  url: string,
+  fallbackFilename: string
+): Promise<void> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(url, { headers });
+  if (!res.ok) {
+    const errBody = await res.json().catch(() => ({}));
+    throw new Error(
+      typeof (errBody as { error?: unknown }).error === 'string'
+        ? (errBody as { error: string }).error
+        : `Report download failed with status ${res.status}`
+    );
+  }
+  const blob = await res.blob();
+  const disp = res.headers.get('Content-Disposition') || '';
+  const match = disp.match(/filename="([^"]+)"/);
+  const filename = match?.[1] || fallbackFilename;
+  const objUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objUrl);
+}
+
+export async function downloadIssuePdfApi(issueId: string, complaintNumber?: string) {
+  const safe = (complaintNumber || issueId).replace(/[^a-zA-Z0-9_-]/g, '');
+  return downloadAuthenticatedReportBlob(
+    `/api/reports/issues/${encodeURIComponent(issueId)}/pdf`,
+    `CivicTrack-${safe}.pdf`
+  );
+}
+
+export async function downloadIssueHistoryPdfApi(issueId: string, complaintNumber?: string) {
+  const safe = (complaintNumber || issueId).replace(/[^a-zA-Z0-9_-]/g, '');
+  return downloadAuthenticatedReportBlob(
+    `/api/reports/issues/${encodeURIComponent(issueId)}/history-pdf`,
+    `CivicTrack-History-${safe}.pdf`
+  );
+}
+
+export interface ReportBuilderFilterPayload {
+  reportType?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  categoryId?: string;
+  departmentId?: string;
+  priority?: string;
+  status?: string;
+  slaStatus?: string;
+  outputFormat?: 'pdf' | 'csv' | 'xlsx';
+  fields?: string[];
+}
+
+export async function previewReportBuilderApi(payload: ReportBuilderFilterPayload): Promise<{
+  estimatedCount: number;
+  permittedFields: string[];
+  selectedFields: string[];
+  sampleRows: Array<Record<string, string | number>>;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/reports/builder/preview', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export interface ReportExportJobItem {
+  jobId: string;
+  reportType: string;
+  format: string;
+  filename: string;
+  recordCount: number;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
+  downloadUrl: string;
+}
+
+export async function createReportExportJobApi(
+  payload: ReportBuilderFilterPayload
+): Promise<ReportExportJobItem> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/reports/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function fetchUserReportExportsApi(): Promise<{
+  exports: ReportExportJobItem[];
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/reports/exports', { headers });
+  return parseJsonResponse(res);
+}
+
+export async function revokeReportJobApi(jobId: string): Promise<{ revoked: boolean }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/reports/downloads/${encodeURIComponent(jobId)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+

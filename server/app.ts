@@ -16,6 +16,7 @@ import { createAnalyticsRouter } from './routes/analyticsRoutes';
 import { createNotificationRouter } from './routes/notificationRoutes';
 import { createSettingsRouter } from './routes/settingsRoutes';
 import { createSlaRouter } from './routes/slaRoutes';
+import { createReportRouter } from './routes/reportRoutes';
 
 function extractExtraTileOrigins(): string[] {
   const candidates = [
@@ -159,6 +160,7 @@ export function createApp(options: CreateAppOptions = {}): express.Express {
     apiRouter.use(createNotificationRouter());
     apiRouter.use(createSettingsRouter());
     apiRouter.use(createSlaRouter());
+    apiRouter.use(createReportRouter(options.uploadsDir));
     return apiRouter;
   };
 

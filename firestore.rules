@@ -1862,5 +1862,12 @@ service cloud.firestore {
     match /sla_job_runs/{runId} {
       allow read, write: if false;
     }
+
+    // Export jobs are generated and streamed strictly via backend Admin SDK (/api/reports/*)
+    match /report_exports/{jobId} {
+      allow get, list: if isSignedIn() &&
+        (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
   }
 }

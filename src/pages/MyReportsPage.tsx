@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ClipboardList, FilePlus2 } from 'lucide-react';
+import { ClipboardList, FilePlus2, FileSpreadsheet } from 'lucide-react';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { IssueCard } from '../components/IssueCard';
 import {
@@ -11,9 +11,15 @@ import {
 } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { fetchCategories, subscribeCitizenIssues } from '../services/civicService';
-import { DEFAULT_CATEGORIES, ISSUE_STATUS_PIPELINE } from '../utils/civicLogic';
-import type { CivicIssue, IssueCategory } from '../types/civic';
+import { fetchCategories, fetchDepartments, subscribeCitizenIssues } from '../services/civicService';
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_DEPARTMENTS,
+  ISSUE_PRIORITIES,
+  ISSUE_STATUS_PIPELINE,
+} from '../utils/civicLogic';
+import { evaluateIssueSlaLifecycle } from '../utils/slaLogic';
+import type { CivicIssue, Department, IssueCategory } from '../types/civic';
 
 const PAGE_SIZE = 6;
 type SortOrder = 'newest' | 'oldest' | 'priority' | 'support';
@@ -25,10 +31,16 @@ export default function MyReportsPage() {
   const [searchParams] = useSearchParams();
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
+  const [departments, setDepartments] = useState<Department[]>(DEFAULT_DEPARTMENTS);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(() => searchParams.get('q') || '');
   const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [priorityFilter, setPriorityFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [slaFilter, setSlaFilter] = useState('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
   const [page, setPage] = useState(1);
 
@@ -42,6 +54,7 @@ export default function MyReportsPage() {
 
   useEffect(() => {
     fetchCategories().then(setCategories).catch(() => setCategories(DEFAULT_CATEGORIES));
+    fetchDepartments().then(setDepartments).catch(() => setDepartments(DEFAULT_DEPARTMENTS));
   }, []);
 
   useEffect(() => {
@@ -65,6 +78,14 @@ export default function MyReportsPage() {
     const list = issues.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (categoryFilter !== 'all' && item.categoryId !== categoryFilter) return false;
+      if (priorityFilter !== 'all' && item.priority !== priorityFilter) return false;
+      if (departmentFilter !== 'all' && item.assignedDepartmentId !== departmentFilter) return false;
+      if (dateFrom && item.createdAt.slice(0, 10) < dateFrom) return false;
+      if (dateTo && item.createdAt.slice(0, 10) > dateTo) return false;
+      if (slaFilter !== 'all') {
+        const sla = evaluateIssueSlaLifecycle(item);
+        if (sla.breachStatus !== slaFilter) return false;
+      }
       if (search.trim()) {
         const q = search.toLowerCase();
         return (
@@ -90,7 +111,18 @@ export default function MyReportsPage() {
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [issues, search, statusFilter, categoryFilter, sortOrder]);
+  }, [
+    issues,
+    search,
+    statusFilter,
+    categoryFilter,
+    priorityFilter,
+    departmentFilter,
+    slaFilter,
+    dateFrom,
+    dateTo,
+    sortOrder,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -100,13 +132,22 @@ export default function MyReportsPage() {
       title={t.navMyReports}
       breadcrumb={`CivicTrack ${t.brandCountry} / Citizen / My Reports`}
       actions={
-        <Link
-          to="/report"
-          className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
-        >
-          <FilePlus2 className="h-4 w-4" />
-          {t.navReportIssue}
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/reports"
+            className="ct-btn-outline inline-flex h-[38px] items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold whitespace-nowrap"
+          >
+            <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+            <span>Export / Reports</span>
+          </Link>
+          <Link
+            to="/report"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white whitespace-nowrap transition-colors hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
+          >
+            <FilePlus2 className="h-4 w-4" />
+            {t.navReportIssue}
+          </Link>
+        </div>
       }
     >
       <div className="space-y-5">
@@ -150,6 +191,74 @@ export default function MyReportsPage() {
               </option>
             ))}
           </select>
+          <select
+            aria-label="Filter reports by priority"
+            value={priorityFilter}
+            onChange={(e) => {
+              setPriorityFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
+          >
+            <option value="all">All Priorities</option>
+            {ISSUE_PRIORITIES.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter reports by department"
+            value={departmentFilter}
+            onChange={(e) => {
+              setDepartmentFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
+          >
+            <option value="all">All Departments</option>
+            {departments.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.departmentName}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Filter reports by SLA status"
+            value={slaFilter}
+            onChange={(e) => {
+              setSlaFilter(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[#0F172A] focus:border-[var(--ct-accent)] focus:outline-none dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-slate-100"
+          >
+            <option value="all">All SLA States</option>
+            <option value="on_track">SLA On Track</option>
+            <option value="approaching">SLA Approaching</option>
+            <option value="breached">SLA Breached</option>
+            <option value="paused">SLA Paused</option>
+            <option value="completed">SLA Completed</option>
+          </select>
+          <input
+            type="date"
+            aria-label="From date"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-2.5 py-1 text-xs text-[var(--ct-ink)]"
+          />
+          <input
+            type="date"
+            aria-label="To date"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            className="h-9 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-2.5 py-1 text-xs text-[var(--ct-ink)]"
+          />
           <select
             aria-label="Sort reports"
             value={sortOrder}

@@ -31,6 +31,7 @@ const IssueManagementPage = lazy(() => import('./pages/IssueManagementPage'));
 const AiInsightsDashboardPage = lazy(() => import('./pages/AiInsightsDashboardPage'));
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 const SlaDashboardPage = lazy(() => import('./pages/SlaDashboardPage'));
+const ReportsCentrePage = lazy(() => import('./pages/ReportsCentrePage'));
 const PublicAnalyticsPage = lazy(() => import('./pages/PublicAnalyticsPage'));
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -121,6 +122,14 @@ export default function App() {
                   element={
                     <ProtectedRoute>
                       <MyReportsPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/reports"
+                  element={
+                    <ProtectedRoute>
+                      <ReportsCentrePage />
                     </ProtectedRoute>
                   }
                 />
