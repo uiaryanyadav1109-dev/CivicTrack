@@ -1,10 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import {
-  buildAshokaInspiredWheel,
-  buildHeritageArchitecture,
   buildHeritageLighting,
-  buildHeritageParticles,
   buildJaaliGeometry,
 } from './heritageSceneBuilders';
 
@@ -56,18 +53,13 @@ export default function IndianHeritageScene({
     camera.position.set(0, 0.15, 6.2);
 
     const lighting = buildHeritageLighting(scene, mode);
-    const wheel = buildAshokaInspiredWheel(mode);
-    const arch = buildHeritageArchitecture(mode);
     const jaali = buildJaaliGeometry(mode);
-    const particles = buildHeritageParticles(isMobile, mode);
+    jaali.mesh.position.set(1.6, 0.2, -3.2);
 
-    scene.add(wheel.group, arch.group, jaali.mesh, particles.points);
+    scene.add(jaali.mesh);
     modeUpdatersRef.current = [
       lighting.updateMode,
-      wheel.updateMode,
-      arch.updateMode,
       jaali.updateMode,
-      particles.updateMode,
     ];
 
     let targetMouseX = 0;
@@ -128,11 +120,7 @@ export default function IndianHeritageScene({
       camera.position.y = 0.15 - currentMouseY * 0.22 - scrollFactor * 0.35;
       camera.lookAt(0, 0, -2);
 
-      wheel.group.rotation.z = t * 0.08;
-      wheel.group.rotation.y = 0.14 + currentMouseX * 0.08;
-      jaali.mesh.position.y = 0.4 + Math.sin(t * 0.45) * 0.08;
-      arch.group.position.y = Math.sin(t * 0.25) * 0.04;
-      particles.points.rotation.y = t * 0.025;
+      jaali.mesh.position.y = 0.2 + Math.sin(t * 0.35) * 0.05;
 
       renderer.render(scene, camera);
     };
