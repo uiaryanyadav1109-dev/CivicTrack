@@ -1,12 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, CheckCheck, SlidersHorizontal } from 'lucide-react';
+import {
+  AlertTriangle,
+  Bell,
+  CheckCheck,
+  Search,
+  ShieldAlert,
+  SlidersHorizontal,
+  Trash2,
+} from 'lucide-react';
+import { deleteDoc, doc } from 'firebase/firestore';
 import { DashboardLayout } from '../components/DashboardLayout';
 import { EmptyState, TableSkeleton } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useToast } from '../context/ToastContext';
-import { requestNotificationStreamTicket } from '../services/apiClient';
+import { db } from '../lib/firebase';
+import {
+  deleteNotificationApi,
+  requestNotificationStreamTicket,
+} from '../services/apiClient';
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -15,25 +28,30 @@ import {
 import { formatIstDate } from '../utils/indiaFormat';
 import type { NotificationItem } from '../types/civic';
 
-type NotifFilter = 'all' | 'unread' | 'issues' | 'assignments' | 'updates' | 'system';
+type ReadStateTab = 'all' | 'unread' | 'read';
+type CategoryFilter =
+  | 'all'
+  | 'issues'
+  | 'assignments'
+  | 'escalations'
+  | 'system'
+  | 'security';
 
-function resolveNotificationCategory(item: NotificationItem): Exclude<NotifFilter, 'all' | 'unread'> {
-  if (item.category) return item.category;
-  switch (item.notificationType) {
-    case 'assignment':
-      return 'assignments';
-    case 'status_update':
-    case 'comment':
-    case 'inspection':
-    case 'resolution':
-    case 'verification':
-      return 'updates';
-    case 'system':
-    case 'department_alert':
-      return 'system';
-    default:
-      return 'issues';
+const PAGE_SIZE = 15;
+
+function resolveNotificationCategory(
+  item: NotificationItem
+): Exclude<CategoryFilter, 'all'> {
+  if (item.category === 'escalations') return 'escalations';
+  if (item.category === 'security') return 'security';
+  if (item.category === 'assignments') return 'assignments';
+  if (item.category === 'system') return 'system';
+  if (item.notificationType === 'escalation') return 'escalations';
+  if (item.notificationType === 'assignment') return 'assignments';
+  if (item.notificationType === 'system' || item.notificationType === 'department_alert') {
+    return 'system';
   }
+  return 'issues';
 }
 
 export default function NotificationsPage() {
@@ -41,7 +59,10 @@ export default function NotificationsPage() {
   const { t } = useLanguage();
   const { pushToast } = useToast();
   const [items, setItems] = useState<NotificationItem[]>([]);
-  const [filter, setFilter] = useState<NotifFilter>('all');
+  const [readTab, setReadTab] = useState<ReadStateTab>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [search, setSearch] = useState('');
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [markingAll, setMarkingAll] = useState(false);
 
@@ -106,7 +127,24 @@ export default function NotificationsPage() {
     }
   };
 
+  const handleDeleteNotification = async (id: string) => {
+    try {
+      await deleteNotificationApi(id).catch(async () => {
+        await deleteDoc(doc(db, 'notifications', id));
+      });
+      setItems((prev) => prev.filter((n) => n.id !== id));
+      pushToast({ title: 'Notification removed', variant: 'info' });
+    } catch (err) {
+      pushToast({
+        title: 'Unable to delete notification',
+        message: err instanceof Error ? err.message : 'Please try again.',
+        variant: 'error',
+      });
+    }
+  };
+
   const unreadIds = useMemo(() => items.filter((i) => !i.isRead).map((i) => i.id), [items]);
+  const readCount = items.length - unreadIds.length;
 
   const handleMarkAllRead = async () => {
     if (unreadIds.length === 0) return;
@@ -126,19 +164,34 @@ export default function NotificationsPage() {
     }
   };
 
-  const visible = useMemo(() => {
-    if (filter === 'all') return items;
-    if (filter === 'unread') return items.filter((i) => !i.isRead);
-    return items.filter((i) => resolveNotificationCategory(i) === filter);
-  }, [items, filter]);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return items.filter((item) => {
+      if (readTab === 'unread' && item.isRead) return false;
+      if (readTab === 'read' && !item.isRead) return false;
+      if (categoryFilter !== 'all' && resolveNotificationCategory(item) !== categoryFilter) {
+        return false;
+      }
+      if (q) {
+        return (
+          item.title.toLowerCase().includes(q) ||
+          item.message.toLowerCase().includes(q) ||
+          (item.complaintNumber || '').toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [items, readTab, categoryFilter, search]);
 
-  const filterButtons: Array<{ id: NotifFilter; label: string }> = [
-    { id: 'all', label: `All (${items.length})` },
-    { id: 'unread', label: `Unread (${unreadIds.length})` },
-    { id: 'issues', label: 'Issues' },
+  const visible = filtered.slice(0, visibleLimit);
+
+  const categoryButtons: Array<{ id: CategoryFilter; label: string }> = [
+    { id: 'all', label: 'All Categories' },
+    { id: 'issues', label: 'Complaint Updates' },
     { id: 'assignments', label: 'Assignments' },
-    { id: 'updates', label: 'Updates' },
+    { id: 'escalations', label: 'Escalations' },
     { id: 'system', label: 'System' },
+    { id: 'security', label: 'Security' },
   ];
 
   return (
@@ -148,18 +201,18 @@ export default function NotificationsPage() {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/profile"
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-lg border border-[var(--ct-border)] bg-white px-3 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
+            to="/settings/notifications"
+            className="ct-btn-outline inline-flex h-[38px] items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
-            <span>Notification Preferences</span>
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+            <span>Preferences</span>
           </Link>
           {unreadIds.length > 0 && (
             <button
               type="button"
               disabled={markingAll}
               onClick={handleMarkAllRead}
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-[var(--ct-brand)] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[var(--ct-brand-strong)] disabled:opacity-50 dark:bg-[var(--ct-brand)] dark:hover:bg-[var(--ct-brand-strong)]"
+              className="ct-btn-primary inline-flex h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
             >
               <CheckCheck className="h-3.5 w-3.5" />
               <span>{markingAll ? 'Updating...' : 'Mark All Read'}</span>
@@ -168,17 +221,65 @@ export default function NotificationsPage() {
         </div>
       }
     >
-      <div className="space-y-5">
-        <div className="flex w-fit flex-wrap items-center gap-1 rounded-lg border border-[var(--ct-border)] bg-white p-1 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-          {filterButtons.map((btn) => (
+      <div className="space-y-4">
+        {/* Read-State Tabs + Search */}
+        <div className="ct-paper flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: `All (${items.length})` },
+                { id: 'unread', label: `Unread (${unreadIds.length})` },
+                { id: 'read', label: `Read (${readCount})` },
+              ] as Array<{ id: ReadStateTab; label: string }>
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setReadTab(tab.id);
+                  setVisibleLimit(PAGE_SIZE);
+                }}
+                className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                  readTab === tab.id
+                    ? 'ct-selected'
+                    : 'border-transparent text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ct-muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setVisibleLimit(PAGE_SIZE);
+              }}
+              placeholder="Search title, CT-ID, message..."
+              aria-label="Search notifications"
+              className="h-9 w-full rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] pl-8 pr-3 text-xs text-[var(--ct-ink)] focus:border-[var(--ct-accent)] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex flex-wrap gap-1.5">
+          {categoryButtons.map((btn) => (
             <button
               key={btn.id}
               type="button"
-              onClick={() => setFilter(btn.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
-                filter === btn.id
-                  ? 'bg-[var(--ct-brand)] text-white dark:bg-[var(--ct-brand)]'
-                  : 'text-[#475569] hover:text-[#0F172A] dark:text-slate-400 dark:hover:text-[#F1F5F9]'
+              onClick={() => {
+                setCategoryFilter(btn.id);
+                setVisibleLimit(PAGE_SIZE);
+              }}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                categoryFilter === btn.id
+                  ? 'ct-selected'
+                  : 'border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
               }`}
             >
               {btn.label}
@@ -192,57 +293,106 @@ export default function NotificationsPage() {
           <EmptyState
             icon={Bell}
             title="No notifications to display"
-            description="When authorities update status or upload resolution evidence for your reports, in-app alerts appear here in real time."
+            description="When complaints, assignments, SLA escalations, or account alerts occur, real-time updates appear here."
           />
         ) : (
-          <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-[var(--ct-border)] bg-white dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            {visible.map((item) => (
-              <div
-                key={item.id}
-                className={`flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center ${
-                  item.isRead
-                    ? 'bg-white dark:bg-[var(--ct-surface)]'
-                    : 'bg-[var(--color-selection-background)]/40 dark:bg-emerald-950/25'
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
-                    <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                      {item.title}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="capitalize">{resolveNotificationCategory(item)}</span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
-                      {formatIstDate(item.createdAt, true)}
-                    </span>
-                  </div>
-                  <p className="text-sm text-[#475569] dark:text-slate-300">{item.message}</p>
-                </div>
+          <>
+            <div className="ct-paper divide-y divide-[var(--ct-border)] overflow-hidden rounded-2xl">
+              {visible.map((item) => {
+                const cat = resolveNotificationCategory(item);
+                const isHigh =
+                  item.priority === 'Critical' ||
+                  item.priority === 'High' ||
+                  cat === 'escalations' ||
+                  cat === 'security';
+                return (
+                  <div
+                    key={item.id}
+                    className={`flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5 ${
+                      item.isRead
+                        ? 'bg-[var(--ct-surface)]'
+                        : 'bg-[var(--color-selection-background)]/45'
+                    }`}
+                  >
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {!item.isRead && (
+                          <span
+                            className="h-2 w-2 rounded-full bg-[var(--ct-accent)]"
+                            aria-label="Unread"
+                          />
+                        )}
+                        <span className="font-semibold text-[var(--ct-ink)]">{item.title}</span>
+                        <span className="rounded-full border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-2 py-0.5 text-[10px] font-semibold uppercase text-[var(--ct-muted)]">
+                          {cat}
+                        </span>
+                        {isHigh && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
+                            {cat === 'security' ? (
+                              <ShieldAlert className="h-3 w-3" />
+                            ) : (
+                              <AlertTriangle className="h-3 w-3" />
+                            )}
+                            <span>{item.priority || 'High'}</span>
+                          </span>
+                        )}
+                        {item.complaintNumber && (
+                          <span className="font-mono text-[11px] font-semibold text-[var(--ct-accent)]">
+                            {item.complaintNumber}
+                          </span>
+                        )}
+                        <span className="font-mono text-[11px] text-[var(--ct-muted)] tabular-nums">
+                          {formatIstDate(item.createdAt, true)}
+                        </span>
+                      </div>
+                      <p className="text-sm text-[var(--ct-muted)]">{item.message}</p>
+                    </div>
 
-                <div className="flex shrink-0 items-center gap-3">
-                  {(item.destinationRoute || item.issueId) && (
-                    <Link
-                      to={item.destinationRoute || `/issues/${item.issueId}`}
-                      className="text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
-                    >
-                      Inspect Issue
-                    </Link>
-                  )}
-                  {!item.isRead && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkRead(item.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[var(--ct-border)] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] transition-colors hover:bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[#F1F5F9] dark:hover:bg-[#1D2D28]"
-                    >
-                      <CheckCheck className="h-3.5 w-3.5 text-[#10B981]" />
-                      Mark Read
-                    </button>
-                  )}
-                </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {(item.destinationRoute || item.issueId) && (
+                        <Link
+                          to={item.destinationRoute || `/issues/${item.issueId}`}
+                          className="ct-btn-tertiary rounded-lg px-2.5 py-1.5 text-xs font-semibold"
+                        >
+                          View Details
+                        </Link>
+                      )}
+                      {!item.isRead && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkRead(item.id)}
+                          className="ct-btn-outline inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium"
+                        >
+                          <CheckCheck className="h-3.5 w-3.5 text-[var(--ct-secondary)]" />
+                          <span>Mark Read</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteNotification(item.id)}
+                        aria-label={`Delete notification ${item.title}`}
+                        className="ct-btn-outline inline-flex items-center justify-center rounded-lg p-1.5 text-[var(--ct-muted)] hover:text-red-600 dark:hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {filtered.length > visibleLimit && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLimit((v) => v + PAGE_SIZE)}
+                  className="ct-btn-outline rounded-xl px-5 py-2 text-xs font-semibold"
+                >
+                  Load More ({filtered.length - visibleLimit} remaining)
+                </button>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
     </DashboardLayout>

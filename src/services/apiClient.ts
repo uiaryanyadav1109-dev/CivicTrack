@@ -1245,3 +1245,12 @@ export async function revokeReportJobApi(jobId: string): Promise<{ revoked: bool
   return parseJsonResponse(res);
 }
 
+export async function deleteNotificationApi(id: string): Promise<{ deleted: boolean }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/notifications/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers,
+  });
+  return parseJsonResponse(res);
+}
+

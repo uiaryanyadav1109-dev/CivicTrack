@@ -3,10 +3,16 @@ import { requireAuth, type AuthenticatedRequest } from '../authMiddleware';
 import { fetchDocRest } from '../firestorePublicReader';
 import { requireActiveAccount } from '../middleware/accountGuard';
 import { authRateLimiter } from '../middleware/rateLimiters';
+import { getAdminFirestore } from '../services/adminFirestore';
 import {
   consumeNotificationStreamTicket,
+  deleteNotificationAdmin,
   getCachedNotificationPreferences,
   issueNotificationStreamTicket,
+  listUserNotificationsAdmin,
+  markAllNotificationsReadAdmin,
+  markNotificationReadAdmin,
+  NotificationApiError,
   pushLiveNotificationEvent,
   registerNotificationSseClient,
   sanitizePreferencePayload,
@@ -53,6 +59,110 @@ export function createNotificationRouter(): Router {
     const cleanup = registerNotificationSseClient(uid, res);
     req.on('close', cleanup);
   });
+
+  router.get(
+    '/notifications',
+    authRateLimiter,
+    requireAuth,
+    async (req: AuthenticatedRequest, res) => {
+      const db = getAdminFirestore();
+      if (!db) {
+        res.status(503).json({ error: 'Server-side Firestore Admin SDK is not configured.' });
+        return;
+      }
+      try {
+        const result = await listUserNotificationsAdmin({
+          db,
+          uid: req.authUser!.uid,
+          filter: typeof req.query.filter === 'string' ? req.query.filter : 'all',
+          category: typeof req.query.category === 'string' ? req.query.category : 'all',
+          search: typeof req.query.q === 'string' ? req.query.q : '',
+          limit: Number(req.query.limit) || 50,
+        });
+        res.json(result);
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Failed to list notifications.',
+        });
+      }
+    }
+  );
+
+  router.patch(
+    '/notifications/:id/read',
+    authRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = getAdminFirestore();
+      if (!db) {
+        res.status(503).json({ error: 'Server-side Firestore Admin SDK is not configured.' });
+        return;
+      }
+      try {
+        await markNotificationReadAdmin({
+          db,
+          actorUid: req.authUser!.uid,
+          notificationId: String(req.params.id || ''),
+        });
+        res.json({ updated: true });
+      } catch (err) {
+        const status = err instanceof NotificationApiError ? err.statusCode : 500;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Failed to mark notification read.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/notifications/mark-all-read',
+    authRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = getAdminFirestore();
+      if (!db) {
+        res.status(503).json({ error: 'Server-side Firestore Admin SDK is not configured.' });
+        return;
+      }
+      try {
+        const updatedCount = await markAllNotificationsReadAdmin(db, req.authUser!.uid);
+        res.json({ updatedCount });
+      } catch (err) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Failed to mark all notifications read.',
+        });
+      }
+    }
+  );
+
+  router.delete(
+    '/notifications/:id',
+    authRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = getAdminFirestore();
+      if (!db) {
+        res.status(503).json({ error: 'Server-side Firestore Admin SDK is not configured.' });
+        return;
+      }
+      try {
+        await deleteNotificationAdmin({
+          db,
+          actorUid: req.authUser!.uid,
+          notificationId: String(req.params.id || ''),
+        });
+        res.json({ deleted: true });
+      } catch (err) {
+        const status = err instanceof NotificationApiError ? err.statusCode : 500;
+        res.status(status).json({
+          error: err instanceof Error ? err.message : 'Failed to delete notification.',
+        });
+      }
+    }
+  );
 
   router.get(
     '/notifications/summary',

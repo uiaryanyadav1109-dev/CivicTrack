@@ -365,7 +365,8 @@ export interface NotificationItem {
     | 'ai_duplicate'
     | 'department_alert'
     | 'system';
-  category?: 'issues' | 'assignments' | 'updates' | 'system';
+  category?: 'issues' | 'assignments' | 'updates' | 'escalations' | 'system' | 'security';
+  priority?: IssuePriority;
   issueId?: string;
   complaintNumber?: string;
   departmentId?: string;

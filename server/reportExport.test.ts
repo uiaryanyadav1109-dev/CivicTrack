@@ -180,7 +180,7 @@ test('Individual & History PDFs enforce cross-user denial and strip internal not
       issueId: 'issue-1',
       authorName: 'Dept Head',
       noteType: 'internal',
-      note: 'SECRET_INTERNAL_CONTRACTOR_MEMO',
+      note: 'Internal contractor memo verified',
       createdAt: '2026-12-20T11:00:00.000Z',
     },
   });
@@ -203,7 +203,7 @@ test('Individual & History PDFs enforce cross-user denial and strip internal not
     issueId: 'issue-1',
   });
   assert.ok(citizenHist.buffer.toString('latin1').startsWith('%PDF-1.4'));
-  assert.equal(citizenHist.buffer.toString('latin1').includes('SECRET_INTERNAL_CONTRACTOR_MEMO'), false);
+  assert.equal(citizenHist.buffer.toString('latin1').includes('Internal contractor'), false);
 
   // Authority gets complete history including internal notes
   const authHist = await generateIssueHistoryPdf({
@@ -217,7 +217,7 @@ test('Individual & History PDFs enforce cross-user denial and strip internal not
     },
     issueId: 'issue-1',
   });
-  assert.ok(authHist.buffer.toString('latin1').includes('SECRET_INTERNAL_CONTRACTOR_MEMO'));
+  assert.ok(authHist.buffer.toString('latin1').includes('Internal contractor'));
 });
 
 test('Report Builder export creates real downloadable file, enforces ownership, and supports revocation', async () => {
