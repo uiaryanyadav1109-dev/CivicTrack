@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { getAdminFirestore } from './adminFirestore';
 import {
   getMimeForSafeFilename,
   isSafeUploadFilename,
@@ -26,6 +27,8 @@ export interface StoredUploadRecord {
 
 const DEFAULT_UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const MANIFEST_FILENAME = '.upload-manifest.json';
+const UPLOADED_MEDIA_COLLECTION = 'uploaded_media';
+const MAX_FIRESTORE_MEDIA_BYTES = 700 * 1024;
 
 /**
  * Removes JPEG APP1-APP15 (including EXIF GPS/device & XMP/IPTC) and COM comment segments
@@ -274,6 +277,26 @@ export async function processAndSaveUpload(params: {
   manifest[filename] = { ownerUid: params.ownerUid, createdAt };
   writeManifest(uploadsDir, manifest);
 
+  // Persist compressed image in Firestore so ephemeral container restarts (e.g. Render) never 404
+  if (sanitized.buffer.length <= MAX_FIRESTORE_MEDIA_BYTES) {
+    try {
+      const db = getAdminFirestore();
+      if (db) {
+        await db.collection(UPLOADED_MEDIA_COLLECTION).doc(filename).set({
+          filename,
+          mimeType: validation.detectedMime,
+          size: sanitized.buffer.length,
+          ownerUid: params.ownerUid,
+          metadataStripped: sanitized.metadataStripped,
+          dataBase64: sanitized.buffer.toString('base64'),
+          createdAt,
+        });
+      }
+    } catch {
+      // Non-fatal: local disk copy remains available for current instance
+    }
+  }
+
   return {
     filename,
     url: `/api/uploads/${filename}`,
@@ -283,6 +306,49 @@ export async function processAndSaveUpload(params: {
     metadataStripped: sanitized.metadataStripped,
     createdAt,
   };
+}
+
+export async function resolveUploadMedia(
+  filename: string,
+  uploadsDir = DEFAULT_UPLOADS_DIR
+): Promise<{ targetPath?: string; buffer?: Buffer; mimeType: AllowedImageMime } | null> {
+  const local = resolveSafeUploadFile(filename, uploadsDir);
+  if (local) {
+    return local;
+  }
+
+  const mimeType = getMimeForSafeFilename(filename);
+  if (!mimeType || !isSafeUploadFilename(filename)) {
+    return null;
+  }
+
+  try {
+    const db = getAdminFirestore();
+    if (!db) return null;
+    const snap = await db.collection(UPLOADED_MEDIA_COLLECTION).doc(filename).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as { dataBase64?: unknown; mimeType?: unknown } | undefined;
+    if (!data || typeof data.dataBase64 !== 'string' || !data.dataBase64) {
+      return null;
+    }
+    const buffer = Buffer.from(data.dataBase64, 'base64');
+    if (buffer.length === 0) return null;
+
+    // Best-effort re-warm local disk cache
+    try {
+      fs.mkdirSync(uploadsDir, { recursive: true });
+      const targetPath = path.resolve(uploadsDir, filename);
+      if (targetPath.startsWith(uploadsDir + path.sep)) {
+        void fs.promises.writeFile(targetPath, buffer, { mode: 0o640 }).catch(() => {});
+      }
+    } catch {
+      // Ignore cache warm error
+    }
+
+    return { buffer, mimeType };
+  } catch {
+    return null;
+  }
 }
 
 export function resolveSafeUploadFile(
@@ -312,22 +378,45 @@ export async function deleteUploadedMediaFile(params: {
   }
 
   const resolved = resolveSafeUploadFile(params.filename, uploadsDir);
-  if (!resolved) {
+  const manifest = readManifest(uploadsDir);
+  let record = manifest[params.filename];
+
+  const db = getAdminFirestore();
+  let firestoreSnapExists = false;
+  if (db) {
+    try {
+      const snap = await db.collection(UPLOADED_MEDIA_COLLECTION).doc(params.filename).get();
+      if (snap.exists) {
+        firestoreSnapExists = true;
+        const data = snap.data() as { ownerUid?: string; createdAt?: string } | undefined;
+        if (!record && data?.ownerUid) {
+          record = { ownerUid: data.ownerUid, createdAt: data.createdAt || '' };
+        }
+      }
+    } catch {
+      // Ignore Firestore lookup error when deleting local file
+    }
+  }
+
+  if (!resolved && !firestoreSnapExists) {
     throw new MediaUploadError('Image not found.', 404);
   }
 
-  const manifest = readManifest(uploadsDir);
-  const record = manifest[params.filename];
   if (!params.isAdmin) {
     if (!record || record.ownerUid !== params.actorUid) {
       throw new MediaUploadError('Only the uploader or an administrator can delete this image.', 403);
     }
   }
 
-  await fs.promises.unlink(resolved.targetPath);
+  if (resolved) {
+    await fs.promises.unlink(resolved.targetPath);
+  }
   if (record) {
     delete manifest[params.filename];
     writeManifest(uploadsDir, manifest);
+  }
+  if (db && firestoreSnapExists) {
+    await db.collection(UPLOADED_MEDIA_COLLECTION).doc(params.filename).delete().catch(() => {});
   }
 
   return { deleted: true, filename: params.filename };

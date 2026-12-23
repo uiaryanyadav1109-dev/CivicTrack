@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bell, ImageIcon, MapPin, ThumbsUp } from 'lucide-react';
 import type { CivicIssue } from '../types/civic';
 import { CategoryBadge } from './CategoryVisuals';
+import { CivicImage } from './CivicImage';
 import { PriorityIndicator, StatusBadge } from './StatusAndPriority';
 import { formatIstDate } from '../utils/indiaFormat';
 import { useLanguage } from '../context/LanguageContext';
@@ -43,15 +44,13 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
         </p>
 
         {previewImage ? (
-          <div className="mt-4 overflow-hidden rounded-lg border border-slate-100 bg-slate-50 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
-            <img
-              src={previewImage}
-              alt={issue.title}
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            />
-          </div>
+          <CivicImage
+            src={previewImage}
+            alt={issue.title}
+            fallbackLabel="Evidence photo unavailable"
+            wrapperClassName="mt-4 h-40 overflow-hidden rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)]"
+            className="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
         ) : (
           <div className="mt-4 flex h-24 items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-[var(--ct-canvas)] text-xs text-[#64748B] dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)] dark:text-slate-400">
             <ImageIcon className="h-4 w-4 text-slate-400" />

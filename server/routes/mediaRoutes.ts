@@ -11,7 +11,7 @@ import {
   deleteUploadedMediaFile,
   MediaUploadError,
   processAndSaveUpload,
-  resolveSafeUploadFile,
+  resolveUploadMedia,
 } from '../services/mediaService';
 import { sanitizeInternalErrorMessage } from '../validation';
 
@@ -65,9 +65,9 @@ export function createMediaRouter(uploadsDir?: string): Router {
     }
   );
 
-  router.get('/uploads/:filename', mapReadRateLimiter, (req, res) => {
+  router.get('/uploads/:filename', mapReadRateLimiter, async (req, res) => {
     const filename = String(req.params.filename || '');
-    const resolved = resolveSafeUploadFile(filename, uploadsDir);
+    const resolved = await resolveUploadMedia(filename, uploadsDir);
     if (!resolved) {
       res.status(/^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(filename) ? 404 : 400).json({
         error: /^[a-f0-9-]{36}\.(jpg|png|webp)$/.test(filename)
@@ -82,7 +82,11 @@ export function createMediaRouter(uploadsDir?: string): Router {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.sendFile(resolved.targetPath);
+    if (resolved.targetPath) {
+      res.sendFile(resolved.targetPath);
+    } else if (resolved.buffer) {
+      res.send(resolved.buffer);
+    }
   });
 
   router.delete(

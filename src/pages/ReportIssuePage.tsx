@@ -506,6 +506,14 @@ export default function ReportIssuePage() {
         });
         continue;
       }
+      if (photos.some((p) => p.fileName === rawFile.name && p.sizeBytes > 0 && p.sizeBytes === rawFile.size)) {
+        pushToast({
+          title: `Already attached: ${rawFile.name}`,
+          message: 'Skipped duplicate photograph selection.',
+          variant: 'info',
+        });
+        continue;
+      }
 
       const photoId = `ph-${crypto.randomUUID().slice(0, 10)}`;
 
@@ -607,6 +615,7 @@ export default function ReportIssuePage() {
   };
 
   const handleRetryPhotoUpload = async (photo: LocalPhotoItem) => {
+    if (photo.uploadedUrl) return;
     if (!firebaseUser) {
       pushToast({ title: 'Sign in required to upload photographs', variant: 'info' });
       return;
@@ -653,6 +662,9 @@ export default function ReportIssuePage() {
   };
 
   const handleRemovePhoto = (photo: LocalPhotoItem) => {
+    if (photo.previewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(photo.previewUrl);
+    }
     setPhotos((prev) => prev.filter((item) => item.id !== photo.id));
     if (photo.uploadedUrl && firebaseUser && isOnline) {
       void deleteUploadedImage(photo.uploadedUrl).catch(() => {});
