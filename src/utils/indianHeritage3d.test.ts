@@ -53,21 +53,19 @@ test('HeritageBackgroundController activates only for tricolour and supports fal
   assert.ok(controllerSrc.includes('HeritageSceneFallback'));
 });
 
-test('LandingPage removes all hero map/city-network visuals and renders IndiaHeritageFutureArt', () => {
+test('LandingPage uses clean editorial layout with zero maps, Chakra, or decorative heritage symbols', () => {
   const landingSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/pages/LandingPage.tsx'),
     'utf8'
   );
   assert.ok(!landingSrc.includes('CivicMap'));
   assert.ok(!landingSrc.includes('IndiaCivicPulse'));
+  assert.ok(!landingSrc.includes('IndiaHeritageFutureArt'));
+  assert.ok(!landingSrc.includes('HeritageBackgroundController'));
   assert.ok(!landingSrc.includes('indiaGeoNetwork'));
   assert.ok(!landingSrc.includes('selectedMapIssue'));
-  assert.ok(landingSrc.includes('<IndiaHeritageFutureArt />'));
-
-  const artSrc = fs.readFileSync(
-    path.resolve(process.cwd(), 'src/components/visual/IndiaHeritageFutureArt.tsx'),
-    'utf8'
-  );
-  assert.ok(artSrc.includes('ASHOKA_SPOKE_COUNT'));
-  assert.ok(!artSrc.includes('indiaGeoNetwork'));
+  assert.ok(!/chakra|ashoka|jaali|mandala/i.test(landingSrc));
+  assert.ok(landingSrc.includes('t.heroHeadline'));
+  assert.ok(landingSrc.includes('to="/report"'));
+  assert.ok(landingSrc.includes('to="/map"'));
 });

@@ -10,46 +10,24 @@ import {
   ChevronDown,
   ClipboardCheck,
   Compass,
-  Construction,
-  Droplets,
-  Footprints,
   HelpCircle,
   Layers,
-  Lightbulb,
   MapPin,
-  ShieldAlert,
   ShieldCheck,
   Sparkles,
-  TrafficCone,
-  Trash2,
-  Trees,
   Users,
   X,
 } from 'lucide-react';
 import { Navbar, CivicTrackMark } from '../components/Navbar';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
-import { InteractiveHowItWorks } from '../components/onboarding/InteractiveHowItWorks';
-import { IndiaHeritageFutureArt } from '../components/visual/IndiaHeritageFutureArt';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
 import { DataSourceNotice } from '../components/StatusAndPriority';
 import { useLanguage } from '../context/LanguageContext';
-import { HeritageBackgroundController } from '../components/visual/indian-heritage/HeritageBackgroundController';
 import { fetchCategories, fetchIssuesWithSource } from '../services/civicService';
 import { computeCivicAnalytics, DEFAULT_CATEGORIES } from '../utils/civicLogic';
 import { formatIndianNumber, formatIstDate } from '../utils/indiaFormat';
 import type { CivicIssue, IssueCategory } from '../types/civic';
-
-const CATEGORY_ICONS: Record<string, typeof Construction> = {
-  Construction,
-  Lightbulb,
-  Droplets,
-  Trash2,
-  Trees,
-  TrafficCone,
-  Footprints,
-  ShieldAlert,
-};
 
 const FAQS_EN = [
   {
@@ -90,12 +68,13 @@ const FAQS_HI = [
 ];
 
 export default function LandingPage() {
-  const { language, t, translateCategoryName, translateCategoryDescription } = useLanguage();
+  const { language, t, translateCategoryName } = useLanguage();
   const location = useLocation();
   const [issues, setIssues] = useState<CivicIssue[]>([]);
   const [categories, setCategories] = useState<IssueCategory[]>(DEFAULT_CATEGORIES);
   const [source, setSource] = useState<'firestore' | 'demonstration'>('demonstration');
   const [loading, setLoading] = useState(true);
+  const [activeRoleIdx, setActiveRoleIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
@@ -131,6 +110,7 @@ export default function LandingPage() {
   const platformCapabilities = [
     {
       icon: Camera,
+      featured: true,
       title: language === 'hi' ? 'EXIF व कैमरा साक्ष्य' : 'Photo & EXIF Capture',
       desc:
         language === 'hi'
@@ -139,6 +119,7 @@ export default function LandingPage() {
     },
     {
       icon: MapPin,
+      featured: true,
       title: language === 'hi' ? 'सटीक पिन व वार्ड टैगिंग' : 'Precision India Geotagging',
       desc:
         language === 'hi'
@@ -150,7 +131,7 @@ export default function LandingPage() {
       title: language === 'hi' ? 'बहु-स्तरीय GIS मानचित्र' : 'Multi-View GIS Civic Map',
       desc:
         language === 'hi'
-          ? 'स्ट्रीट, सैटलाइट, हाइब्रिड, टोपोग्राफी और हीटमैप लेयर्स के बीच तुरंत बदलें।'
+          ? 'स्ट्रीट, सैटलाइट, हाइब्रिड और हीटमैप लेयर्स के बीच तुरंत बदलें।'
           : 'Switch across Street, Light, Dark, Terrain, Satellite, and Hybrid layers with cluster heatmaps.',
     },
     {
@@ -195,6 +176,49 @@ export default function LandingPage() {
     },
   ];
 
+  const lifecycleStages = [
+    {
+      code: '01',
+      label: language === 'hi' ? 'दर्ज (Submitted)' : 'Submitted',
+      detail:
+        language === 'hi'
+          ? 'अद्वितीय CT-ID, जियोटैग और पहले की फ़ोटो के साथ पंजीकरण।'
+          : 'Logged with unique CT-ID, ward metadata, and photo evidence.',
+    },
+    {
+      code: '02',
+      label: language === 'hi' ? 'सौंपा गया (Assigned)' : 'Assigned',
+      detail:
+        language === 'hi'
+          ? 'सत्यापित नगर विभाग और संबंधित अधिकारी को आवंटन।'
+          : 'Routed to the verified municipal department and officer.',
+    },
+    {
+      code: '03',
+      label: language === 'hi' ? 'निरीक्षण (In Progress)' : 'Field Inspection',
+      detail:
+        language === 'hi'
+          ? 'ऑन-साइट GPS चेक-इन, जांच सूची और SLA समय-सीमा ट्रैकिंग।'
+          : 'On-site GPS check-in, checklist review, and SLA tracking.',
+    },
+    {
+      code: '04',
+      label: language === 'hi' ? 'समाधान (Resolved)' : 'Resolved',
+      detail:
+        language === 'hi'
+          ? 'कार्य-पश्चात फ़ोटो प्रमाण और अधिकारी टिप्पणी अपलोड।'
+          : 'After-repair photographic proof and officer remarks attached.',
+    },
+    {
+      code: '05',
+      label: language === 'hi' ? 'सत्यापित (Verified)' : 'Citizen Verified',
+      detail:
+        language === 'hi'
+          ? 'नागरिक द्वारा अंतिम पुष्टि, 1–5 स्टार रेटिंग या पुनः खोलने का विकल्प।'
+          : 'Citizen confirms closure, rates quality, or reopens via appeal.',
+    },
+  ];
+
   const authorityRoles = [
     {
       role: language === 'hi' ? 'नागरिक (Citizens)' : 'Citizens',
@@ -203,6 +227,10 @@ export default function LandingPage() {
         language === 'hi'
           ? '2 मिनट में समस्या दर्ज करें, प्रगति देखें और कार्य-पश्चात फ़ोटो की पुष्टि करें।'
           : 'Log street issues with photos and PIN, follow ward progress, and confirm repairs before closure.',
+      highlights:
+        language === 'hi'
+          ? ['ड्राफ्ट ऑटो-सेव व ऑफलाइन सहायता', 'प्रत्येक चरण पर IST टाइमलाइन', 'समाधान से असंतुष्ट होने पर अपील']
+          : ['Private draft autosave & offline support', 'Full IST timeline per ticket', '1–5 star verification or formal appeal'],
       to: '/report',
       cta: language === 'hi' ? 'शिकायत दर्ज करें' : 'File a Report',
     },
@@ -213,6 +241,10 @@ export default function LandingPage() {
         language === 'hi'
           ? 'दैनिक फील्ड स्टॉप रूट, GPS चेक-इन, स्थल जांच सूची और मरम्मत साक्ष्य अपलोड करें।'
           : 'View prioritized ward stops, log GPS check-ins, complete on-site checklists, and upload after-photos.',
+      highlights:
+        language === 'hi'
+          ? ['निकटतम निरीक्षण रूट योजना', 'ऑन-साइट GPS चेक-इन सत्यापन', 'मरम्मत के बाद का फ़ोटो प्रमाण']
+          : ['Nearest-neighbor inspection routing', 'On-site GPS check-in validation', 'Before/after repair evidence upload'],
       to: '/authority',
       cta: language === 'hi' ? 'अधिकारी कार्यक्षेत्र' : 'Open Field Ops',
     },
@@ -223,6 +255,10 @@ export default function LandingPage() {
         language === 'hi'
           ? 'अतिदेय शिकायतों, एस्केलेशन, अपील और वार्ड-स्तरीय समाधान गति की निगरानी करें।'
           : 'Monitor overdue SLA queues, assign field teams, review citizen appeals, and prevent recurring defects.',
+      highlights:
+        language === 'hi'
+          ? ['स्वचालित SLA एस्केलेशन निगरानी', 'अधिकारी कार्यभार संतुलन', 'PDF / CSV / Excel विभाग रिपोर्ट']
+          : ['Automated SLA escalation oversight', 'Officer workload distribution', 'PDF / CSV / Excel department exports'],
       to: '/authority/issues',
       cta: language === 'hi' ? 'कतार प्रबंधित करें' : 'Inspect Queues',
     },
@@ -233,84 +269,394 @@ export default function LandingPage() {
         language === 'hi'
           ? 'विभाग, भूमिकाएं, AI/ईमेल एकीकरण और SLA नीतियां सुरक्षित रूप से प्रबंधित करें।'
           : 'Manage municipal departments, officer permissions, SLA policies, audit logs, and integration health.',
+      highlights:
+        language === 'hi'
+          ? ['सत्यापित निकाय व भूमिका नियंत्रण', 'कॉन्फ़िगर करने योग्य SLA नीतियां', 'अपरिवर्तनीय सिस्टम ऑडिट लॉग']
+          : ['Verified organization & role governance', 'Configurable SLA policy versioning', 'Immutable security & system audit logs'],
       to: '/admin',
       cta: language === 'hi' ? 'प्रशासन कंसोल' : 'Admin Governance',
     },
   ];
 
+  const activeRole = authorityRoles[activeRoleIdx] ?? authorityRoles[0];
+
   return (
-    <div className="ct-aurora-bg min-h-screen text-[var(--ct-ink)]">
+    <div className="ct-editorial-ambient min-h-screen text-[var(--ct-ink)]">
       <Navbar />
       <FirstVisitIntro />
 
-      {/* Hero Section */}
-      <section className="ct-hero-grid relative overflow-hidden border-b border-[var(--ct-border)]">
-        <div className="ct-aurora-orb pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[var(--ct-glow-1)] blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 left-10 h-64 w-64 rounded-full bg-[var(--ct-glow-2)] blur-3xl" />
-        <HeritageBackgroundController variant="hero" />
-        <div className="relative z-10 mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-          <div className="mb-6">
+      {/* Hero Section — Clean, Editorial, Typography-First */}
+      <section className="relative overflow-hidden border-b border-[var(--ct-border)]">
+        {/* Subtle organic gradient motion (reduced-motion safe, zero symbols) */}
+        <div
+          aria-hidden="true"
+          className="ct-ambient-orb-a pointer-events-none absolute -right-32 -top-32 h-[420px] w-[420px] rounded-full bg-[var(--ct-glow-1)] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="ct-ambient-orb-b pointer-events-none absolute -bottom-32 -left-24 h-[380px] w-[380px] rounded-full bg-[var(--ct-glow-2)] blur-3xl"
+        />
+
+        <div className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-16">
+          <div className="mb-8">
             <EmergencyNotice compact />
           </div>
 
-          <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="ct-animate-slide-up flex min-w-0 flex-col justify-between lg:col-span-6">
-              <div className="min-w-0">
-                <span className="ct-glass inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-[var(--ct-accent)]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  {t.heroEyebrow}
-                </span>
-                <h1 className="mt-4 text-balance font-display text-4xl font-bold leading-[1.08] tracking-tight text-[var(--ct-ink)] sm:text-5xl">
-                  {t.heroHeadline}
-                </h1>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--ct-muted)] sm:text-lg">
-                  {t.heroSubtitle}
-                </p>
+          <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-12">
+            {/* Editorial Headline & Primary Actions */}
+            <div className="ct-animate-slide-up min-w-0 lg:col-span-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--ct-accent)]">
+                {t.heroEyebrow}
+              </p>
+              <h1 className="mt-4 max-w-3xl text-balance font-display text-4xl font-bold leading-[1.06] tracking-tight text-[var(--ct-ink)] sm:text-5xl lg:text-[3.5rem]">
+                {t.heroHeadline}
+              </h1>
+              <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--ct-muted)] sm:text-lg">
+                {t.heroSubtitle}
+              </p>
 
-                <div className="mt-7 flex flex-wrap items-center gap-3">
-                  <Link
-                    to="/report"
-                    className="ct-btn-press ct-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
-                  >
-                    <span>{t.heroCtaPrimary}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link
-                    to="/map"
-                    className="ct-btn-press ct-btn-outline inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
-                  >
-                    <MapPin className="h-4 w-4 text-[var(--ct-accent)]" />
-                    <span>{t.heroCtaSecondary}</span>
-                  </Link>
-                  <Link
-                    to="/nearby"
-                    className="ct-btn-press ct-btn-tertiary inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold"
-                  >
-                    <Compass className="h-4 w-4" />
-                    <span>{t.navNearbyIssues}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link
+                  to="/report"
+                  className="ct-btn-press ct-btn-primary inline-flex min-h-[46px] items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
+                >
+                  <span>{t.heroCtaPrimary}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  to="/map"
+                  className="ct-btn-press ct-btn-outline inline-flex min-h-[46px] items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold"
+                >
+                  <MapPin className="h-4 w-4 text-[var(--ct-accent)]" />
+                  <span>{t.heroCtaSecondary}</span>
+                </Link>
+                <Link
+                  to="/nearby"
+                  className="ct-btn-press ct-btn-tertiary inline-flex min-h-[46px] items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold"
+                >
+                  <Compass className="h-4 w-4" />
+                  <span>{t.navNearbyIssues}</span>
+                </Link>
+              </div>
+
+              <p className="mt-7 max-w-2xl text-xs leading-relaxed text-[var(--ct-muted)]">
+                {language === 'hi'
+                  ? 'भारत के सभी 28 राज्यों और 8 केंद्र शासित प्रदेशों में स्थानीय नगर निकायों के लिए निर्मित।'
+                  : 'Designed for civic transparency across all 28 States and 8 Union Territories of India.'}
+              </p>
+            </div>
+
+            {/* Asymmetric Minimal Platform Snapshot */}
+            <div className="min-w-0 lg:col-span-4">
+              <div className="rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)]/85 p-6 shadow-[var(--shadow-card)] backdrop-blur-xs">
+                <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-3">
+                  <span className="text-xs font-semibold tracking-wide text-[var(--ct-ink)]">
+                    {language === 'hi' ? 'लाइव पोर्टल स्थिति' : 'Platform Overview'}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--ct-muted)]">IST (UTC+5:30)</span>
                 </div>
 
-                <p className="mt-5 text-xs leading-relaxed text-[#64748B] dark:text-slate-400">
-                  {language === 'hi'
-                    ? 'समर्थित उदाहरण शहर: दिल्ली NCR, मुंबई (BMC), बेंगलुरु (BBMP), पुणे (PMC), चेन्नई (GCC), हैदराबाद (GHMC) और भारत के सभी 28 राज्य व 8 केंद्र शासित प्रदेश।'
-                    : 'Supports all 28 States & 8 UTs — Delhi NCR, Mumbai (BMC), Bengaluru (BBMP), Pune (PMC), Chennai (GCC), Hyderabad (GHMC), Jaipur, Lucknow, and local ULBs.'}
+                <dl className="mt-4 space-y-3.5">
+                  <div className="flex items-baseline justify-between">
+                    <dt className="text-xs text-[var(--ct-muted)]">{t.kpiTotalSubmitted}</dt>
+                    <dd className="font-display text-xl font-bold text-[var(--ct-ink)]">
+                      {loading ? '—' : formatIndianNumber(analytics.total)}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <dt className="text-xs text-[var(--ct-muted)]">{t.kpiResolved}</dt>
+                    <dd className="font-display text-xl font-bold text-[var(--ct-success)]">
+                      {loading ? '—' : formatIndianNumber(analytics.resolved)}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between">
+                    <dt className="text-xs text-[var(--ct-muted)]">{t.kpiAvgResponse}</dt>
+                    <dd className="font-display text-xl font-bold text-[var(--ct-ink)]">
+                      {loading
+                        ? '—'
+                        : analytics.avgResolutionHours > 0
+                        ? `${analytics.avgResolutionHours} hrs`
+                        : '—'}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-5 border-t border-[var(--ct-border)] pt-3.5">
+                  <DataSourceNotice source={source} compact />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works — Split Editorial Progression */}
+      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ct-accent)]">
+              {language === 'hi' ? 'कार्यप्रणाली' : 'Workflow'}
+            </p>
+            <h2 className="mt-2 text-balance font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+              {t.howItWorksTitle}
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--ct-muted)]">
+              {t.howItWorksSubtitle}
+            </p>
+          </div>
+
+          <div className="divide-y divide-[var(--ct-border)] border-y border-[var(--ct-border)] lg:col-span-8">
+            {[
+              {
+                num: '01',
+                step: language === 'hi' ? 'फ़ोटो और जियोटैग' : 'Photo & Geotag',
+                desc:
+                  language === 'hi'
+                    ? 'सीधे कैमरा या गैलरी से फ़ोटो लें, वॉइस डिक्टेशन या हिंदी/अंग्रेजी में समस्या लिखें।'
+                    : 'Capture site photos with camera or gallery, dictate in Hindi or English, and verify exact GPS coordinates.',
+              },
+              {
+                num: '02',
+                step: language === 'hi' ? 'राज्य, ULB व पिन चयन' : 'State, ULB & PIN',
+                desc:
+                  language === 'hi'
+                    ? 'राज्य/केंद्र शासित प्रदेश, जिला, नगर निकाय, वार्ड और 6-अंकीय पिन कोड जोड़ें।'
+                    : 'Assign State/UT, District, Municipal Corporation/Council, Ward, and 6-digit Indian PIN code.',
+              },
+              {
+                num: '03',
+                step: language === 'hi' ? 'विभागीय कार्रवाई' : 'Department Dispatch',
+                desc:
+                  language === 'hi'
+                    ? 'फील्ड अधिकारी ऑन-साइट चेक-इन, निरीक्षण नोट्स और कार्य प्रगति अपडेट करते हैं।'
+                    : 'Field officers log inspections, on-site check-ins, and repair progress with immutable IST timestamps.',
+              },
+              {
+                num: '04',
+                step: language === 'hi' ? 'सत्यापन व रेटिंग' : 'Verify & Rate',
+                desc:
+                  language === 'hi'
+                    ? 'पहले और बाद की फ़ोटो देखकर कार्य सत्यापित करें, 1–5 स्टार दें या अपील दर्ज करें।'
+                    : 'Compare before-and-after repair photos, rate resolution quality (1–5 stars), or file a formal appeal.',
+              },
+            ].map((item) => (
+              <div
+                key={item.num}
+                className="grid grid-cols-1 gap-2 py-5 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+              >
+                <span className="font-mono text-xs font-semibold text-[var(--ct-accent)] sm:col-span-2">
+                  STEP {item.num}
+                </span>
+                <h3 className="font-display text-base font-semibold text-[var(--ct-ink)] sm:col-span-4">
+                  {item.step}
+                </h3>
+                <p className="text-sm leading-relaxed text-[var(--ct-muted)] sm:col-span-6">
+                  {item.desc}
                 </p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-              <div className="mt-8 border-t border-slate-100 pt-4 dark:border-[var(--ct-border)]">
-                <DataSourceNotice source={source} compact />
+      {/* Platform Features — Asymmetric Bento Grid */}
+      <section
+        id="features"
+        className="border-t border-[var(--ct-border)] bg-[var(--ct-surface)] py-16"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ct-accent)]">
+                {language === 'hi' ? 'मुख्य क्षमताएं' : 'Capabilities'}
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+                {language === 'hi'
+                  ? 'पूर्ण-चक्र नागरिक रिपोर्टिंग क्षमताएं'
+                  : 'Built for End-to-End Civic Resolution'}
+              </h2>
+            </div>
+            <Link
+              to="/report"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ct-accent)] hover:underline"
+            >
+              <span>{t.heroCtaPrimary}</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-12">
+            {platformCapabilities.map((feat) => {
+              const Icon = feat.icon;
+              return (
+                <div
+                  key={feat.title}
+                  className={`rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-6 transition-shadow hover:shadow-[var(--shadow-card)] ${
+                    feat.featured ? 'md:col-span-6' : 'md:col-span-4'
+                  }`}
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-accent)]">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <h3 className="mt-4 font-display text-base font-semibold text-[var(--ct-ink)]">
+                    {feat.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[var(--ct-muted)]">
+                    {feat.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Complaint Tracking Lifecycle Explanation */}
+      <section className="border-t border-[var(--ct-border)] py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ct-accent)]">
+              {language === 'hi' ? 'शिकायत ट्रैकिंग' : 'Complaint Lifecycle'}
+            </p>
+            <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+              {language === 'hi'
+                ? 'पंजीकरण से नागरिक सत्यापन तक हर चरण स्पष्ट'
+                : 'Every status transition is recorded and auditable'}
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {lifecycleStages.map((stage) => (
+              <div
+                key={stage.code}
+                className="flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5"
+              >
+                <div>
+                  <span className="font-mono text-xs font-semibold text-[var(--ct-muted)]">
+                    {stage.code}
+                  </span>
+                  <h3 className="mt-2 font-display text-sm font-semibold text-[var(--ct-ink)]">
+                    {stage.label}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-[var(--ct-muted)]">
+                    {stage.detail}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Authority Workflow Explanation — Interactive Role Switcher */}
+      <section
+        id="authorities"
+        className="scroll-mt-20 border-t border-[var(--ct-border)] bg-[var(--ct-surface)] py-16"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ct-accent)]">
+                {language === 'hi' ? 'भूमिका-आधारित कार्यप्रवाह' : 'Role-Adapted Workspaces'}
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+                {language === 'hi'
+                  ? 'नागरिकों, फील्ड टीमों और नगर विभागों के लिए एकीकृत मंच'
+                  : 'Purpose-built interfaces for every civic stakeholder'}
+              </h2>
+
+              <div className="mt-6 flex flex-col gap-2" role="tablist" aria-label="Platform roles">
+                {authorityRoles.map((item, idx) => {
+                  const selected = idx === activeRoleIdx;
+                  return (
+                    <button
+                      key={item.role}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => setActiveRoleIdx(idx)}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-colors ${
+                        selected
+                          ? 'border-[var(--color-selection-border)] bg-[var(--color-selection-background)] text-[var(--color-selection-text)]'
+                          : 'border-[var(--ct-border)] bg-[var(--ct-canvas)] text-[var(--ct-muted)] hover:text-[var(--ct-ink)]'
+                      }`}
+                    >
+                      <span>{item.role}</span>
+                      <ArrowRight className="h-4 w-4 shrink-0" />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            <div className="flex min-w-0 items-center lg:col-span-6">
-              <IndiaHeritageFutureArt />
+            <div className="lg:col-span-7" role="tabpanel">
+              <div className="flex h-full flex-col justify-between rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-7 sm:p-8">
+                <div>
+                  <span className="font-mono text-xs font-semibold text-[var(--ct-accent)]">
+                    {activeRole.role}
+                  </span>
+                  <h3 className="mt-2 font-display text-2xl font-bold text-[var(--ct-ink)]">
+                    {activeRole.focus}
+                  </h3>
+                  <p className="mt-3 text-sm leading-relaxed text-[var(--ct-muted)]">
+                    {activeRole.desc}
+                  </p>
+                  <ul className="mt-6 space-y-2.5 border-t border-[var(--ct-border)] pt-5">
+                    {activeRole.highlights.map((point) => (
+                      <li
+                        key={point}
+                        className="flex items-center gap-2.5 text-sm text-[var(--ct-ink)]"
+                      >
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--ct-success)]" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="mt-8">
+                  <Link
+                    to={activeRole.to}
+                    className="ct-btn-press ct-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+                  >
+                    <span>{activeRole.cta}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Transparency, Real KPIs, Verified Works & Categories */}
+      <section className="border-t border-[var(--ct-border)] py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--ct-accent)]">
+                {t.transparencySectionTitle}
+              </p>
+              <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+                {language === 'hi' ? 'सत्यापित जन कार्य परिणाम' : 'Verified public works outcomes'}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--ct-muted)]">
+                {t.transparencySectionSubtitle}
+              </p>
+            </div>
+            <Link
+              to="/analytics"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--ct-accent)] hover:underline"
+            >
+              <span>
+                {language === 'hi' ? 'पारदर्शिता डैशबोर्ड' : 'Open Public Analytics'}
+              </span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
 
           {/* 4-column Real Data KPI Strip */}
-          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard
               label={
                 source === 'firestore'
@@ -362,337 +708,131 @@ export default function LandingPage() {
               sublabel={language === 'hi' ? 'रिपोर्ट से समाधान तक (IST)' : 'Measured from intake to repair'}
             />
           </div>
-        </div>
-      </section>
 
-      <InteractiveHowItWorks />
-
-      {/* How It Works */}
-      <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <h2 className="text-balance font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
-            {t.howItWorksTitle}
-          </h2>
-          <p className="mt-2 text-base text-[#475569] dark:text-slate-400">{t.howItWorksSubtitle}</p>
-        </div>
-
-        <div className="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              num: '01',
-              step: language === 'hi' ? 'फ़ोटो और जियोटैग' : 'Photo & Geotag',
-              desc:
-                language === 'hi'
-                  ? 'सीधे कैमरा या गैलरी से फ़ोटो लें, वॉइस डिक्टेशन या हिंदी/अंग्रेजी में समस्या लिखें।'
-                  : 'Capture site photos with camera or gallery, dictate in Hindi or English, and verify exact GPS coordinates.',
-            },
-            {
-              num: '02',
-              step: language === 'hi' ? 'राज्य, ULB व पिन चयन' : 'State, ULB & PIN',
-              desc:
-                language === 'hi'
-                  ? 'राज्य/केंद्र शासित प्रदेश, जिला, नगर निकाय, वार्ड और 6-अंकीय पिन कोड जोड़ें।'
-                  : 'Assign State/UT, District, Municipal Corporation/Council, Ward, and 6-digit Indian PIN code.',
-            },
-            {
-              num: '03',
-              step: language === 'hi' ? 'विभागीय कार्रवाई' : 'Department Dispatch',
-              desc:
-                language === 'hi'
-                  ? 'फील्ड अधिकारी ऑन-साइट चेक-इन, निरीक्षण नोट्स और कार्य प्रगति अपडेट करते हैं।'
-                  : 'Field officers log inspections, on-site check-ins, and repair progress with immutable IST timestamps.',
-            },
-            {
-              num: '04',
-              step: language === 'hi' ? 'सत्यापन व रेटिंग' : 'Verify & Rate',
-              desc:
-                language === 'hi'
-                  ? 'पहले और बाद की फ़ोटो देखकर कार्य सत्यापित करें, 1–5 स्टार दें या अपील दर्ज करें।'
-                  : 'Compare before-and-after repair photos, rate resolution quality (1–5 stars), or file a formal appeal.',
-            },
-          ].map((item) => (
-            <div
-              key={item.num}
-              className="rounded-xl border border-[var(--ct-border)] bg-white p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
-            >
-              <span className="font-mono text-xs font-semibold text-[#10B981] dark:text-[var(--ct-accent)]">
-                {item.num}
-              </span>
-              <h3 className="mt-2 font-display text-base font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
-                {item.step}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
-                {item.desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Core Platform Capabilities */}
-      <section
-        id="features"
-        className="border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
-              {language === 'hi'
-                ? 'पूर्ण-चक्र नागरिक रिपोर्टिंग क्षमताएं'
-                : 'Built for End-to-End Civic Resolution'}
-            </h2>
-            <p className="mt-2 text-sm text-[#475569] dark:text-slate-400">
-              {language === 'hi'
-                ? 'नागरिकों, वार्ड टीमों और नगर निकायों के बीच स्पष्ट जवाबदेही और लाइव भू-स्थानिक समन्वय।'
-                : 'Connected reporting, GIS spatial analysis, field check-ins, and transparent public verification.'}
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {platformCapabilities.map((feat) => {
-              const Icon = feat.icon;
-              return (
-                <div
-                  key={feat.title}
-                  className="rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]"
+          {/* Verified Before/After Works */}
+          {resolvedShowcase.length > 0 && (
+            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
+              {resolvedShowcase.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/issues/${item.id}`}
+                  className="group min-w-0 rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-5 transition-colors hover:border-[var(--color-selection-border)]"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-[var(--ct-accent)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-[var(--ct-accent)]">
-                    <Icon className="h-4.5 w-4.5" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[var(--ct-muted)]">
+                        {language === 'hi' ? 'पहले' : 'Before'}
+                      </p>
+                      <img
+                        src={
+                          item.beforeImageUrl ||
+                          '/src/assets/images/road_repair_before_1797565661616.jpg'
+                        }
+                        alt={`Before repair for ${item.title}`}
+                        referrerPolicy="no-referrer"
+                        className="h-32 w-full rounded-xl object-cover"
+                      />
+                    </div>
+                    <div>
+                      <p className="mb-1.5 text-[11px] font-medium text-[var(--ct-accent)]">
+                        {language === 'hi' ? 'बाद में' : 'After'}
+                      </p>
+                      <img
+                        src={
+                          item.afterImageUrl ||
+                          '/src/assets/images/road_repair_after_1797565659263.jpg'
+                        }
+                        alt={`After repair for ${item.title}`}
+                        referrerPolicy="no-referrer"
+                        className="h-32 w-full rounded-xl object-cover"
+                      />
+                    </div>
                   </div>
-                  <h3 className="mt-3.5 font-display text-sm font-semibold text-[#0F172A] dark:text-slate-100">
-                    {feat.title}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                    {feat.desc}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Issue Category Showcase */}
-      <section className="border-y border-[var(--ct-border)] bg-[var(--ct-canvas)] py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
-                {t.categoriesTitle}
-              </h2>
-              <p className="mt-2 text-sm text-[#475569] dark:text-slate-400">{t.categoriesSubtitle}</p>
+                  <div className="mt-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-mono text-[11px] text-[var(--ct-muted)]">
+                        {item.complaintNumber} · {formatIstDate(item.updatedAt)}
+                      </p>
+                      <p className="mt-0.5 truncate font-display text-sm font-semibold text-[var(--ct-ink)] group-hover:text-[var(--ct-accent)]">
+                        {item.title}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-[var(--ct-muted)] group-hover:text-[var(--ct-accent)]" />
+                  </div>
+                </Link>
+              ))}
             </div>
-            <Link
-              to="/map"
-              className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--ct-accent)] hover:text-[#10B981] dark:text-[var(--ct-accent)]"
-            >
-              <span>{language === 'hi' ? 'पूरा मानचित्र देखें' : 'View full India map'}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
+          )}
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {categories
-              .filter((c) => c.isActive)
-              .map((cat) => {
-                const Icon = CATEGORY_ICONS[cat.icon] ?? Construction;
-                return (
+          {/* Civic Categories Quick Index */}
+          <div className="mt-10 rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-semibold text-[var(--ct-ink)]">
+                  {t.categoriesTitle}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ct-muted)]">{t.categoriesSubtitle}</p>
+              </div>
+              <Link
+                to="/map"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--ct-accent)] hover:underline"
+              >
+                <span>{language === 'hi' ? 'मानचित्र पर देखें' : 'Explore on Map'}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {categories
+                .filter((c) => c.isActive)
+                .map((cat) => (
                   <Link
                     key={cat.id}
                     to={`/map?category=${encodeURIComponent(cat.id)}`}
-                    className="group flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-white p-5 transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
+                    className="rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] px-3 py-1.5 text-xs font-medium text-[var(--ct-ink)] transition-colors hover:border-[var(--color-selection-border)] hover:text-[var(--ct-accent)]"
                   >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-[var(--ct-canvas)] text-[var(--ct-accent)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)] dark:text-[var(--ct-accent)]">
-                          <Icon className="h-4.5 w-4.5" />
-                        </div>
-                        <ArrowUpRight className="h-4 w-4 text-slate-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--ct-accent)] dark:group-hover:text-emerald-400" />
-                      </div>
-                      <h3 className="mt-3.5 font-display text-base font-semibold text-[#0F172A] group-hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
-                        {translateCategoryName(cat.id, cat.name)}
-                      </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                        {translateCategoryDescription(cat.id, cat.description)}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-          </div>
-        </div>
-      </section>
-
-      {/* Transparency & Recent Verified Works */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-stretch gap-8 lg:grid-cols-12">
-          <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--ct-border)] bg-white lg:col-span-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            <img
-              src="/src/assets/images/civic_city_aerial_1797565663237.jpg"
-              alt="Clean urban boulevard with solar street lighting and pedestrian walkways"
-              referrerPolicy="no-referrer"
-              className="h-64 w-full object-cover lg:h-full"
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-col justify-between lg:col-span-7">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                <ShieldCheck className="h-4 w-4 text-[#10B981]" />
-                <span>{t.transparencySectionTitle}</span>
-              </div>
-              <h2 className="mt-2 font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
-                {language === 'hi' ? 'सत्यापित जन कार्य परिणाम' : 'Verified public works outcomes'}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
-                {t.transparencySectionSubtitle}
-              </p>
-
-              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {resolvedShowcase.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={`/issues/${item.id}`}
-                    className="group min-w-0 rounded-xl border border-[var(--ct-border)] bg-white p-4 transition-colors hover:border-[var(--color-selection-border)] dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:hover:border-emerald-600"
-                  >
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <p className="mb-1 text-[11px] font-medium text-[#64748B] dark:text-slate-400">
-                          {language === 'hi' ? 'पहले' : 'Before'}
-                        </p>
-                        <img
-                          src={
-                            item.beforeImageUrl ||
-                            '/src/assets/images/road_repair_before_1797565661616.jpg'
-                          }
-                          alt={`Before repair for ${item.title}`}
-                          referrerPolicy="no-referrer"
-                          className="h-24 w-full rounded-lg object-cover"
-                        />
-                      </div>
-                      <div>
-                        <p className="mb-1 text-[11px] font-medium text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                          {language === 'hi' ? 'बाद में' : 'After'}
-                        </p>
-                        <img
-                          src={
-                            item.afterImageUrl ||
-                            '/src/assets/images/road_repair_after_1797565659263.jpg'
-                          }
-                          alt={`After repair for ${item.title}`}
-                          referrerPolicy="no-referrer"
-                          className="h-24 w-full rounded-lg object-cover"
-                        />
-                      </div>
-                    </div>
-                    <p className="mt-3 font-mono text-[11px] text-[#64748B] dark:text-slate-400">
-                      {item.complaintNumber} · {formatIstDate(item.updatedAt)}
-                    </p>
-                    <p className="mt-0.5 line-clamp-1 font-display text-sm font-semibold text-[#0F172A] group-hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:group-hover:text-emerald-400">
-                      {item.title}
-                    </p>
+                    {translateCategoryName(cat.id, cat.name)}
                   </Link>
                 ))}
-              </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 dark:border-[var(--ct-border)]">
-              <div className="flex items-center gap-2 text-xs text-[#475569] dark:text-slate-400">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-                <span>
-                  {language === 'hi'
-                    ? 'प्रत्येक शिकायत में अपरिवर्तनीय स्थिति ऑडिट लॉग सुरक्षित रहता है।'
-                    : 'Every closed ticket preserves an immutable IST status audit trail.'}
-                </span>
-              </div>
-              <div className="flex items-center gap-4">
-                <Link
-                  to="/help"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#475569] hover:text-[var(--ct-accent)] dark:text-slate-400 dark:hover:text-emerald-400"
-                >
-                  <HelpCircle className="h-3.5 w-3.5" />
-                  <span>{t.navHelpCenter}</span>
-                </Link>
-                <Link
-                  to="/analytics"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--ct-accent)] hover:text-[#10B981] dark:text-[var(--ct-accent)]"
-                >
-                  <span>
-                    {language === 'hi' ? 'पारदर्शिता डैशबोर्ड' : 'Open Public Analytics'}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Role-Based Authority & Civic Operations Section */}
-      <section
-        id="authorities"
-        className="scroll-mt-20 border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]"
-      >
+      {/* Trust & Privacy Section (DPDP) */}
+      <section className="border-t border-[var(--ct-border)] bg-[var(--ct-surface)] py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-              {language === 'hi' ? 'भूमिका-आधारित कार्यप्रवाह' : 'Role-Adapted Civic Workflows'}
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
-              {language === 'hi'
-                ? 'नागरिकों, फील्ड टीमों और नगर विभागों के लिए एकीकृत मंच'
-                : 'Dedicated workspaces for citizens, field crews, and municipal leaders'}
-            </h2>
-          </div>
-
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {authorityRoles.map((item) => (
-              <div
-                key={item.role}
-                className="flex flex-col justify-between rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-5 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]"
-              >
-                <div>
-                  <p className="font-mono text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                    {item.role}
-                  </p>
-                  <h3 className="mt-1.5 font-display text-base font-semibold text-[#0F172A] dark:text-slate-100">
-                    {item.focus}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#475569] dark:text-slate-400">
-                    {item.desc}
-                  </p>
-                </div>
-                <Link
-                  to={item.to}
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--ct-accent)] hover:underline dark:text-[var(--ct-accent)]"
-                >
-                  <span>{item.cta}</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+          <div className="flex flex-col justify-between gap-6 rounded-2xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="flex items-start gap-4">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-success)]">
+                <ShieldCheck className="h-5 w-5" />
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* DPDP Stewardship Banner */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="flex items-start gap-3 rounded-xl border border-[var(--color-selection-border)]/80 bg-white px-5 py-4 text-xs text-[#475569] dark:border-[var(--color-selection-border)]/70 dark:bg-[var(--ct-surface)] dark:text-slate-400">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ct-accent)] dark:text-[var(--ct-accent)]" />
-          <div>
-            <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">{t.dpdpNoticeTitle}</p>
-            <p className="mt-1 leading-relaxed">{t.dpdpNoticeBody}</p>
+              <div>
+                <h2 className="font-display text-base font-bold text-[var(--ct-ink)]">
+                  {t.dpdpNoticeTitle}
+                </h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--ct-muted)]">
+                  {t.dpdpNoticeBody}
+                </p>
+              </div>
+            </div>
+            <Link
+              to="/help"
+              className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--ct-accent)] hover:underline"
+            >
+              <HelpCircle className="h-4 w-4" />
+              <span>{t.navHelpCenter}</span>
+            </Link>
           </div>
         </div>
       </section>
 
       {/* FAQ Section */}
-      <section className="border-t border-[var(--ct-border)] bg-white py-14 dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
+      <section className="border-t border-[var(--ct-border)] py-16">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-display text-2xl font-bold text-[#0F172A] sm:text-3xl dark:text-[#F1F5F9]">
+          <h2 className="font-display text-2xl font-bold text-[var(--ct-ink)] sm:text-3xl">
             {t.faqTitle}
           </h2>
-          <div className="mt-6 divide-y divide-slate-200 border-y border-slate-200 dark:divide-[var(--ct-border)] dark:border-[var(--ct-border)]">
+          <div className="mt-6 divide-y divide-[var(--ct-border)] border-y border-[var(--ct-border)]">
             {faqs.map((faq, idx) => {
               const isOpen = openFaq === idx;
               return (
@@ -701,17 +841,17 @@ export default function LandingPage() {
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold text-[#0F172A] transition-colors hover:text-[var(--ct-accent)] dark:text-[#F1F5F9] dark:hover:text-emerald-400"
+                    className="flex w-full items-center justify-between gap-4 text-left text-base font-semibold text-[var(--ct-ink)] transition-colors hover:text-[var(--ct-accent)]"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-[#64748B] transition-transform dark:text-slate-400 ${
+                      className={`h-4 w-4 shrink-0 text-[var(--ct-muted)] transition-transform ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#475569] dark:text-slate-400">
+                    <p className="mt-2.5 text-sm leading-relaxed text-[var(--ct-muted)]">
                       {faq.a}
                     </p>
                   )}
@@ -722,89 +862,94 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Final Conversion CTA Band */}
-      <section className="border-t border-[var(--ct-border)] bg-[var(--ct-brand)] py-12 text-white dark:border-[var(--ct-border)] dark:bg-[#0F3D21]">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-              {language === 'hi'
-                ? 'एक समय में एक रिपोर्ट — अपने शहर को बेहतर बनाएं।'
-                : 'Make your city better, one report at a time.'}
-            </h2>
-            <p className="mt-1.5 text-sm text-emerald-100">
-              {language === 'hi'
-                ? 'अपने मोहल्ले की समस्या दर्ज करें या लाइव GIS मानचित्र पर चल रहे कार्य देखें।'
-                : 'Log a street hazard with geotagged proof or explore live municipal repairs near you.'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <Link
-              to="/report"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-[var(--ct-accent)] transition-colors hover:bg-[var(--color-selection-background)]"
-            >
-              <span>{t.heroCtaPrimary}</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              to="/map"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-emerald-400/50 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-emerald-800/40"
-            >
-              <span>{t.heroCtaSecondary}</span>
-            </Link>
+      {/* Final Editorial Call to Action */}
+      <section className="border-t border-[var(--ct-border)] bg-[var(--ct-surface)] py-14">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div
+            className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-[var(--ct-border)] p-8 sm:flex-row sm:items-center sm:p-10"
+            style={{ background: 'var(--ct-gradient-soft)' }}
+          >
+            <div>
+              <h2 className="font-display text-2xl font-bold tracking-tight text-[var(--ct-ink)] sm:text-3xl">
+                {language === 'hi'
+                  ? 'एक समय में एक रिपोर्ट — अपने शहर को बेहतर बनाएं।'
+                  : 'Make your city better, one report at a time.'}
+              </h2>
+              <p className="mt-2 text-sm text-[var(--ct-muted)]">
+                {language === 'hi'
+                  ? 'अपने मोहल्ले की समस्या दर्ज करें या लाइव GIS मानचित्र पर चल रहे कार्य देखें।'
+                  : 'Log a street hazard with geotagged proof or explore live municipal repairs near you.'}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <Link
+                to="/report"
+                className="ct-btn-press ct-btn-primary inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+              >
+                <span>{t.heroCtaPrimary}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link
+                to="/map"
+                className="ct-btn-press ct-btn-outline inline-flex min-h-[44px] items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold"
+              >
+                <span>{t.heroCtaSecondary}</span>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[var(--ct-border)] bg-[var(--ct-canvas)] py-10 dark:border-[var(--ct-border)] dark:bg-[var(--ct-canvas)]">
+      <footer className="border-t border-[var(--ct-border)] bg-[var(--ct-canvas)] py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <div>
             <div className="flex items-center gap-2.5">
               <CivicTrackMark />
-              <span className="font-display text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
+              <span className="font-display text-base font-bold text-[var(--ct-ink)]">
                 CivicTrack {t.brandCountry}
               </span>
-              <span className="text-xs text-[#64748B] dark:text-slate-400">· {t.tagline}</span>
+              <span className="text-xs text-[var(--ct-muted)]">· {t.tagline}</span>
             </div>
-            <p className="mt-1.5 text-xs text-[#64748B] dark:text-slate-400">
+            <p className="mt-1.5 text-xs text-[var(--ct-muted)]">
               Support:{' '}
-              <a href="mailto:support@civictrack.in" className="underline hover:text-[var(--ct-accent)] dark:hover:text-emerald-400">
+              <a href="mailto:support@civictrack.in" className="underline hover:text-[var(--ct-accent)]">
                 support@civictrack.in
               </a>
             </p>
           </div>
-          <nav className="flex flex-wrap items-center gap-5 text-xs font-medium text-[#475569] dark:text-slate-400">
-            <Link to="/map" className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+          <nav className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--ct-muted)]">
+            <Link to="/map" className="hover:text-[var(--ct-ink)]">
               {t.navExploreIssues}
             </Link>
-            <Link to="/nearby" className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+            <Link to="/nearby" className="hover:text-[var(--ct-ink)]">
               {t.navNearbyIssues}
             </Link>
-            <Link to="/analytics" className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+            <Link to="/analytics" className="hover:text-[var(--ct-ink)]">
               {t.navPublicDashboard}
             </Link>
-            <Link to="/report" className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+            <Link to="/report" className="hover:text-[var(--ct-ink)]">
               {t.navReportIssue}
             </Link>
-            <Link to="/help" className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]">
+            <Link to="/help" className="hover:text-[var(--ct-ink)]">
               {t.navHelpCenter}
             </Link>
             <button
               type="button"
               onClick={() => setLegalModal('privacy')}
-              className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+              className="hover:text-[var(--ct-ink)]"
             >
               Privacy Policy
             </button>
             <button
               type="button"
               onClick={() => setLegalModal('terms')}
-              className="hover:text-[#0F172A] dark:hover:text-[#F1F5F9]"
+              className="hover:text-[var(--ct-ink)]"
             >
               Terms of Service
             </button>
           </nav>
-          <p className="text-xs text-[#64748B] dark:text-slate-400">© 2026 {t.footerCopyright}</p>
+          <p className="text-xs text-[var(--ct-muted)]">© 2026 {t.footerCopyright}</p>
         </div>
       </footer>
 
@@ -816,9 +961,9 @@ export default function LandingPage() {
           aria-label={legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
         >
-          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-white p-6 shadow-xl dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)]">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[var(--ct-border)]">
-              <h3 className="font-display text-lg font-bold text-[#0F172A] dark:text-slate-100">
+          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-3">
+              <h3 className="font-display text-lg font-bold text-[var(--ct-ink)]">
                 {legalModal === 'privacy'
                   ? 'CivicTrack India — DPDP Privacy Policy'
                   : 'CivicTrack India — Terms of Service'}
@@ -827,13 +972,13 @@ export default function LandingPage() {
                 type="button"
                 onClick={() => setLegalModal(null)}
                 aria-label="Close modal"
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-[var(--ct-surface-subtle)]"
+                className="rounded-lg p-1.5 text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             {legalModal === 'privacy' ? (
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--ct-muted)]">
                 <p>
                   CivicTrack India adheres to India&apos;s Digital Personal Data Protection (DPDP)
                   principles. We collect only the minimum details needed to route and verify local
@@ -847,14 +992,14 @@ export default function LandingPage() {
                 </p>
                 <p>
                   For data deletion or correction requests, contact{' '}
-                  <a href="mailto:support@civictrack.in" className="font-semibold text-[var(--ct-accent)] underline dark:text-[var(--ct-accent)]">
+                  <a href="mailto:support@civictrack.in" className="font-semibold text-[var(--ct-accent)] underline">
                     support@civictrack.in
                   </a>
                   .
                 </p>
               </div>
             ) : (
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#475569] dark:text-slate-300">
+              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--ct-muted)]">
                 <p>
                   By submitting civic reports through CivicTrack India, you confirm that photographs,
                   ward details, and descriptions reflect genuine public infrastructure issues and do
@@ -875,7 +1020,7 @@ export default function LandingPage() {
               <button
                 type="button"
                 onClick={() => setLegalModal(null)}
-                className="rounded-lg bg-[var(--ct-brand)] px-4 py-2 text-xs font-semibold text-white hover:bg-[var(--ct-brand-strong)] dark:bg-[var(--ct-brand)]"
+                className="ct-btn-primary rounded-lg px-4 py-2 text-xs font-semibold"
               >
                 Close
               </button>
