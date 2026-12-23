@@ -333,6 +333,8 @@ export async function resolveUploadMedia(
     }
     const buffer = Buffer.from(data.dataBase64, 'base64');
     if (buffer.length === 0) return null;
+    const integrity = validateImageBuffer(buffer, mimeType);
+    if (!integrity.valid) return null;
 
     // Best-effort re-warm local disk cache
     try {
