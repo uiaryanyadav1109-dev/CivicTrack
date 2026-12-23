@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Settings,
   Shield,
   Timer,
   UserCircle,
@@ -24,12 +25,11 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useThemePreferences } from '../context/ThemePreferencesContext';
 import { subscribeUserNotifications } from '../services/civicService';
 import type { NotificationItem } from '../types/civic';
 import { BrandLogo } from './BrandLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { ThemeQuickPicker } from './ThemeQuickPicker';
-import { HeritageBackgroundController } from './visual/indian-heritage/HeritageBackgroundController';
 
 interface NavLinkItem {
   label: string;
@@ -70,8 +70,7 @@ export function DashboardLayout({
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const { firebaseUser, profile, authorityMember, signOutUser } = useAuth();
-  const { language, setLanguage, t } = useLanguage();
-  const { colorTheme } = useThemePreferences();
+  const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -111,7 +110,13 @@ export function DashboardLayout({
   }, [firebaseUser]);
 
   useEffect(() => {
-    if (!notifOpen && !profileOpen) return;
+    setSidebarOpen(false);
+    setNotifOpen(false);
+    setProfileOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!notifOpen && !profileOpen && !sidebarOpen) return;
     const handleOutside = (e: MouseEvent) => {
       if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false);
@@ -120,6 +125,7 @@ export function DashboardLayout({
       if (e.key === 'Escape') {
         setNotifOpen(false);
         setProfileOpen(false);
+        setSidebarOpen(false);
       }
     };
     window.addEventListener('mousedown', handleOutside);
@@ -128,7 +134,7 @@ export function DashboardLayout({
       window.removeEventListener('mousedown', handleOutside);
       window.removeEventListener('keydown', handleEsc);
     };
-  }, [notifOpen, profileOpen]);
+  }, [notifOpen, profileOpen, sidebarOpen]);
 
   const role = profile?.role ?? 'citizen';
   const roleLabel =
@@ -201,29 +207,29 @@ export function DashboardLayout({
 
   const renderSidebarContent = (showCloseButton: boolean, isCollapsed = false) => (
     <div
-      className={`flex h-full flex-col justify-between bg-[var(--ct-surface)] py-5 ${
-        isCollapsed ? 'px-2.5' : 'px-4'
+      className={`flex h-full flex-col justify-between bg-[var(--ct-surface)] py-4 ${
+        isCollapsed ? 'px-2.5' : 'px-3.5'
       }`}
     >
       <div>
         <div
-          className={`flex items-center gap-2 ${
+          className={`flex h-10 items-center gap-2 ${
             isCollapsed ? 'justify-center px-0' : 'justify-between px-2'
           }`}
         >
           <Link
             to="/"
             title={`${t.brandName} ${t.brandCountry}`}
-            className="flex items-center"
+            className="flex items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ct-ring)]"
           >
-            <BrandLogo variant={isCollapsed ? 'icon' : 'primary'} size="sm" animated />
+            <BrandLogo variant={isCollapsed ? 'icon' : 'primary'} size="sm" />
           </Link>
           {showCloseButton ? (
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
               aria-label="Close workspace navigation"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -234,7 +240,7 @@ export function DashboardLayout({
                 onClick={toggleSidebarCollapse}
                 aria-label="Collapse sidebar"
                 title="Collapse sidebar"
-                className="hidden h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 lg:inline-flex dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
+                className="hidden h-8 w-8 items-center justify-center rounded-lg text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)] lg:inline-flex"
               >
                 <PanelLeftClose className="h-4 w-4" />
               </button>
@@ -243,29 +249,29 @@ export function DashboardLayout({
         </div>
 
         {isCollapsed && !showCloseButton && (
-          <div className="mt-3 flex justify-center">
+          <div className="mt-2.5 flex justify-center">
             <button
               type="button"
               onClick={toggleSidebarCollapse}
               aria-label="Expand sidebar"
               title="Expand sidebar"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
           </div>
         )}
 
-        <div className="mt-5 border-t border-[var(--ct-border)] pt-4">
+        <div className="mt-4 border-t border-[var(--ct-border)] pt-4">
           <nav className="space-y-4" aria-label="Workspace navigation">
             {navGroups.map((group) => (
               <div key={group.heading}>
                 {!isCollapsed && (
-                  <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--ct-muted)]">
+                  <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ct-muted)]">
                     {group.heading}
                   </p>
                 )}
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const active = location.pathname === item.to;
@@ -274,17 +280,22 @@ export function DashboardLayout({
                         key={item.to}
                         to={item.to}
                         title={item.label}
+                        aria-current={active ? 'page' : undefined}
                         onClick={() => setSidebarOpen(false)}
-                        className={`relative flex min-h-[38px] items-center rounded-xl py-2 text-sm font-medium transition-all ${
+                        className={`group/nav relative flex min-h-[38px] items-center rounded-lg py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--ct-ring)] ${
                           isCollapsed ? 'justify-center px-2' : 'justify-between gap-2 px-3'
                         } ${
                           active
-                            ? 'ct-brand-gradient text-white shadow-sm'
-                            : 'text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]'
+                            ? 'bg-[var(--color-selection-background)] font-semibold text-[var(--ct-ink)] before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-[3px] before:rounded-full before:bg-[var(--ct-accent)]'
+                            : 'font-medium text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]'
                         }`}
                       >
-                        <span className={`flex min-w-0 items-center ${isCollapsed ? '' : 'gap-3'}`}>
-                          <Icon className="h-4 w-4 shrink-0" />
+                        <span className={`flex min-w-0 items-center ${isCollapsed ? '' : 'gap-2.5'}`}>
+                          <Icon
+                            className={`h-4 w-4 shrink-0 ${
+                              active ? 'text-[var(--ct-accent)]' : 'text-[var(--ct-muted)] group-hover/nav:text-[var(--ct-ink)]'
+                            }`}
+                          />
                           {!isCollapsed && <span className="truncate">{item.label}</span>}
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
@@ -292,10 +303,20 @@ export function DashboardLayout({
                             className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums ${
                               isCollapsed ? 'absolute right-1 top-1' : ''
                             } ${
-                              active ? 'bg-white text-[var(--ct-brand)]' : 'bg-red-600 text-white'
+                              active
+                                ? 'bg-[var(--ct-accent)] text-white'
+                                : 'bg-red-600 text-white'
                             }`}
                           >
                             {item.badge > 99 ? '99+' : item.badge}
+                          </span>
+                        )}
+                        {isCollapsed && !showCloseButton && (
+                          <span
+                            role="tooltip"
+                            className="pointer-events-none absolute left-full top-1/2 z-50 ml-3 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] px-2.5 py-1 text-xs font-medium text-[var(--ct-ink)] opacity-0 shadow-md transition-opacity group-hover/nav:opacity-100 group-focus-visible/nav:opacity-100 lg:block"
+                          >
+                            {item.label}
                           </span>
                         )}
                       </Link>
@@ -308,20 +329,37 @@ export function DashboardLayout({
         </div>
       </div>
 
-      <div className="border-t border-slate-200 pt-4 dark:border-[var(--ct-border)]">
-        {!isCollapsed && (
-          <div className="px-2">
-            <p className="truncate text-sm font-semibold text-[#0F172A] dark:text-slate-100">
-              {profile?.fullName ?? 'Signed-in User'}
-            </p>
-            <p className="text-xs text-[#64748B] dark:text-slate-400">{roleLabel}</p>
+      {/* User Profile Footer */}
+      <div className="border-t border-[var(--ct-border)] pt-3">
+        {!isCollapsed ? (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-2.5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--ct-brand)] text-xs font-bold text-white">
+                {userInitials || 'CT'}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-[var(--ct-ink)]">
+                  {profile?.fullName ?? 'Signed-in User'}
+                </p>
+                <p className="truncate text-[11px] text-[var(--ct-muted)]">{roleLabel}</p>
+              </div>
+            </div>
+            <Link
+              to="/profile"
+              title="Settings & Profile"
+              aria-label="Settings & Profile"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)] hover:text-[var(--ct-ink)]"
+            >
+              <Settings className="h-3.5 w-3.5" />
+            </Link>
           </div>
-        )}
+        ) : null}
+
         <button
           type="button"
           onClick={handleLogout}
           title={t.navSignOut}
-          className={`mt-3 flex w-full min-h-[40px] items-center rounded-lg py-2 text-sm font-medium text-[#475569] transition-colors hover:bg-slate-100 hover:text-[#DC2626] dark:text-slate-300 dark:hover:bg-[var(--ct-surface-subtle)] dark:hover:text-red-400 ${
+          className={`mt-2 flex w-full min-h-[38px] items-center rounded-lg py-2 text-sm font-medium text-[var(--ct-muted)] transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400 ${
             isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
           }`}
         >
@@ -333,7 +371,7 @@ export function DashboardLayout({
   );
 
   return (
-    <div className="ct-aurora-bg flex min-h-screen">
+    <div className="flex min-h-screen bg-[var(--ct-canvas)] text-[var(--ct-ink)]">
       {/* Desktop Sidebar */}
       <aside
         className={`hidden shrink-0 border-r border-[var(--ct-border)] bg-[var(--ct-surface)] transition-[width] duration-200 lg:block print:hidden ${
@@ -347,7 +385,12 @@ export function DashboardLayout({
 
       {/* Mobile Sidebar Overlay */}
       {sidebarOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Workspace navigation drawer"
+        >
           <div
             className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]"
             onClick={() => setSidebarOpen(false)}
@@ -361,202 +404,169 @@ export function DashboardLayout({
 
       {/* Main Content */}
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <HeritageBackgroundController variant="subtle" />
-        <header className="ct-glass sticky top-0 z-30 border-b print:hidden">
-          {colorTheme === 'tricolour' && <div className="ct-tricolour-strip" aria-hidden="true" />}
-          <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open workspace navigation"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-[#0F172A] lg:hidden dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-200"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <p className="truncate text-xs text-[#64748B] dark:text-slate-400">{breadcrumb}</p>
-              <h1 className="truncate font-display text-lg font-semibold text-[#0F172A] dark:text-slate-100">
-                {title}
-              </h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <form onSubmit={handleQuickSearchSubmit} className="relative hidden md:block">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
-                type="search"
-                value={quickSearch}
-                onChange={(e) => setQuickSearch(e.target.value)}
-                aria-label="Quick search complaint ID or ward"
-                placeholder="Search CT-ID or ward..."
-                className="ct-inset h-9 w-44 rounded-lg border border-slate-200 bg-[var(--ct-canvas)] pl-8 pr-2.5 text-xs text-[#0F172A] placeholder:text-slate-400 focus:w-56 focus:border-[var(--ct-accent)] focus:outline-none transition-all dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface)] dark:text-slate-100"
-              />
-            </form>
-            <div ref={notifRef} className="relative">
+        <header className="sticky top-0 z-30 border-b border-[var(--ct-border)] bg-[var(--ct-surface)]/90 backdrop-blur-md print:hidden">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  setProfileOpen(false);
-                }}
-                aria-expanded={notifOpen}
-                aria-label={`Notifications (${unreadCount} unread)`}
-                title="Notifications"
-                className="ct-neu relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)]"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open workspace navigation"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-ink)] lg:hidden"
               >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 rounded-md bg-red-600 px-1 py-0.2 font-mono text-[9px] font-bold text-white tabular-nums">
-                    {unreadCount > 99 ? '99+' : unreadCount}
-                  </span>
-                )}
+                <Menu className="h-4 w-4" />
               </button>
-              {notifOpen && (
-                <div
-                  role="dialog"
-                  aria-label="Recent notifications"
-                  className="ct-glass ct-animate-scale-in fixed inset-x-3 top-16 z-50 max-h-[75dvh] overflow-y-auto rounded-2xl p-3.5 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80"
-                >
-                  <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-2">
-                    <span className="font-display text-xs font-semibold text-[var(--ct-ink)]">
-                      Notifications
-                    </span>
-                    <Link
-                      to="/notifications"
-                      onClick={() => setNotifOpen(false)}
-                      className="text-[11px] font-semibold text-[var(--ct-accent)] hover:underline"
-                    >
-                      View all
-                    </Link>
-                  </div>
-                  <div className="mt-2 space-y-1.5">
-                    {recentNotifs.length === 0 ? (
-                      <p className="py-4 text-center text-xs text-[var(--ct-muted)]">
-                        No recent notifications.
-                      </p>
-                    ) : (
-                      recentNotifs.map((n) => (
-                        <Link
-                          key={n.id}
-                          to={n.issueId ? `/issues/${n.issueId}` : '/notifications'}
-                          onClick={() => setNotifOpen(false)}
-                          className="block rounded-xl px-2.5 py-2 text-xs transition-colors hover:bg-[var(--ct-surface-subtle)]"
-                        >
-                          <p className="font-semibold text-[var(--ct-ink)] line-clamp-1">
-                            {n.title}
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[var(--ct-muted)] line-clamp-2">
-                            {n.message}
-                          </p>
-                        </Link>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-medium text-[var(--ct-muted)]">
+                  {breadcrumb}
+                </p>
+                <h1 className="truncate font-display text-base font-semibold text-[var(--ct-ink)] sm:text-lg">
+                  {title}
+                </h1>
+              </div>
             </div>
 
-            <div ref={profileRef} className="relative hidden sm:block">
-              <button
-                type="button"
-                onClick={() => {
-                  setProfileOpen((v) => !v);
-                  setNotifOpen(false);
-                }}
-                aria-expanded={profileOpen}
-                aria-label="User profile menu"
-                title={profile?.fullName || 'Account profile'}
-                className="ct-brand-gradient ct-btn-press inline-flex h-9 w-9 items-center justify-center rounded-xl text-xs font-bold text-white shadow-xs"
-              >
-                {userInitials || <UserCircle className="h-4 w-4" />}
-              </button>
-              {profileOpen && (
-                <div
-                  role="dialog"
-                  aria-label="Account menu"
-                  className="ct-glass ct-animate-scale-in absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-3 shadow-2xl"
+            <div className="flex shrink-0 items-center gap-2">
+              <form onSubmit={handleQuickSearchSubmit} className="relative hidden md:block">
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ct-muted)]" />
+                <input
+                  type="search"
+                  value={quickSearch}
+                  onChange={(e) => setQuickSearch(e.target.value)}
+                  aria-label="Quick search complaint ID or ward"
+                  placeholder="Search CT-ID or ward..."
+                  className="h-9 w-44 rounded-lg border border-[var(--ct-border)] bg-[var(--ct-canvas)] pl-8 pr-2.5 text-xs text-[var(--ct-ink)] placeholder:text-[var(--ct-muted)] transition-all focus:w-56 focus:border-[var(--ct-accent)] focus:outline-none"
+                />
+              </form>
+
+              <div ref={notifRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotifOpen((v) => !v);
+                    setProfileOpen(false);
+                  }}
+                  aria-expanded={notifOpen}
+                  aria-label={`Notifications (${unreadCount} unread)`}
+                  title="Notifications"
+                  className="relative inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-ink)] transition-colors hover:bg-[var(--ct-surface-subtle)]"
                 >
-                  <div className="border-b border-[var(--ct-border)] pb-2.5">
-                    <p className="truncate text-sm font-semibold text-[var(--ct-ink)]">
-                      {profile?.fullName ?? 'Signed-in User'}
-                    </p>
-                    <p className="text-[11px] text-[var(--ct-muted)]">{roleLabel}</p>
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[9px] font-bold text-white tabular-nums">
+                      {unreadCount > 99 ? '99+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+                {notifOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Recent notifications"
+                    className="ct-animate-scale-in fixed inset-x-3 top-16 z-50 max-h-[75dvh] overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-3.5 shadow-[var(--shadow-dropdown)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80"
+                  >
+                    <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-2">
+                      <span className="font-display text-xs font-semibold text-[var(--ct-ink)]">
+                        Notifications
+                      </span>
+                      <Link
+                        to="/notifications"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] font-semibold text-[var(--ct-accent)] hover:underline"
+                      >
+                        View all
+                      </Link>
+                    </div>
+                    <div className="mt-2 space-y-1.5">
+                      {recentNotifs.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-[var(--ct-muted)]">
+                          No recent notifications.
+                        </p>
+                      ) : (
+                        recentNotifs.map((n) => (
+                          <Link
+                            key={n.id}
+                            to={n.issueId ? `/issues/${n.issueId}` : '/notifications'}
+                            onClick={() => setNotifOpen(false)}
+                            className="block rounded-lg px-2.5 py-2 text-xs transition-colors hover:bg-[var(--ct-surface-subtle)]"
+                          >
+                            <p className="line-clamp-1 font-semibold text-[var(--ct-ink)]">
+                              {n.title}
+                            </p>
+                            <p className="mt-0.5 line-clamp-2 text-[11px] text-[var(--ct-muted)]">
+                              {n.message}
+                            </p>
+                          </Link>
+                        ))
+                      )}
+                    </div>
                   </div>
-                  <div className="mt-2 space-y-1 text-xs">
-                    <Link
-                      to="/profile"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
-                    >
-                      <UserCircle className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
-                      <span>Profile &amp; Settings</span>
-                    </Link>
-                    <Link
-                      to="/my-reports"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
-                    >
-                      <ClipboardList className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
-                      <span>{t.navMyReports}</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      <span>{t.navSignOut}</span>
-                    </button>
+                )}
+              </div>
+
+              <ThemeQuickPicker compact />
+
+              <LanguageSwitcher ariaLabel="Workspace language" className="hidden sm:inline-flex" />
+
+              <div ref={profileRef} className="relative hidden sm:block">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileOpen((v) => !v);
+                    setNotifOpen(false);
+                  }}
+                  aria-expanded={profileOpen}
+                  aria-label="User profile menu"
+                  title={profile?.fullName || 'Account profile'}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--ct-brand)] text-xs font-bold text-white transition-opacity hover:opacity-90"
+                >
+                  {userInitials || <UserCircle className="h-4 w-4" />}
+                </button>
+                {profileOpen && (
+                  <div
+                    role="dialog"
+                    aria-label="Account menu"
+                    className="ct-animate-scale-in absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-3 shadow-[var(--shadow-dropdown)]"
+                  >
+                    <div className="border-b border-[var(--ct-border)] pb-2.5">
+                      <p className="truncate text-sm font-semibold text-[var(--ct-ink)]">
+                        {profile?.fullName ?? 'Signed-in User'}
+                      </p>
+                      <p className="text-[11px] text-[var(--ct-muted)]">{roleLabel}</p>
+                    </div>
+                    <div className="mt-2 space-y-1 text-xs">
+                      <Link
+                        to="/profile"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+                      >
+                        <UserCircle className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+                        <span>Profile &amp; Settings</span>
+                      </Link>
+                      <Link
+                        to="/my-reports"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-[var(--ct-ink)] hover:bg-[var(--ct-surface-subtle)]"
+                      >
+                        <ClipboardList className="h-3.5 w-3.5 text-[var(--ct-accent)]" />
+                        <span>{t.navMyReports}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          handleLogout();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
+                      >
+                        <LogOut className="h-3.5 w-3.5" />
+                        <span>{t.navSignOut}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
+
+              {actions && <div className="hidden md:flex md:items-center md:gap-2">{actions}</div>}
             </div>
-            <ThemeQuickPicker compact />
-            <div
-              role="group"
-              aria-label="Workspace language"
-              className="hidden h-9 items-center rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface-subtle)] p-0.5 text-xs font-semibold sm:inline-flex"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  language === 'en'
-                    ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
-                    : 'text-[var(--ct-muted)]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('hi')}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  language === 'hi'
-                    ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
-                    : 'text-[var(--ct-muted)]'
-                }`}
-              >
-                हिं
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('bn')}
-                className={`rounded-lg px-2 py-1 transition-colors ${
-                  language === 'bn'
-                    ? 'bg-[var(--ct-surface)] text-[var(--ct-ink)] shadow-xs'
-                    : 'text-[var(--ct-muted)]'
-                }`}
-              >
-                বাং
-              </button>
-            </div>
-            {actions && <div className="hidden md:flex md:items-center md:gap-2">{actions}</div>}
-          </div>
           </div>
         </header>
 
@@ -570,7 +580,7 @@ export function DashboardLayout({
           {children}
         </main>
 
-        <footer className="border-t border-[var(--ct-border)] px-4 py-4 text-xs text-[var(--ct-muted)] sm:px-6 lg:px-8 print:hidden">
+        <footer className="border-t border-[var(--ct-border)] px-4 py-3.5 text-xs text-[var(--ct-muted)] sm:px-6 lg:px-8 print:hidden">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
             <p>© {new Date().getFullYear()} CivicTrack India · Authenticated Workspace</p>
             <div className="flex items-center gap-4">

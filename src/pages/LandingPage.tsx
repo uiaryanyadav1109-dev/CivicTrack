@@ -16,9 +16,9 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
-  X,
 } from 'lucide-react';
-import { Navbar, CivicTrackMark } from '../components/Navbar';
+import { Navbar } from '../components/Navbar';
+import { PublicFooter } from '../components/PublicFooter';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
@@ -76,7 +76,6 @@ export default function LandingPage() {
   const [loading, setLoading] = useState(true);
   const [activeRoleIdx, setActiveRoleIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -900,134 +899,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-[var(--ct-border)] bg-[var(--ct-canvas)] py-10">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <CivicTrackMark />
-              <span className="font-display text-base font-bold text-[var(--ct-ink)]">
-                CivicTrack {t.brandCountry}
-              </span>
-              <span className="text-xs text-[var(--ct-muted)]">· {t.tagline}</span>
-            </div>
-            <p className="mt-1.5 text-xs text-[var(--ct-muted)]">
-              Support:{' '}
-              <a href="mailto:support@civictrack.in" className="underline hover:text-[var(--ct-accent)]">
-                support@civictrack.in
-              </a>
-            </p>
-          </div>
-          <nav className="flex flex-wrap items-center gap-5 text-xs font-medium text-[var(--ct-muted)]">
-            <Link to="/map" className="hover:text-[var(--ct-ink)]">
-              {t.navExploreIssues}
-            </Link>
-            <Link to="/nearby" className="hover:text-[var(--ct-ink)]">
-              {t.navNearbyIssues}
-            </Link>
-            <Link to="/analytics" className="hover:text-[var(--ct-ink)]">
-              {t.navPublicDashboard}
-            </Link>
-            <Link to="/report" className="hover:text-[var(--ct-ink)]">
-              {t.navReportIssue}
-            </Link>
-            <Link to="/help" className="hover:text-[var(--ct-ink)]">
-              {t.navHelpCenter}
-            </Link>
-            <button
-              type="button"
-              onClick={() => setLegalModal('privacy')}
-              className="hover:text-[var(--ct-ink)]"
-            >
-              Privacy Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => setLegalModal('terms')}
-              className="hover:text-[var(--ct-ink)]"
-            >
-              Terms of Service
-            </button>
-          </nav>
-          <p className="text-xs text-[var(--ct-muted)]">© 2026 {t.footerCopyright}</p>
-        </div>
-      </footer>
-
-      {/* Privacy Policy / Terms of Service Modal */}
-      {legalModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
-        >
-          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-[var(--ct-border)] bg-[var(--ct-surface)] p-6 shadow-xl">
-            <div className="flex items-center justify-between border-b border-[var(--ct-border)] pb-3">
-              <h3 className="font-display text-lg font-bold text-[var(--ct-ink)]">
-                {legalModal === 'privacy'
-                  ? 'CivicTrack India — DPDP Privacy Policy'
-                  : 'CivicTrack India — Terms of Service'}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                aria-label="Close modal"
-                className="rounded-lg p-1.5 text-[var(--ct-muted)] hover:bg-[var(--ct-surface-subtle)]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {legalModal === 'privacy' ? (
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--ct-muted)]">
-                <p>
-                  CivicTrack India adheres to India&apos;s Digital Personal Data Protection (DPDP)
-                  principles. We collect only the minimum details needed to route and verify local
-                  civic issues.
-                </p>
-                <p>
-                  <strong>Public vs. Private Data:</strong> Your email, +91 contact number, and private
-                  house number are isolated inside restricted private user records and stripped from
-                  public maps, RSS/GeoJSON exports, and transparency dashboards. Public map points
-                  are rounded to ward/street level (~11m).
-                </p>
-                <p>
-                  For data deletion or correction requests, contact{' '}
-                  <a href="mailto:support@civictrack.in" className="font-semibold text-[var(--ct-accent)] underline">
-                    support@civictrack.in
-                  </a>
-                  .
-                </p>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3 text-sm leading-relaxed text-[var(--ct-muted)]">
-                <p>
-                  By submitting civic reports through CivicTrack India, you confirm that photographs,
-                  ward details, and descriptions reflect genuine public infrastructure issues and do
-                  not include unlawful harassment or fabricated emergencies.
-                </p>
-                <p>
-                  <strong>Emergency Disclaimer:</strong> CivicTrack is not an emergency dispatch
-                  channel. For life-threatening hazards, fires, exposed high-voltage lines, or crime,
-                  dial <strong>112</strong> immediately.
-                </p>
-                <p>
-                  Gemini AI suggestions are advisory; human citizens and municipal staff retain full
-                  responsibility for verifying accuracy and closing complaints.
-                </p>
-              </div>
-            )}
-            <div className="mt-6 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                className="ct-btn-primary rounded-lg px-4 py-2 text-xs font-semibold"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <PublicFooter />
     </div>
   );
 }
