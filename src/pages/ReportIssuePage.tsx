@@ -29,6 +29,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CategoryIllustration, CategorySelectionCard } from '../components/CategoryVisuals';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
 import { EmergencyNotice } from '../components/EmergencyNotice';
@@ -1332,57 +1333,32 @@ export default function ReportIssuePage() {
                           translateCategoryName(cat.id, cat.name).toLowerCase().includes(q)
                         );
                       })
-                      .map((cat) => {
-                        const active = cat.id === categoryId;
-                        const CatIcon = REPORT_CATEGORY_ICONS[cat.icon] ?? Construction;
-                        return (
-                          <button
-                            key={cat.id}
-                            type="button"
-                            onClick={() => {
-                              setCategoryId(cat.id);
-                              setSubcategory('');
-                            }}
-                            className={`flex flex-col items-start rounded-xl border p-4 text-left transition-all ${
-                              active
-                                ? 'ct-selected'
-                                : 'border-[var(--ct-border)] bg-[var(--ct-surface)] hover:border-[var(--color-selection-border)] hover:bg-[var(--color-hover-background)] dark:bg-[var(--ct-surface-subtle)]'
-                            }`}
-                          >
-                            <div
-                              className={`mb-2 flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
-                                active
-                                  ? 'ct-selected-icon'
-                                  : 'border-[var(--ct-border)] bg-[var(--ct-surface)] text-[var(--ct-muted)]'
-                              }`}
-                            >
-                              <CatIcon className="h-4 w-4" />
-                            </div>
-                            <span
-                              className={`text-sm font-semibold ${
-                                active
-                                  ? 'text-[var(--color-selection-text)]'
-                                  : 'text-[var(--ct-ink)]'
-                              }`}
-                            >
-                              {translateCategoryName(cat.id, cat.name)}
-                            </span>
-                            <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-[#475569] dark:text-slate-400">
-                              {translateCategoryDescription(cat.id, cat.description)}
-                            </span>
-                          </button>
-                        );
-                      })}
+                      .map((cat) => (
+                        <CategorySelectionCard
+                          key={cat.id}
+                          categoryId={cat.id}
+                          name={translateCategoryName(cat.id, cat.name)}
+                          description={translateCategoryDescription(cat.id, cat.description)}
+                          active={cat.id === categoryId}
+                          onSelect={() => {
+                            setCategoryId(cat.id);
+                            setSubcategory('');
+                          }}
+                        />
+                      ))}
                   </div>
 
-                  {/* Category-Specific Prompt Hint Card */}
-                  <div className="rounded-xl border border-slate-200 bg-[var(--ct-canvas)] p-4 text-xs dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]">
-                    <p className="font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                      Reporting Tip for {translateCategoryName(selectedCategory.id, selectedCategory.name)}
-                    </p>
-                    <p className="mt-1 text-[#475569] dark:text-slate-400">
-                      Example title: &ldquo;{getCategoryPromptHints(selectedCategory.id).titleExample}&rdquo;
-                    </p>
+                  {/* Category-Specific Illustration & Prompt Hint Card */}
+                  <div className="flex items-center gap-4 rounded-xl border border-[var(--ct-border)] bg-[var(--ct-canvas)] p-4 text-xs dark:bg-[var(--ct-surface-subtle)]">
+                    <CategoryIllustration categoryId={selectedCategory.id} className="h-14 w-14" />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[var(--ct-accent)]">
+                        Reporting Tip for {translateCategoryName(selectedCategory.id, selectedCategory.name)}
+                      </p>
+                      <p className="mt-1 text-[var(--ct-muted)]">
+                        Example title: &ldquo;{getCategoryPromptHints(selectedCategory.id).titleExample}&rdquo;
+                      </p>
+                    </div>
                   </div>
 
                   {selectedCategory.subcategories && selectedCategory.subcategories.length > 0 && (

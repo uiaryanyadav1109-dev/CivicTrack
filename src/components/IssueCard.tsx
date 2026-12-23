@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Bell, ImageIcon, MapPin, ThumbsUp } from 'lucide-react';
 import type { CivicIssue } from '../types/civic';
+import { CategoryBadge } from './CategoryVisuals';
 import { PriorityIndicator, StatusBadge } from './StatusAndPriority';
 import { formatIstDate } from '../utils/indiaFormat';
 import { useLanguage } from '../context/LanguageContext';
@@ -19,8 +20,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
             <span className="font-mono font-semibold text-[#0F172A] dark:text-slate-100">
               {issue.complaintNumber}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{categoryLabel}</span>
+            <CategoryBadge categoryId={issue.categoryId} categoryName={categoryLabel} size="sm" />
             {issue.isDemoSeed && (
               <>
                 <span aria-hidden="true">·</span>
@@ -47,6 +47,7 @@ export function IssueCard({ issue }: { issue: CivicIssue }) {
             <img
               src={previewImage}
               alt={issue.title}
+              loading="lazy"
               referrerPolicy="no-referrer"
               className="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
