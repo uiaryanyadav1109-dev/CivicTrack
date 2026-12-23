@@ -1,6 +1,7 @@
 # Environment files
 .env
 .env.*
+.env*.local
 !.env.example
 !.env.template
 
@@ -44,6 +45,9 @@ Thumbs.db
 *.crt
 credentials.json
 *service-account*.json
+*.secret.json
+*.jwk
+*.keystore
 firebase-adminsdk*.json
 *-firebase-adminsdk-*.json
 
@@ -64,6 +68,8 @@ __pycache__/
 # Temporary and runtime local files
 uploads/
 .cache/
+.eslintcache
+*.tsbuildinfo
 .tmp/
 temp/
 *.bak

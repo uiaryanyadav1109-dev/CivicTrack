@@ -192,14 +192,14 @@ civictrack/
 ├── src/
 │   ├── assets/images/                 # Bundled India demonstration photography
 │   ├── components/
-│   │   ├── onboarding/                # WalkthroughOverlay, FirstVisitIntro, InteractiveHowItWorks, GettingStartedChecklist
+│   │   ├── onboarding/                # WalkthroughOverlay, FirstVisitIntro, GettingStartedChecklist
 │   │   ├── settings/                  # 11 modular settings sections + AvatarCropModal
-│   │   └── ...                        # BrandLogo, CustomCursor, Navbar, DashboardLayout, CivicMap, AnalyticsCharts, IssueSlaPanel
+│   │   └── ...                        # BrandLogo, CustomCursor, Navbar, DashboardLayout, PublicFooter, LanguageSwitcher, CivicImage, CivicEvidenceGallery, CategoryVisuals, MotionPrimitives, CivicMap, AnalyticsCharts, IssueSlaPanel
 │   ├── context/                       # AuthContext, ThemePreferencesContext, LanguageContext, OnboardingContext, ToastContext
 │   ├── data/onboardingTours.ts        # 6 role/visitor tours, EN/HI/BN UI labels, Learning Hub articles
-│   ├── pages/                         # Landing, Auth, Dashboards, SlaDashboardPage, ReportIssue, IssueDetails, Map, Settings, Help, Transparency
+│   ├── pages/                         # Landing, Auth, Dashboards, SlaDashboardPage, ReportsCentrePage, ReportIssue, IssueDetails, Map, Settings, Help, Transparency
 │   ├── services/                      # apiClient, civicService
-│   ├── utils/                         # civicLogic, slaLogic, cursorLogic, indiaGeo, indiaDemoDataset, mapConfig, geoLogic, routingLogic, offlineDrafts
+│   ├── utils/                         # civicLogic, slaLogic, motion, categoryVisuals, cursorLogic, indiaGeo, indiaDemoDataset, mapConfig, geoLogic, routingLogic, offlineDrafts
 │   ├── App.tsx                        # Routes & ProtectedRoute guards
 │   └── index.css                      # 6-theme CSS tokens (incl. Indian Tricolour), cursor & animations
 ├── firestore.rules                    # Default-deny Firestore security rules
@@ -214,6 +214,12 @@ civictrack/
 │   ├── FEATURE_VERIFICATION_MATRIX.md
 │   ├── FIRESTORE_SECURITY_SPEC.md
 │   ├── GENIFFY_INTEGRATION.md
+│   ├── IMAGE_HANDLING_ARCHITECTURE.md
+│   ├── IMAGE_UPLOAD_AND_DISPLAY_AUDIT.md
+│   ├── ISSUE_CATEGORY_VISUAL_SYSTEM.md
+│   ├── LANDING_PAGE_REDESIGN_REPORT.md
+│   ├── MOTION_DESIGN_IMPLEMENTATION.md
+│   ├── NAVIGATION_AND_LAYOUT_REDESIGN.md
 │   └── USER_ROLES.md
 └── package.json
 ```
@@ -264,10 +270,12 @@ npm start
 | `GENIFFY_API_KEY` | Optional Geniffy contextual memory SDK key | Optional | **Private (Backend)** |
 | `APP_URL` | Public origin URL for CORS allowlist & OpenAPI | Prod recommended | Backend |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated extra CORS origins | Optional | Backend |
+| `NODE_ENV` | Runtime environment (`development` or `production`) | Optional | Backend |
 | `PORT` | HTTP server port (default `3000`) | Optional | Backend |
 | `FIREBASE_PROJECT_ID` | Firebase project ID fallback | Optional | Backend |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Firebase Admin SDK service account JSON (single-line or base64) | Required for `/api/issues` & `/api/sla` | **Private (Backend)** |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Path to Firebase Admin SDK JSON Secret File | Alternative to above | **Private (Backend)** |
+| `SLA_SCHEDULER_ENABLED` | Enable/disable in-process SLA scheduler (`true`/`false`) | Optional | Backend |
 | `SLA_CRON_SECRET` | Bearer secret for external cron calls to `POST /api/sla/evaluate` | Optional | **Private (Backend)** |
 | `SLA_SCHEDULER_INTERVAL_MS` | Background SLA evaluation interval in ms (default `300000`) | Optional | Backend |
 | `EMAIL_PROVIDER` | `"resend"`, `"sendgrid"`, or empty | Optional | Backend |
