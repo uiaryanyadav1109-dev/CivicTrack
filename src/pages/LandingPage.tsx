@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 import { PublicFooter } from '../components/PublicFooter';
+import { AnimatedNumber, RevealSection } from '../components/MotionPrimitives';
 import { FirstVisitIntro } from '../components/onboarding/FirstVisitIntro';
 import { EmergencyNotice } from '../components/EmergencyNotice';
 import { StatCard } from '../components/StatCard';
@@ -359,13 +360,13 @@ export default function LandingPage() {
                   <div className="flex items-baseline justify-between">
                     <dt className="text-xs text-[var(--ct-muted)]">{t.kpiTotalSubmitted}</dt>
                     <dd className="font-display text-xl font-bold text-[var(--ct-ink)]">
-                      {loading ? '—' : formatIndianNumber(analytics.total)}
+                      {loading ? '—' : <AnimatedNumber value={analytics.total} formatter={formatIndianNumber} />}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between">
                     <dt className="text-xs text-[var(--ct-muted)]">{t.kpiResolved}</dt>
                     <dd className="font-display text-xl font-bold text-[var(--ct-success)]">
-                      {loading ? '—' : formatIndianNumber(analytics.resolved)}
+                      {loading ? '—' : <AnimatedNumber value={analytics.resolved} formatter={formatIndianNumber} />}
                     </dd>
                   </div>
                   <div className="flex items-baseline justify-between">
@@ -390,6 +391,7 @@ export default function LandingPage() {
       </section>
 
       {/* How It Works — Split Editorial Progression */}
+      <RevealSection>
       <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-20 px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
@@ -457,6 +459,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      </RevealSection>
 
       {/* Platform Features — Asymmetric Bento Grid */}
       <section

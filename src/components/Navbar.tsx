@@ -14,6 +14,7 @@ export function CivicTrackMark() {
 
 export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { firebaseUser, profile } = useAuth();
   const { t } = useLanguage();
@@ -43,6 +44,13 @@ export function Navbar() {
     setMobileOpen(false);
   }, [location.pathname, location.hash]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const dashboardHref =
     profile?.role === 'admin'
       ? '/admin'
@@ -59,7 +67,13 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--ct-border)] bg-[var(--ct-surface)]/90 backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-40 border-b border-[var(--ct-border)] backdrop-blur-md transition-[background-color,box-shadow] duration-200 ${
+        scrolled
+          ? 'bg-[var(--ct-surface)]/95 shadow-xs'
+          : 'bg-[var(--ct-surface)]/85'
+      }`}
+    >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Brand Wordmark */}
         <Link
@@ -161,7 +175,7 @@ export function Navbar() {
           role="dialog"
           aria-modal="true"
           aria-label="Mobile navigation drawer"
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[var(--ct-border)] bg-[var(--ct-surface)] px-4 py-4 ct-safe-pb lg:hidden"
+          className="ct-animate-fade-in max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[var(--ct-border)] bg-[var(--ct-surface)] px-4 py-4 ct-safe-pb lg:hidden"
         >
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             {navItems.map((item) => {

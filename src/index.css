@@ -1431,3 +1431,121 @@ html[data-reduced-motion="true"] *::after {
     transform: none !important;
   }
 }
+
+/* ========================================================================
+   Centralized Motion System Tokens & GPU-Accelerated Animations
+   ======================================================================== */
+:root {
+  --ct-duration-micro: 150ms;
+  --ct-duration-control: 200ms;
+  --ct-duration-menu: 240ms;
+  --ct-duration-page: 280ms;
+  --ct-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ct-ease-gentle: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes ct-page-enter-kf {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ct-route-progress-kf {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left;
+    opacity: 0.95;
+  }
+  65% {
+    transform: scaleX(1);
+    transform-origin: left;
+    opacity: 0.95;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: right;
+    opacity: 0;
+  }
+}
+
+@keyframes ct-drawer-in-kf {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ct-overlay-in-kf {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ct-stagger-in-kf {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ct-skeleton-shimmer-kf {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.ct-page-enter {
+  animation: ct-page-enter-kf var(--ct-duration-page) var(--ct-ease-out) both;
+}
+
+.ct-route-progress {
+  background: var(--ct-gradient-brand);
+  animation: ct-route-progress-kf 420ms var(--ct-ease-gentle) forwards;
+}
+
+.ct-drawer-in {
+  animation: ct-drawer-in-kf var(--ct-duration-menu) var(--ct-ease-out) both;
+}
+
+.ct-overlay-in {
+  animation: ct-overlay-in-kf var(--ct-duration-control) ease-out both;
+}
+
+.ct-stagger-in {
+  animation: ct-stagger-in-kf 260ms var(--ct-ease-out) both;
+}
+
+.ct-skeleton-shimmer {
+  animation: ct-skeleton-shimmer-kf 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ct-page-enter,
+  .ct-route-progress,
+  .ct-drawer-in,
+  .ct-overlay-in,
+  .ct-stagger-in,
+  .ct-skeleton-shimmer {
+    animation: none !important;
+    transform: none !important;
+  }
+}

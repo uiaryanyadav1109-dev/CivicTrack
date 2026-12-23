@@ -392,11 +392,11 @@ export function DashboardLayout({
           aria-label="Workspace navigation drawer"
         >
           <div
-            className="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]"
+            className="ct-overlay-in fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]"
             onClick={() => setSidebarOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 h-dvh w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--ct-border)] bg-[var(--ct-surface)] ct-safe-pb">
+          <aside className="ct-drawer-in relative z-10 h-dvh w-72 max-w-[85vw] overflow-y-auto border-r border-[var(--ct-border)] bg-[var(--ct-surface)] ct-safe-pb">
             {renderSidebarContent(true, false)}
           </aside>
         </div>

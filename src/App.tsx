@@ -9,6 +9,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { BrandLogo } from './components/BrandLogo';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { CustomCursor } from './components/CustomCursor';
+import { RouteTransitionShell } from './components/MotionPrimitives';
 import { WalkthroughOverlay } from './components/onboarding/WalkthroughOverlay';
 
 import LandingPage from './pages/LandingPage';
@@ -62,7 +63,8 @@ export default function App() {
                 <BrowserRouter>
                   <WalkthroughOverlay />
                   <Suspense fallback={<RouteLoadingFallback />}>
-                <Routes>
+                    <RouteTransitionShell>
+                      <Routes>
                   {/* Public Routes */}
                   <Route path="/" element={<LandingPage />} />
                   <Route path="/login" element={<LoginPage />} />
@@ -275,8 +277,9 @@ export default function App() {
                 />
 
                 <Route path="*" element={<Navigate to="/" replace />} />
-              </Routes>
-              </Suspense>
+                      </Routes>
+                    </RouteTransitionShell>
+                  </Suspense>
             </BrowserRouter>
             </OnboardingProvider>
           </LanguageProvider>
