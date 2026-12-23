@@ -39,5 +39,11 @@ test('ReportIssuePage and IssueCard integrate CategorySelectionCard, CategoryIll
     'utf8'
   );
   assert.ok(cardSrc.includes('<CategoryBadge'));
-  assert.ok(cardSrc.includes('loading="lazy"'));
+  assert.ok(cardSrc.includes('<CivicImage'));
+
+  const imgSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/CivicImage.tsx'),
+    'utf8'
+  );
+  assert.ok(imgSrc.includes("loading = 'lazy'"));
 });
