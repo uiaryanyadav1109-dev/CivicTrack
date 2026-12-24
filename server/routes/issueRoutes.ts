@@ -24,10 +24,13 @@ import {
   updatePrivateDraft,
 } from '../services/issueSubmissionService';
 import {
-  isSafeMediaUrl,
-  isValidFirestoreDocId,
-  sanitizePlainText,
-} from '../validation';
+  getAuthorizedComplaintTimeline,
+  recordTimelineTransitionEvent,
+  TimelineServiceError,
+} from '../services/timelineService';
+import { isValidFirestoreDocId, isSafeMediaUrl, sanitizePlainText } from '../validation';
+import type { IssueStatus } from '../../src/types/civic';
+import type { TimelineEventCategory } from '../../src/utils/timelineLogic';
 import { DEFAULT_DEPARTMENTS } from '../../src/utils/civicLogic';
 import {
   buildNearestNeighborRoute,
@@ -388,6 +391,99 @@ export function createIssueRouter(): Router {
       } catch (error) {
         res.status(500).json({
           error: error instanceof Error ? error.message : 'Unable to load field officer tasks.',
+        });
+      }
+    }
+  );
+
+  /**
+   * Smart Complaint Tracking Timeline (Role-filtered, Paginated, Transactional).
+   */
+  router.get(
+    '/issues/:id/timeline',
+    authorityRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const issueId = sanitizePlainText(req.params.id, 128);
+        if (!isValidFirestoreDocId(issueId)) {
+          res.status(400).json({ error: 'Invalid issue identifier.' });
+          return;
+        }
+        const { actor } = await resolveAuthorityActor(req);
+        const categoryRaw = String(req.query.category || 'all') as TimelineEventCategory;
+        const limit = Number(req.query.limit) || 50;
+        const offset = Number(req.query.offset) || 0;
+        const result = await getAuthorizedComplaintTimeline({
+          db,
+          issueId,
+          actor: {
+            uid: actor.uid,
+            name: actor.name || req.authUser!.name || 'User',
+            role: actor.role,
+            departmentId: actor.departmentId,
+            authorityLevel: actor.authorityLevel,
+          },
+          category: categoryRaw,
+          limit,
+          offset,
+        });
+        res.json(result);
+      } catch (err) {
+        if (err instanceof TimelineServiceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to load complaint timeline.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/issues/:id/timeline/events',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const issueId = sanitizePlainText(req.params.id, 128);
+        if (!isValidFirestoreDocId(issueId)) {
+          res.status(400).json({ error: 'Invalid issue identifier.' });
+          return;
+        }
+        const { actor } = await resolveAuthorityActor(req);
+        const result = await recordTimelineTransitionEvent({
+          db,
+          issueId,
+          actor: {
+            uid: actor.uid,
+            name: actor.name || req.authUser!.name || 'User',
+            role: actor.role,
+            departmentId: actor.departmentId,
+            authorityLevel: actor.authorityLevel,
+          },
+          nextStatus: String(req.body?.nextStatus || '') as IssueStatus,
+          remarks: String(req.body?.remarks || ''),
+          visibility: req.body?.visibility === 'internal_authority' ? 'internal_authority' : 'public',
+          idempotencyKey:
+            typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined,
+        });
+        res.status(result.deduplicated ? 200 : 201).json(result);
+      } catch (err) {
+        if (err instanceof TimelineServiceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to record timeline event.',
         });
       }
     }

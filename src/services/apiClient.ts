@@ -1254,3 +1254,27 @@ export async function deleteNotificationApi(id: string): Promise<{ deleted: bool
   return parseJsonResponse(res);
 }
 
+export async function fetchComplaintTimelineApi(params: {
+  issueId: string;
+  category?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<{
+  issueId: string;
+  currentStatus: string;
+  events: import('../utils/timelineLogic').SmartTimelineEvent[];
+  totalCount: number;
+  hasMore: boolean;
+}> {
+  const headers = await getAuthHeaders();
+  const qs = new URLSearchParams();
+  if (params.category && params.category !== 'all') qs.set('category', params.category);
+  if (params.limit) qs.set('limit', String(params.limit));
+  if (params.offset) qs.set('offset', String(params.offset));
+  const res = await fetch(
+    `/api/issues/${encodeURIComponent(params.issueId)}/timeline${qs.toString() ? `?${qs.toString()}` : ''}`,
+    { headers }
+  );
+  return parseJsonResponse(res);
+}
+
