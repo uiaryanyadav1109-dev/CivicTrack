@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidEvidenceUpload() {
+      return request.resource != null &&
+        request.resource.size <= 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+
+    // Profile avatars: owner-only write, authenticated read
+    match /users/{userId}/profile/{fileId} {
+      allow read: if request.auth != null;
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidEvidenceUpload();
+    }
+
+    // Issue evidence (original, inspection, resolution, dispute):
+    // Writes are mediated via backend Admin SDK; direct client uploads are blocked.
+    match /issues/{issueId}/{evidenceType}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
+    // Global default-deny safety net
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

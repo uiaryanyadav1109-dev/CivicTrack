@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { getAdminFirestore } from './adminFirestore';
+import { getAdminFirestore, getAdminStorageBucket } from './adminFirestore';
 import {
   getMimeForSafeFilename,
   isSafeUploadFilename,
@@ -277,8 +277,26 @@ export async function processAndSaveUpload(params: {
   manifest[filename] = { ownerUid: params.ownerUid, createdAt };
   writeManifest(uploadsDir, manifest);
 
-  // Persist compressed image in Firestore so ephemeral container restarts (e.g. Render) never 404
-  if (sanitized.buffer.length <= MAX_FIRESTORE_MEDIA_BYTES) {
+  // Persist to Firebase Storage bucket when FIREBASE_STORAGE_BUCKET is configured
+  let storedInBucket = false;
+  try {
+    const bucket = getAdminStorageBucket();
+    if (bucket) {
+      await bucket.file(`issues/uploads/${filename}`).save(sanitized.buffer, {
+        contentType: validation.detectedMime,
+        metadata: {
+          cacheControl: 'public, max-age=86400',
+          metadata: { ownerUid: params.ownerUid },
+        },
+      });
+      storedInBucket = true;
+    }
+  } catch {
+    storedInBucket = false;
+  }
+
+  // Persist compressed image in Firestore when Storage bucket is unavailable
+  if (!storedInBucket && sanitized.buffer.length <= MAX_FIRESTORE_MEDIA_BYTES) {
     try {
       const db = getAdminFirestore();
       if (db) {
@@ -320,6 +338,24 @@ export async function resolveUploadMedia(
   const mimeType = getMimeForSafeFilename(filename);
   if (!mimeType || !isSafeUploadFilename(filename)) {
     return null;
+  }
+
+  // Try Firebase Storage bucket first when configured
+  try {
+    const bucket = getAdminStorageBucket();
+    if (bucket) {
+      const file = bucket.file(`issues/uploads/${filename}`);
+      const [exists] = await file.exists();
+      if (exists) {
+        const [buffer] = await file.download();
+        const integrity = validateImageBuffer(buffer, mimeType);
+        if (integrity.valid) {
+          return { buffer, mimeType };
+        }
+      }
+    }
+  } catch {
+    // Fall through to Firestore uploaded_media backup
   }
 
   try {

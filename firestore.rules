@@ -1874,5 +1874,18 @@ service cloud.firestore {
     match /uploaded_media/{mediaId} {
       allow read, write: if false;
     }
+
+    // Resolution attempts & citizen verifications are mediated strictly via backend Admin SDK
+    match /issue_resolutions/{resolutionId} {
+      allow get, list: if isSignedIn() &&
+        (isAuthority() || isAdmin() || isIssueCitizenOwner(resource.data.issueId));
+      allow write: if false;
+    }
+
+    match /issue_verifications/{verificationId} {
+      allow get, list: if isSignedIn() &&
+        (isAuthority() || isAdmin() || resource.data.citizenId == request.auth.uid);
+      allow write: if false;
+    }
   }
 }

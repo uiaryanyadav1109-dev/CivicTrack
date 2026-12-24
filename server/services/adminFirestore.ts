@@ -1,6 +1,7 @@
 import fs from 'fs';
 import { cert, getApps, initializeApp, applicationDefault, type ServiceAccount } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getStorage } from 'firebase-admin/storage';
 import { getConfiguredProjectId } from '../authMiddleware';
 import { getDatabaseId } from '../firestorePublicReader';
 
@@ -83,4 +84,17 @@ export function getAdminFirestore(): Firestore | null {
 
 export function resetAdminFirestoreCacheForTests(): void {
   cachedDb = undefined;
+}
+
+export function getAdminStorageBucket() {
+  const bucketName = (process.env.FIREBASE_STORAGE_BUCKET || '').trim();
+  if (!bucketName) return null;
+  getAdminFirestore();
+  const app = getApps().find((a) => a.name === ADMIN_WRITE_APP_NAME);
+  if (!app) return null;
+  try {
+    return getStorage(app).bucket(bucketName);
+  } catch {
+    return null;
+  }
 }
