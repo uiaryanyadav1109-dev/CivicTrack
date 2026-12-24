@@ -1278,3 +1278,41 @@ export async function fetchComplaintTimelineApi(params: {
   return parseJsonResponse(res);
 }
 
+export async function submitResolutionApi(params: {
+  issueId: string;
+  workSummary: string;
+  workPerformed: string;
+  actionTaken?: string;
+  materialsUsed?: string;
+  remainingWork?: string;
+  afterImageUrls: string[];
+  beforeImageUrl?: string;
+  idempotencyKey?: string;
+}): Promise<{ resolutionId: string; newStatus: string; deduplicated: boolean }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/issues/${encodeURIComponent(params.issueId)}/resolution`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+
+export async function verifyResolutionApi(params: {
+  issueId: string;
+  decision: 'confirm' | 'dispute';
+  reason?: string;
+  rating?: number;
+  feedback?: string;
+  counterEvidenceUrls?: string[];
+  idempotencyKey?: string;
+}): Promise<{ verificationId: string; newStatus: string; deduplicated: boolean }> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`/api/issues/${encodeURIComponent(params.issueId)}/verify-resolution`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(params),
+  });
+  return parseJsonResponse(res);
+}
+

@@ -28,6 +28,12 @@ import {
   recordTimelineTransitionEvent,
   TimelineServiceError,
 } from '../services/timelineService';
+import {
+  getIssueResolutionDetails,
+  ResolutionServiceError,
+  submitFieldResolution,
+  verifyOrDisputeResolution,
+} from '../services/resolutionVerificationService';
 import { isValidFirestoreDocId, isSafeMediaUrl, sanitizePlainText } from '../validation';
 import type { IssueStatus } from '../../src/types/civic';
 import type { TimelineEventCategory } from '../../src/utils/timelineLogic';
@@ -484,6 +490,150 @@ export function createIssueRouter(): Router {
         }
         res.status(500).json({
           error: err instanceof Error ? err.message : 'Unable to record timeline event.',
+        });
+      }
+    }
+  );
+
+  /**
+   * Resolution Submission & Citizen Verification APIs.
+   */
+  router.get(
+    '/issues/:id/resolution',
+    authorityRateLimiter,
+    requireAuth,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const issueId = sanitizePlainText(req.params.id, 128);
+        if (!isValidFirestoreDocId(issueId)) {
+          res.status(400).json({ error: 'Invalid issue identifier.' });
+          return;
+        }
+        const { actor } = await resolveAuthorityActor(req);
+        const data = await getIssueResolutionDetails({
+          db,
+          issueId,
+          actor: {
+            uid: actor.uid,
+            name: req.authUser!.name || 'User',
+            role: actor.role,
+            departmentId: actor.departmentId,
+            authorityLevel: actor.authorityLevel,
+          },
+        });
+        res.json(data);
+      } catch (err) {
+        if (err instanceof ResolutionServiceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to load resolution details.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/issues/:id/resolution',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const issueId = sanitizePlainText(req.params.id, 128);
+        if (!isValidFirestoreDocId(issueId)) {
+          res.status(400).json({ error: 'Invalid issue identifier.' });
+          return;
+        }
+        const { actor } = await resolveAuthorityActor(req);
+        const result = await submitFieldResolution({
+          db,
+          issueId,
+          actor: {
+            uid: actor.uid,
+            name: req.authUser!.name || 'Officer',
+            role: actor.role,
+            departmentId: actor.departmentId,
+            authorityLevel: actor.authorityLevel,
+          },
+          workSummary: String(req.body?.workSummary || ''),
+          workPerformed: String(req.body?.workPerformed || ''),
+          actionTaken: typeof req.body?.actionTaken === 'string' ? req.body.actionTaken : undefined,
+          materialsUsed:
+            typeof req.body?.materialsUsed === 'string' ? req.body.materialsUsed : undefined,
+          remainingWork:
+            typeof req.body?.remainingWork === 'string' ? req.body.remainingWork : undefined,
+          afterImageUrls: Array.isArray(req.body?.afterImageUrls) ? req.body.afterImageUrls : [],
+          beforeImageUrl:
+            typeof req.body?.beforeImageUrl === 'string' ? req.body.beforeImageUrl : undefined,
+          idempotencyKey:
+            typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined,
+        });
+        res.status(result.deduplicated ? 200 : 201).json(result);
+      } catch (err) {
+        if (err instanceof ResolutionServiceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to submit resolution.',
+        });
+      }
+    }
+  );
+
+  router.post(
+    '/issues/:id/verify-resolution',
+    authorityRateLimiter,
+    requireAuth,
+    requireVerifiedEmail,
+    requireActiveAccount,
+    async (req: AuthenticatedRequest, res) => {
+      const db = requireAdminDb(res);
+      if (!db) return;
+      try {
+        const issueId = sanitizePlainText(req.params.id, 128);
+        if (!isValidFirestoreDocId(issueId)) {
+          res.status(400).json({ error: 'Invalid issue identifier.' });
+          return;
+        }
+        const { actor } = await resolveAuthorityActor(req);
+        const decision = req.body?.decision === 'dispute' ? 'dispute' : 'confirm';
+        const result = await verifyOrDisputeResolution({
+          db,
+          issueId,
+          actor: {
+            uid: actor.uid,
+            name: req.authUser!.name || 'Citizen',
+            role: actor.role,
+            departmentId: actor.departmentId,
+            authorityLevel: actor.authorityLevel,
+          },
+          decision,
+          reason: typeof req.body?.reason === 'string' ? req.body.reason : undefined,
+          rating: typeof req.body?.rating === 'number' ? req.body.rating : undefined,
+          feedback: typeof req.body?.feedback === 'string' ? req.body.feedback : undefined,
+          counterEvidenceUrls: Array.isArray(req.body?.counterEvidenceUrls)
+            ? req.body.counterEvidenceUrls
+            : undefined,
+          idempotencyKey:
+            typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey : undefined,
+        });
+        res.status(result.deduplicated ? 200 : 201).json(result);
+      } catch (err) {
+        if (err instanceof ResolutionServiceError) {
+          res.status(err.statusCode).json({ error: err.message });
+          return;
+        }
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to verify resolution.',
         });
       }
     }

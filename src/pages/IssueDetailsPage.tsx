@@ -24,8 +24,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { BeforeAfterComparison } from '../components/BeforeAfterComparison';
 import { CivicEvidenceGallery } from '../components/CivicEvidenceGallery';
-import { CivicImage } from '../components/CivicImage';
 import { ComplaintTimeline } from '../components/ComplaintTimeline';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
@@ -1023,7 +1023,9 @@ export default function IssueDetailsPage() {
 
             {/* Resolution Evidence, Citizen Rating, Reopen & Formal Appeals */}
             {(issue.status === 'Resolved' ||
+              issue.status === 'Awaiting Citizen Confirmation' ||
               issue.status === 'Verified' ||
+              issue.status === 'Closed' ||
               issue.status === 'Reopened' ||
               issue.beforeImageUrl ||
               issue.afterImageUrl ||
@@ -1038,35 +1040,11 @@ export default function IssueDetailsPage() {
                   </p>
                 )}
 
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {issue.beforeImageUrl && (
-                    <div>
-                      <p className="mb-1.5 text-xs font-semibold text-[#475569] dark:text-slate-400">
-                        Before Repair
-                      </p>
-                      <CivicImage
-                        src={issue.beforeImageUrl}
-                        alt="Before municipal repair"
-                        fallbackLabel="Before-repair image unavailable"
-                        wrapperClassName="h-52 overflow-hidden rounded-lg border border-slate-200 dark:border-[var(--ct-border)]"
-                        className="h-52 w-full object-cover"
-                      />
-                    </div>
-                  )}
-                  {issue.afterImageUrl && (
-                    <div>
-                      <p className="mb-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
-                        After Repair
-                      </p>
-                      <CivicImage
-                        src={issue.afterImageUrl}
-                        alt="After municipal repair"
-                        fallbackLabel="After-repair image unavailable"
-                        wrapperClassName="h-52 overflow-hidden rounded-lg border border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)]"
-                        className="h-52 w-full object-cover"
-                      />
-                    </div>
-                  )}
+                <div className="mt-4">
+                  <BeforeAfterComparison
+                    beforeUrl={issue.beforeImageUrl || issue.imageUrls?.[0]}
+                    afterUrl={issue.afterImageUrl}
+                  />
                 </div>
 
                 {typeof issue.resolutionRating === 'number' && (
@@ -1082,7 +1060,10 @@ export default function IssueDetailsPage() {
                   </div>
                 )}
 
-                {issue.status === 'Resolved' && isOwner && !issue.isDemoSeed && (
+                {(issue.status === 'Resolved' ||
+                  issue.status === 'Awaiting Citizen Confirmation') &&
+                  isOwner &&
+                  !issue.isDemoSeed && (
                   <div className="mt-6 space-y-4 rounded-xl border border-[var(--color-selection-border)] bg-[var(--color-selection-background)]/50 p-5 dark:border-[var(--color-selection-border)] dark:bg-emerald-950/25">
                     <div>
                       <h3 className="text-sm font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">

@@ -89,7 +89,7 @@ test('IssueCard uses CivicImage fallback and CivicEvidenceGallery supports keybo
     'utf8'
   );
   assert.ok(detailsSrc.includes('<CivicEvidenceGallery'));
-  assert.ok(detailsSrc.includes('<CivicImage'));
+  assert.ok(detailsSrc.includes('<BeforeAfterComparison'));
 
   const reportSrc = fs.readFileSync(
     path.resolve(process.cwd(), 'src/pages/ReportIssuePage.tsx'),
