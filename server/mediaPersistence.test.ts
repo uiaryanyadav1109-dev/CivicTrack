@@ -83,4 +83,18 @@ test('IssueCard uses CivicImage fallback and CivicEvidenceGallery supports keybo
   assert.ok(gallerySrc.includes("e.key === 'Escape'"));
   assert.ok(gallerySrc.includes("e.key === 'ArrowRight'"));
   assert.ok(gallerySrc.includes("e.key === 'ArrowLeft'"));
+
+  const detailsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/IssueDetailsPage.tsx'),
+    'utf8'
+  );
+  assert.ok(detailsSrc.includes('<CivicEvidenceGallery'));
+  assert.ok(detailsSrc.includes('<CivicImage'));
+
+  const reportSrc = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/pages/ReportIssuePage.tsx'),
+    'utf8'
+  );
+  assert.ok(reportSrc.includes('<CivicImage'));
+  assert.ok(reportSrc.includes('URL.revokeObjectURL'));
 });

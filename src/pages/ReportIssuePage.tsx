@@ -29,6 +29,7 @@ import {
   WifiOff,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CivicImage } from '../components/CivicImage';
 import { CategoryIllustration, CategorySelectionCard } from '../components/CategoryVisuals';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
@@ -1501,9 +1502,11 @@ export default function ReportIssuePage() {
                             className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
                           >
                             <div className="relative">
-                              <img
-                                src={p.uploadedUrl || p.previewUrl}
+                              <CivicImage
+                                src={p.previewUrl || p.uploadedUrl}
                                 alt={`Evidence ${idx + 1}: ${p.fileName}`}
+                                fallbackLabel="Cached preview unavailable"
+                                wrapperClassName="h-40 w-full overflow-hidden bg-[var(--ct-canvas)]"
                                 className="h-40 w-full object-cover"
                               />
                               <button
@@ -1516,6 +1519,14 @@ export default function ReportIssuePage() {
                               </button>
                             </div>
                             <div className="space-y-2 p-3 text-xs">
+                              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--ct-muted)]">
+                                <span className="truncate font-medium text-[var(--ct-ink)]">
+                                  {p.fileName}
+                                </span>
+                                <span className="shrink-0 font-mono">
+                                  {Math.max(1, Math.round(p.sizeBytes / 1024))} KB
+                                </span>
+                              </div>
                               <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
                                 <span className="font-semibold text-[#0F172A] dark:text-slate-200">
                                   {language === 'hi' ? origLabel.hiLabel : origLabel.label}

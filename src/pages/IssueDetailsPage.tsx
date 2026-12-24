@@ -24,6 +24,8 @@ import {
   Volume2,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
+import { CivicEvidenceGallery } from '../components/CivicEvidenceGallery';
+import { CivicImage } from '../components/CivicImage';
 import { CivicComplaintReceiptButton } from '../components/CivicReportPrintView';
 import { CivicMap } from '../components/CivicMap';
 import { IssueSlaPanel } from '../components/IssueSlaPanel';
@@ -984,34 +986,20 @@ export default function IssueDetailsPage() {
                         )}
                       </div>
 
-                      {issue.imageUrls.length > 0 && (
-                        <div className="mt-2.5 grid gap-3 sm:grid-cols-2">
-                          {issue.imageUrls.map((url, idx) => {
+                      <div className="mt-2.5">
+                        <CivicEvidenceGallery
+                          items={issue.imageUrls.map((url, idx) => {
                             const evMeta = issue.photoEvidence?.[idx];
-                            return (
-                              <div
-                                key={url + idx}
-                                className="overflow-hidden rounded-lg border border-slate-200 bg-white dark:border-[var(--ct-border)] dark:bg-[var(--ct-surface-subtle)]"
-                              >
-                                <img
-                                  src={url}
-                                  alt={`Submitted evidence ${idx + 1} for ${issue.complaintNumber}`}
-                                  referrerPolicy="no-referrer"
-                                  className="h-44 w-full object-cover"
-                                />
-                                {evMeta && (
-                                  <div className="border-t border-slate-100 px-2.5 py-1.5 text-[11px] text-[#475569] dark:border-[var(--ct-border)] dark:text-slate-400">
-                                    <p className="font-medium text-[#0F172A] dark:text-slate-200">
-                                      {evMeta.caption ||
-                                        getOriginProvenanceLabel(evMeta.origin).label}
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                            );
+                            return {
+                              url,
+                              caption:
+                                evMeta?.caption ||
+                                (evMeta ? getOriginProvenanceLabel(evMeta.origin).label : undefined),
+                              sublabel: `${issue.complaintNumber} · Evidence ${idx + 1}`,
+                            };
                           })}
-                        </div>
-                      )}
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1055,11 +1043,12 @@ export default function IssueDetailsPage() {
                       <p className="mb-1.5 text-xs font-semibold text-[#475569] dark:text-slate-400">
                         Before Repair
                       </p>
-                      <img
+                      <CivicImage
                         src={issue.beforeImageUrl}
                         alt="Before municipal repair"
-                        referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-slate-200 object-cover dark:border-[var(--ct-border)]"
+                        fallbackLabel="Before-repair image unavailable"
+                        wrapperClassName="h-52 overflow-hidden rounded-lg border border-slate-200 dark:border-[var(--ct-border)]"
+                        className="h-52 w-full object-cover"
                       />
                     </div>
                   )}
@@ -1068,11 +1057,12 @@ export default function IssueDetailsPage() {
                       <p className="mb-1.5 text-xs font-semibold text-[var(--ct-accent)] dark:text-[var(--ct-accent)]">
                         After Repair
                       </p>
-                      <img
+                      <CivicImage
                         src={issue.afterImageUrl}
                         alt="After municipal repair"
-                        referrerPolicy="no-referrer"
-                        className="h-52 w-full rounded-lg border border-[var(--color-selection-border)] object-cover dark:border-[var(--color-selection-border)]"
+                        fallbackLabel="After-repair image unavailable"
+                        wrapperClassName="h-52 overflow-hidden rounded-lg border border-[var(--color-selection-border)] dark:border-[var(--color-selection-border)]"
+                        className="h-52 w-full object-cover"
                       />
                     </div>
                   )}
