@@ -422,7 +422,7 @@ export function createIssueRouter(): Router {
           issueId,
           actor: {
             uid: actor.uid,
-            name: actor.name || req.authUser!.name || 'User',
+            name: req.authUser!.name || 'User',
             role: actor.role,
             departmentId: actor.departmentId,
             authorityLevel: actor.authorityLevel,
@@ -465,7 +465,7 @@ export function createIssueRouter(): Router {
           issueId,
           actor: {
             uid: actor.uid,
-            name: actor.name || req.authUser!.name || 'User',
+            name: req.authUser!.name || 'User',
             role: actor.role,
             departmentId: actor.departmentId,
             authorityLevel: actor.authorityLevel,

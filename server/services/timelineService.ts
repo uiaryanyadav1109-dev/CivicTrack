@@ -281,7 +281,8 @@ export async function recordTimelineTransitionEvent(params: {
   });
 
   if (!result.deduplicated && result.citizenId && result.citizenId !== params.actor.uid) {
-    await dispatchCivicNotification(params.db, {
+    await dispatchCivicNotification({
+      db: params.db,
       idempotencyKey: `timeline:${result.eventId}`,
       actorUid: params.actor.uid,
       recipientUids: [result.citizenId],
